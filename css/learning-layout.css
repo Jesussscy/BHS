@@ -1,0 +1,5 @@
+/* Conserva las esferas originales; ordena preescolar en tres arriba y una centrada. */
+#saberes .universo[data-etapa="pre"]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,150px);grid-auto-rows:auto;gap:30px 40px;padding:45px 65px;overflow:visible}
+#saberes .universo[data-etapa="pre"] .libro.esfera:nth-child(n){grid-column:auto;grid-row:auto;position:relative;top:auto;width:136px;height:136px;translate:none;margin:0;justify-self:center;align-self:center}
+#saberes .universo[data-etapa="pre"] .libro.esfera:nth-child(4){grid-column:2;grid-row:2}
+@media(max-width:600px){#saberes .universo[data-etapa="pre"]{grid-template-rows:repeat(2,110px);gap:24px 12px;padding:30px 12px}#saberes .universo[data-etapa="pre"] .libro.esfera:nth-child(n){width:clamp(80px,23vw,110px);height:clamp(80px,23vw,110px);padding:8px}#saberes .universo[data-etapa="pre"] .esfera-nombre{font-size:10px;padding:4px 6px}#saberes .universo[data-etapa="pre"] .esfera-icono{width:28px;height:28px}#saberes .universo[data-etapa="pre"] .esfera-icono svg{width:28px;height:28px}}

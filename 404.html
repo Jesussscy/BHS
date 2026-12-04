@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Página no encontrada | Beverly Hills School</title>
+<link rel="icon" href="/assets/logo-beverlyhills.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--az:#2A2778;--noche:#1B1950;--oro:#EBC250;--bruma:#F3F3FA;--linea:#D9D9EC;--tinta:#1F2133}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bruma);color:var(--tinta);font:400 17px/1.55 "Titillium Web",system-ui,sans-serif}
+main{width:min(640px,100%);background:#fff;border:1px solid var(--linea);border-radius:20px;padding:36px 28px;box-shadow:0 18px 50px rgba(27,25,80,.12);position:relative;overflow:hidden}
+main::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,var(--az),var(--oro))}
+img{width:64px;height:64px;object-fit:contain}
+.n{font-weight:900;font-size:clamp(72px,18vw,120px);line-height:1;color:var(--az);margin:10px 0 0;letter-spacing:-2px}
+.n span{color:var(--oro);display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+h1{margin:6px 0 8px;font-size:1.6rem;color:var(--noche)}
+p{margin:0 0 18px;max-width:46ch}
+.sg{margin:0 0 18px;padding:10px 14px;background:var(--bruma);border-radius:12px;display:none}
+.sg a{font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 20px}
+.grid a,.btn{display:block;padding:12px 14px;border:1px solid var(--linea);border-radius:12px;text-decoration:none;color:var(--noche);font-weight:600;transition:transform .15s,border-color .15s}
+.grid a:hover,.grid a:focus-visible{border-color:var(--az);transform:translateY(-2px)}
+.btn{display:inline-block;background:var(--oro);border-color:var(--oro);font-weight:700;padding:12px 22px}
+a:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+small{display:block;margin-top:16px;color:#5b5d72}
+@media (prefers-reduced-motion:reduce){.n span{animation:none}.grid a{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<img src="/assets/logo-beverlyhills.png" alt="Beverly Hills School">
+<div class="n" aria-hidden="true">4<span>0</span>4</div>
+<h1>No encontramos esta página</h1>
+<p>El enlace puede estar mal escrito o la página cambió de lugar. Elige a dónde quieres ir.</p>
+<div class="sg" id="sg"></div>
+<nav class="grid" aria-label="Páginas principales">
+<a href="/">Inicio</a>
+<a href="/admisiones.html">Admisiones</a>
+<a href="/nosotros.html">Nosotros</a>
+<a href="/noticias.html">Noticias</a>
+<a href="/galeria.html">Galería</a>
+<a href="/academica/horario.html">Horario</a>
+</nav>
+<a class="btn" href="/portal/app.html">Entrar al portal</a>
+<small id="rt"></small>
+</main>
+<script>
+(function(){var p=decodeURIComponent(location.pathname).toLowerCase(),m=[[/admi|matric|inscrip|cupo/,'/admisiones.html','Admisiones'],[/notic|blog|evento/,'/noticias.html','Noticias'],[/galer|foto/,'/galeria.html','Galería'],[/nosotr|sobre|historia|mision/,'/nosotros.html','Nosotros'],[/horar|calend|cronog/,'/academica/horario.html','Horario'],[/portal|login|notas|campus|aule/,'/portal/app.html','Portal']],s=document.getElementById('sg');
+for(var i=0;i<m.length;i++)if(m[i][0].test(p)){s.style.display='block';s.innerHTML='¿Buscabas <a href="'+m[i][1]+'">'+m[i][2]+'</a>?';break}
+document.getElementById('rt').textContent='Dirección solicitada: '+location.pathname.slice(0,80)})();
+</script>
+</body>
+</html>

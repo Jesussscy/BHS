@@ -1,0 +1,277 @@
+/* Directorio de sedes y vida escolar */
+.sedes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+.sede-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 25px #28255213;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  min-width: 0;
+}
+.sede-crespo {
+  grid-column: 1 / -1;
+  --sede-color: #292678;
+  --sede-deep: #191746;
+  --sede-tint: #f0effb;
+}
+.sede-concepcion { --sede-color: #a63234; --sede-deep: #722129; --sede-tint: #fff3ec; }
+.sede-country { --sede-color: #36644d; --sede-deep: #204938; --sede-tint: #eff8f0; }
+.sede-turbaco { --sede-color: #3c5e83; --sede-deep: #223b62; --sede-tint: #eef5fa; }
+.sede-banner {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 17px clamp(16px, 3vw, 26px);
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 104% 130%, #ffffff39 0 25%, transparent 26%),
+    linear-gradient(115deg, var(--sede-deep), var(--sede-color));
+  border-bottom: 3px solid #ebc250;
+}
+.sede-banner h3 { margin: 0; color: #fff; font-size: clamp(22px, 2.5vw, 30px); line-height: 1.15; }
+.sede-banner p { margin: 3px 0 0; color: #fff; font-size: 15px; }
+.sede-crest {
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+  min-height: 62px;
+  border: 1px solid #fbefc5;
+  border-radius: 12px;
+  background: #fffaf1;
+}
+.sede-crest img { width: 35px; height: 44px; object-fit: contain; }
+.sedes-programas { display: inline-flex; margin-top: 18px; }
+.sede-card .sede-wa { background: #eaf6ed; border-radius: 8px; padding: 4px 10px; }
+.sede-card .sede-directions { color: var(--sede-deep); }
+
+.sede-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: clamp(16px, 3vw, 26px);
+}
+.sede-body h3, .sede-body h4, .sede-body p { margin: 0; }
+.sede-addresses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+.sede-addresses > div {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--sede-tint);
+}
+.sede-phone, .sede-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.sede-phone { font-weight: 700; color: var(--vino); }
+.sede-phone button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--vino);
+  font: inherit;
+  cursor: pointer;
+}
+.sede-links { margin-top: auto; padding-top: 6px; }
+.sede-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.sede-wa { color: #135c37; }
+.sedes-copy-status {
+  position: fixed;
+  z-index: 90;
+  left: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #1b1950;
+  color: #fff;
+  pointer-events: none;
+}
+.sedes-copy-status:empty { padding: 0; }
+
+/* Composición original de fotos, en un espacio más compacto */
+#vida .instagram-compact {
+  min-height: 0;
+  margin: 22px 0 24px;
+  padding: clamp(16px, 3vw, 30px);
+  gap: clamp(14px, 4vw, 42px);
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 1fr);
+}
+#vida .instagram-compact .instagram-copy h3 { max-width: none; font-size: clamp(24px, 3vw, 34px); }
+#vida .instagram-compact .instagram-links { gap: 6px; margin-top: 10px; }
+#vida .instagram-compact .instagram-links > a {
+  min-height: 54px;
+  grid-template-columns: 32px minmax(0, 1fr) 18px !important;
+  padding: 6px 9px !important;
+  gap: 8px;
+}
+#vida .instagram-compact .instagram-links > a > .ig-brandmark { width: 32px; height: 32px; }
+.instagram-turbaco { display: inline-block; margin-top: 10px; font-weight: 700; text-decoration: underline; }
+.instagram-compact .social-wall { width: min(100%, 365px); margin: auto; }
+.instagram-compact .social-switch { flex-wrap: wrap; margin-bottom: 10px; }
+.instagram-compact .social-switch button { padding: 6px 13px; }
+.instagram-compact .social-photos { gap: 10px 14px; padding: 10px; }
+.instagram-compact .social-sheet { gap: 3px; padding: 5px 5px 8px; }
+.instagram-compact .social-sheet img { height: clamp(68px, 8vw, 96px); aspect-ratio: auto; }
+.instagram-compact .social-photo-0 .social-sheet img { height: clamp(110px, 14vw, 160px); aspect-ratio: auto; }
+.instagram-compact .social-sheet span { font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; }
+.instagram-compact .social-sheet small { line-height: 1.25; }
+#vida .momentos-compact { padding: clamp(18px, 3vw, 30px); gap: 24px; }
+#vida .momentos-compact .mosaico { height: 240px; }
+#vida .momentos-compact .momentos-t { font-size: clamp(24px, 3vw, 36px); }
+#vida .momentos-compact .txt p { margin: 10px 0 16px; }
+
+.vida-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vida-accounts a, .vida-profile { color: var(--vino); font-weight: 700; text-decoration: underline; }
+.vida-accounts a { display: inline-flex; align-items: center; min-height: 44px; }
+.vida-photo-gallery {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.vida-photo-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 9px;
+  background: var(--tint);
+}
+.vida-photo-gallery h2 { margin: 6px 0 0; font-size: clamp(16px, 2vw, 22px); }
+.vida-gallery { margin-top: 18px; }
+@media (max-width: 720px) {
+  .sedes-grid { grid-template-columns: minmax(0, 1fr); }
+  #vida .instagram-compact { grid-template-columns: minmax(0, 1fr); }
+  .vida-profile { font-size: 14px; overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) {
+  .sede-addresses { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ----- Cifras (¿Sabías que…?) ----- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin-top:30px}
+.stat{background:rgba(255,255,255,.12);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);border-radius:22px;padding:22px 22px 20px;color:#fff;transition:transform .35s var(--ease),background .3s}
+.stat:hover{transform:translateY(-6px);background:rgba(255,255,255,.2)}
+.stat b{display:block;font-size:clamp(40px,5vw,64px);line-height:1;font-weight:700;color:#EBC250}
+.stat span{display:block;margin-top:8px;font-size:16px;line-height:1.35}
+
+/* Hero: palabra activa en blanco con subrayado dorado */
+.hero .hero-h1 em.act{color:#fff}
+
+.instagram-compact .social-switch { gap: 6px; }
+.instagram-compact .social-switch button { font-size: 12px; }
+.social-profile-card {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--vino);
+  text-decoration: none;
+  box-shadow: 0 8px 18px #221e5012;
+}
+.social-profile-card img { grid-row: span 2; object-fit: contain; }
+.social-profile-card span { text-decoration: underline; font-weight: 600; }
+#vida .momentos-compact .mosaico { height: clamp(245px, 28vw, 315px); }
+.gallery-expanded { max-width: 1220px; }
+.gallery-expanded .content-gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+button.school-whatsapp { cursor: pointer; }
+.whatsapp-directory {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+}
+.whatsapp-directory::backdrop { background: #171534b8; }
+.whatsapp-directory[open] { animation: whatsapp-directory-enter .25s ease-out both; }
+@keyframes whatsapp-directory-enter { from { opacity: 0; transform: translateY(10px); } }
+.whatsapp-directory-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.whatsapp-directory-heading h2 { margin: 0; font-size: clamp(23px, 5vw, 32px); }
+.whatsapp-directory-heading button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--vino);
+  font: 24px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.whatsapp-directory-options { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.whatsapp-directory-options a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 12px;
+  border: 1px solid #d8e5dd;
+  border-radius: 10px;
+  background: #f3faf5;
+  color: #184c31;
+  text-decoration: none;
+}
+.whatsapp-directory-options a:hover { background: #e6f5eb; }
+.whatsapp-directory-options a > span { font-weight: 700; white-space: nowrap; }
+.whatsapp-directory-options small { grid-column: 1 / -1; font-size: 14px; line-height: 1.35; color: #3c5147; }
+.whatsapp-directory :focus-visible { outline: 3px solid var(--vino); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .whatsapp-directory-options a { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-directory[open] { animation: none; }
+}

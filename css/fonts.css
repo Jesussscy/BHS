@@ -1,0 +1,6 @@
+/* Tipografías servidas desde el propio sitio (sin conexiones a Google: más privacidad, sin cookies de terceros y CSP estricta).
+   Titillium Web · SIL Open Font License 1.1 */
+@font-face{font-family:'Titillium Web';font-style:normal;font-display:swap;font-weight:400;src:url(../assets/fonts/titillium-web-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Titillium Web';font-style:normal;font-display:swap;font-weight:600;src:url(../assets/fonts/titillium-web-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Titillium Web';font-style:normal;font-display:swap;font-weight:700;src:url(../assets/fonts/titillium-web-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Titillium Web';font-style:normal;font-display:swap;font-weight:900;src:url(../assets/fonts/titillium-web-latin-900-normal.woff2) format('woff2')}

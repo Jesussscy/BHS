@@ -1,0 +1,12 @@
+/* Portal BHS · guía "Agregar a inicio" y tarjeta de notificaciones */
+.xn-guide{max-width:460px}
+.xn-guide h2{font-size:1.35rem;margin-bottom:8px}
+.xn-why{margin:0 0 12px;color:var(--suave,#5b5d75)}
+.xn-steps{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px;counter-reset:xn}
+.xn-steps li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--bruma,#F3F3FA);counter-increment:xn;animation:xn-in .5s var(--ease,ease) backwards;animation-delay:calc(var(--i,0) * 120ms + 120ms)}
+.xn-ic{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#fff;color:var(--azul,#2A2778);box-shadow:0 6px 14px -10px #1b195088}
+.xn-ic::after{content:counter(xn);position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:50%;background:var(--oro,#EBC250);color:var(--noche,#1B1950);font:800 .72rem/20px system-ui;text-align:center}
+@keyframes xn-in{from{opacity:0;transform:translateY(10px)}}
+[data-theme=dark] .xn-steps li{background:#ffffff10}
+[data-theme=dark] .xn-ic{background:#ffffff1a;color:#c9c7ff}
+@media (prefers-reduced-motion:reduce){.xn-steps li{animation:none}}

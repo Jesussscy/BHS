@@ -1,0 +1,165 @@
+/* =====================================================================
+   Beverly Hills School · motion-extra.css
+   Segunda capa de animaciones del sitio público (no del portal).
+   Se activa con la clase .mx (la pone js/motion-extra.js).
+   Respeta prefers-reduced-motion y el botón "Pausar animaciones".
+   ===================================================================== */
+:root{--mx-ease:cubic-bezier(.22,1,.36,1);--mx-spring:cubic-bezier(.34,1.56,.64,1);--mx-oro:#EBC250;--mx-azul:#2A2778;--mx-rojo:#C8281E}
+
+/* Indicador que se desliza bajo el menú principal */
+.mx-ind{position:absolute;left:0;bottom:2px;height:3px;border-radius:3px;background:var(--mx-oro);pointer-events:none;opacity:0;
+  transition:translate .45s var(--mx-spring),width .45s var(--mx-spring),opacity .25s}
+.mx-ind.on{opacity:1}
+.mx .menu{position:relative}
+
+/* Fondo atenuado cuando un mega menú está abierto */
+.mx-dim{position:fixed;inset:0;z-index:45;background:rgba(27,25,80,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .3s}
+.mx-dim.on{opacity:1}
+
+/* Botón de menú (móvil): giro con rebote */
+.mx .hambur svg{transition:rotate .45s var(--mx-spring),scale .3s}
+.mx .hambur[aria-expanded="true"] svg{rotate:90deg;scale:.9}
+
+/* Indicación "bajar" del héroe que se desvanece */
+.mx .bajar{transition:opacity .5s,translate .5s var(--mx-ease)}
+.mx .bajar.mx-off{opacity:0;translate:0 12px}
+
+/* Accesos rápidos: el ícono salta */
+.mx .acc svg{transition:rotate .45s var(--mx-spring),scale .45s var(--mx-spring)}
+.mx .acc:hover svg{rotate:-12deg;scale:1.2}
+
+/* Selector de niveles: halo en el nivel elegido */
+.mx .opc[aria-selected="true"] .circ{animation:mx-halo 2.6s var(--mx-ease) infinite}
+@keyframes mx-halo{0%{box-shadow:0 0 0 0 rgba(235,194,80,.55)}70%{box-shadow:0 0 0 14px rgba(235,194,80,0)}100%{box-shadow:0 0 0 0 rgba(235,194,80,0)}}
+
+/* Control deslizante de grados: brillo al arrastrar */
+.mx #grade-range{transition:filter .2s}
+.mx #grade-range:active{filter:drop-shadow(0 0 6px rgba(235,194,80,.9))}
+.mx #grade-range::-webkit-slider-thumb{transition:transform .25s var(--mx-spring)}
+.mx #grade-range:active::-webkit-slider-thumb{transform:scale(1.35)}
+.mx #grade-range::-moz-range-thumb{transition:transform .25s var(--mx-spring)}
+.mx #grade-range:active::-moz-range-thumb{transform:scale(1.35)}
+
+/* Filtro de sedes del equipo: pastilla que se desliza */
+.mx #team-campus{position:relative;isolation:isolate}
+.mx-pill{position:absolute;z-index:-1;border-radius:999px;background:var(--mx-azul);pointer-events:none;
+  transition:translate .5s var(--mx-spring),width .5s var(--mx-spring),height .3s;box-shadow:0 10px 24px -14px rgba(42,39,120,.8)}
+.mx #team-campus.mx-has-pill button[aria-pressed="true"]{background:transparent!important;color:#fff!important;border-color:transparent!important}
+
+/* Carrusel de docentes: barra de progreso */
+.mx-track{height:4px;border-radius:4px;background:rgba(42,39,120,.12);margin:14px 0 0;overflow:hidden}
+.mx-track i{display:block;height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,var(--mx-oro),var(--mx-rojo));transform-origin:left;transform:scaleX(0);transition:transform .35s var(--mx-ease)}
+.mx [data-teacher-prev],.mx [data-teacher-next]{transition:translate .3s var(--mx-spring)}
+.mx [data-teacher-prev]:hover:not(:disabled){translate:-3px 0}
+.mx [data-teacher-next]:hover:not(:disabled){translate:3px 0}
+
+/* Sedes: el escudo se balancea y el botón Copiar confirma */
+.mx .sede-crest img{transition:rotate .6s var(--mx-spring),scale .6s var(--mx-spring)}
+.mx .sede-card:hover .sede-crest img{rotate:-10deg;scale:1.1}
+.mx .sede-card{transition:translate .45s var(--mx-spring),box-shadow .45s var(--mx-ease)}
+.mx .sede-card:hover{translate:0 -6px;box-shadow:0 26px 50px -32px rgba(27,25,80,.6)}
+.mx [data-copy-phone].mx-ok{background:#47781D!important;color:#fff!important;border-color:#47781D!important}
+.mx .sede-directions span{display:inline-block;transition:translate .35s var(--mx-spring)}
+.mx .sede-directions:hover span{translate:3px -3px}
+
+/* Mosaico de fotos: zoom suave en la foto bajo el puntero */
+.mx .mosaico .cel{overflow:hidden}
+.mx .mosaico .cel img{transition:scale 1.2s var(--mx-ease),filter .6s}
+.mx .mosaico .cel:hover img{scale:1.08;filter:saturate(1.15)}
+.mx .mosaico .mcol:hover{animation-play-state:paused}
+
+/* Tarjetas de redes: abanico al pasar el puntero */
+.mx #social-photos .social-photo{transition:rotate .5s var(--mx-spring),translate .5s var(--mx-spring)}
+.mx #social-photos:hover .social-photo-0{rotate:-4deg;translate:-8px 0}
+.mx #social-photos:hover .social-photo-2{rotate:4deg;translate:8px 0}
+
+/* Valores (opiniones): la estrella gira y el borde se ilumina */
+.mx .review-source span{display:inline-block;transition:rotate .8s var(--mx-spring),scale .5s var(--mx-spring)}
+.mx .public-review:hover .review-source span{rotate:180deg;scale:1.3}
+.mx .public-review{transition:box-shadow .4s var(--mx-ease)}
+.mx .public-review:hover{box-shadow:inset 0 0 0 2px rgba(235,194,80,.8),0 20px 40px -28px rgba(27,25,80,.55)}
+
+/* Cifras: destello al terminar de contar */
+.mx .stat b.mx-pop{animation:mx-pop .7s var(--mx-spring)}
+@keyframes mx-pop{40%{scale:1.18;text-shadow:0 0 22px rgba(235,194,80,.9)}}
+
+/* Preguntas frecuentes: signo que gira */
+.mx .faq-list summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.mx .faq-list summary::-webkit-details-marker{display:none}
+.mx .faq-list summary::after{content:"+";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(42,39,120,.08);color:var(--mx-azul);font:700 20px/1 system-ui;transition:rotate .45s var(--mx-spring),background .3s,color .3s}
+.mx .faq-list details[open] summary::after{rotate:135deg;background:var(--mx-oro);color:var(--mx-azul)}
+
+/* Pie de página: títulos con línea que crece */
+.mx .pie-g h3{position:relative;padding-bottom:8px}
+.mx .pie-g h3::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:28px;background:var(--mx-oro);transform:scaleX(0);transform-origin:left;transition:transform .8s var(--mx-ease) .2s}
+.mx .pie-g .mx-in h3::after,.mx .pie-g h3.mx-in::after{transform:scaleX(1)}
+
+/* Íconos sin texto: etiqueta flotante animada */
+.mx-tip{position:fixed;z-index:10001;padding:6px 10px;border-radius:8px;background:var(--mx-noche,#1B1950);color:#fff;font:600 12px/1.2 system-ui;pointer-events:none;white-space:nowrap;
+  opacity:0;translate:0 6px;transition:opacity .2s,translate .25s var(--mx-spring)}
+.mx-tip.on{opacity:1;translate:0 0}
+
+/* WhatsApp: saludo periódico discreto */
+.mx .school-whatsapp.mx-wave{animation:mx-wave 1s var(--mx-ease)}
+@keyframes mx-wave{15%{rotate:-8deg}30%{rotate:7deg}45%{rotate:-5deg}60%{rotate:3deg}75%{rotate:0}}
+
+/* Asistente: burbuja de bienvenida */
+.mx-bubble{position:fixed;z-index:61;right:22px;bottom:170px;max-width:230px;padding:12px 14px;border-radius:16px 16px 4px 16px;background:#fff;color:var(--mx-azul);
+  font:600 14px/1.35 'Titillium Web',system-ui;box-shadow:0 18px 40px -18px rgba(27,25,80,.55);opacity:0;translate:0 10px;scale:.92;transform-origin:bottom right;
+  transition:opacity .3s,translate .45s var(--mx-spring),scale .45s var(--mx-spring)}
+.mx-bubble.on{opacity:1;translate:0 0;scale:1}
+.mx-bubble button{all:unset;cursor:pointer;margin-left:8px;color:#5b5d75;font-weight:700}
+@media (max-width:900px){.mx-bubble{bottom:200px;right:14px}}
+
+/* Imágenes que aún cargan: brillo de espera */
+.mx img.mx-loading{background:linear-gradient(100deg,rgba(42,39,120,.06) 30%,rgba(235,194,80,.18) 50%,rgba(42,39,120,.06) 70%) 0 0/300% 100%;animation:mx-shimmer 1.4s linear infinite}
+@keyframes mx-shimmer{to{background-position:-300% 0}}
+
+/* Títulos de sección que se desplazan con el scroll (solo navegadores con animation-timeline) */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .mx .band .kicker{animation:mx-kicker linear both;animation-timeline:view();animation-range:entry 0% cover 35%}
+    @keyframes mx-kicker{from{letter-spacing:.32em;opacity:.2}to{letter-spacing:.14em;opacity:1}}
+    .mx .sabias .fondo{animation:mx-par linear both;animation-timeline:view()}
+    @keyframes mx-par{from{translate:0 -6%}to{translate:0 6%}}
+  }
+}
+
+/* Páginas internas: miga de pan con flechas animadas */
+.mx-crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 18px;padding:0;list-style:none;font:600 13px/1.3 system-ui;color:#5b5d75}
+.mx-crumbs a{color:var(--mx-azul);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .35s var(--mx-ease)}
+.mx-crumbs a:hover{background-size:100% 1px}
+.mx-crumbs li+li::before{content:"›";display:inline-block;margin-right:6px;color:var(--mx-oro);font-weight:800;animation:mx-chev .6s var(--mx-spring) backwards;animation-delay:calc(var(--i,0) * 120ms + .3s)}
+@keyframes mx-chev{from{opacity:0;translate:-6px 0}}
+
+/* Páginas internas: subtítulos con barra dorada que crece */
+.mx .institutional-page main h2,.mx .content-main h2{position:relative}
+.mx .institutional-page main h2::before{content:"";position:absolute;left:-16px;top:.2em;bottom:.2em;width:4px;border-radius:4px;background:var(--mx-oro);transform:scaleY(0);transform-origin:top;transition:transform .7s var(--mx-ease) .15s}
+.mx .institutional-page main h2.mx-in::before{transform:scaleY(1)}
+
+/* Galería: botón "Ampliar" y visor de fotos */
+.mx .content-photo,.mx .vida-photo-gallery{position:relative}
+.mx-zoom{position:absolute;z-index:3;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.92);color:var(--mx-azul);box-shadow:0 8px 20px -10px rgba(0,0,0,.5);opacity:0;scale:.8;transition:opacity .25s,scale .35s var(--mx-spring)}
+.mx-zoom svg{width:20px;height:20px}
+.mx .content-photo:hover .mx-zoom,.mx .vida-photo-gallery:hover .mx-zoom,.mx-zoom:focus-visible{opacity:1;scale:1}
+@media (hover:none){.mx-zoom{opacity:1;scale:1}}
+.mx-lb{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh;overflow:hidden}
+.mx-lb::backdrop{background:rgba(12,11,40,.86);backdrop-filter:blur(6px)}
+.mx-lb figure{margin:0;height:100%;display:grid;place-items:center;align-content:center;gap:12px;padding:56px 70px}
+.mx-lb img{max-width:min(1100px,100%);max-height:78vh;border-radius:14px;box-shadow:0 40px 80px -30px #000;object-fit:contain}
+.mx-lb figcaption{color:#fff;font:600 16px/1.4 'Titillium Web',system-ui;text-align:center}
+.mx-lb button{position:absolute;border:0;border-radius:50%;width:48px;height:48px;background:rgba(255,255,255,.14);color:#fff;font:700 24px/1 system-ui;cursor:pointer;transition:background .2s,scale .3s var(--mx-spring)}
+.mx-lb button:hover{background:rgba(255,255,255,.28);scale:1.08}
+.mx-lb .mx-lb-x{top:16px;right:16px}.mx-lb .mx-lb-p{left:14px;top:50%;translate:0 -50%}.mx-lb .mx-lb-n{right:14px;top:50%;translate:0 -50%}
+
+/* Botón "Pausar fotos": el ícono gira al cambiar */
+.mx .btn-pausa svg{transition:rotate .5s var(--mx-spring)}
+.mx .btn-pausa[aria-pressed="true"] svg{rotate:180deg}
+
+/* Accesibilidad */
+@media (prefers-reduced-motion:reduce){
+  .mx-ind,.mx-pill,.mx-tip,.mx-bubble,.mx-dim{transition:none}
+  .mx .opc[aria-selected="true"] .circ,.mx img.mx-loading,.mx .school-whatsapp.mx-wave{animation:none}
+}
+.motion-paused.mx .opc[aria-selected="true"] .circ,.motion-paused.mx img.mx-loading,.motion-paused.mx .school-whatsapp.mx-wave{animation:none}

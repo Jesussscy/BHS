@@ -1,0 +1,182 @@
+/* =====================================================================
+   Beverly Hills School · motion-plus.css
+   Capa de animaciones mejoradas para todo el sitio público.
+   Se carga después de los demás estilos y solo se activa con la clase
+   .mp (la pone js/motion-plus.js). Respeta prefers-reduced-motion y el
+   botón "Pausar animaciones" (clase .motion-paused).
+   ===================================================================== */
+:root{
+  --mp-azul:#2A2778;--mp-noche:#1B1950;--mp-oro:#EBC250;--mp-rojo:#C8281E;--mp-verde:#47781D;
+  --mp-ease:cubic-bezier(.22,1,.36,1);
+  --mp-spring:cubic-bezier(.34,1.56,.64,1);
+}
+
+/* 1 · Transiciones suaves entre páginas (View Transitions entre documentos) */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:mp-vt-out .28s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:mp-vt-in .55s var(--mp-ease) both}
+::view-transition-group(mp-escudo){animation-duration:.6s;animation-timing-function:var(--mp-ease)}
+@keyframes mp-vt-out{to{opacity:0;transform:translateY(-10px) scale(.99);filter:blur(3px)}}
+@keyframes mp-vt-in{from{opacity:0;transform:translateY(16px);filter:blur(4px)}}
+
+/* 2 · El escudo "viaja" de una página a otra */
+.nav .marca img,.institutional-page header>a:first-child img,.content-header>a:first-child img{view-transition-name:mp-escudo}
+
+/* 3 · Salida suave para navegadores sin View Transitions */
+.mp-leaving body{opacity:0;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease}
+
+/* 4 · Desplazamiento con compensación del encabezado fijo */
+html.mp{scroll-padding-top:96px}
+@media (prefers-reduced-motion:no-preference){html.mp{scroll-behavior:smooth}}
+
+/* 5 · Selección de texto con colores institucionales */
+.mp ::selection{background:var(--mp-oro);color:var(--mp-noche)}
+
+/* 6 · Títulos equilibrados (sin palabras huérfanas) */
+.mp :is(h2,h3){text-wrap:balance}
+.mp h1{text-wrap:pretty}
+.mp :is(p,li){text-wrap:pretty}
+
+/* 7 · Barra de progreso de lectura */
+.mp-progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:9999;pointer-events:none;
+  background:linear-gradient(90deg,var(--mp-oro),#f6d97f 40%,var(--mp-rojo));
+  transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 12px rgba(235,194,80,.7)}
+
+/* 8 · Botón "volver arriba" con anillo de progreso */
+.mp-top{position:fixed;left:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;width:52px;height:52px;
+  display:grid;place-items:center;padding:0;border:0;border-radius:50%;cursor:pointer;
+  background:#fff;color:var(--mp-azul);box-shadow:0 12px 30px -12px rgba(27,25,80,.55);
+  opacity:0;translate:0 18px;scale:.8;pointer-events:none;
+  transition:opacity .35s var(--mp-ease),translate .5s var(--mp-spring),scale .5s var(--mp-spring),background .2s}
+.mp-top.on{opacity:1;translate:0 0;scale:1;pointer-events:auto}
+.mp-top:hover{background:var(--mp-azul);color:#fff}
+.mp-top svg{width:52px;height:52px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mp-top .mp-top-track{stroke:rgba(42,39,120,.12);stroke-width:3}
+.mp-top .mp-top-ring{stroke:var(--mp-oro);stroke-width:3;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:center}
+.mp-top path{stroke:currentColor;stroke-width:2.6;transition:translate .3s var(--mp-spring)}
+.mp-top:hover path{translate:0 -2px}
+@media (max-width:900px){.mp-top{bottom:calc(88px + env(safe-area-inset-bottom));width:46px;height:46px}.mp-top svg{width:46px;height:46px}}
+.menu-open .mp-top,.footer-in-view .mp-top.mp-top-home{opacity:0;pointer-events:none}
+
+/* 9 · Onda (ripple) al pulsar botones */
+.mp .btn,.mp .institutional-page nav a,.mp .content-header nav a,.mp .faq-list summary{position:relative;overflow:hidden;isolation:isolate}
+.mp-ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:currentColor;opacity:.22;
+  transform:translate(-50%,-50%) scale(0);animation:mp-ripple .65s var(--mp-ease) forwards}
+@keyframes mp-ripple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+
+/* 10 · Anillo de foco que se desliza entre elementos (solo teclado) */
+.mp-focus{position:fixed;z-index:10000;pointer-events:none;border-radius:14px;opacity:0;
+  box-shadow:0 0 0 3px var(--mp-oro),0 0 0 7px rgba(235,194,80,.28);
+  transition:top .32s var(--mp-ease),left .32s var(--mp-ease),width .32s var(--mp-ease),height .32s var(--mp-ease),opacity .2s,border-radius .3s}
+.mp-focus.on{opacity:1}
+
+/* 11 · Mega menú: los enlaces entran en cascada */
+.mp .desp.abierto .mega li{animation:mp-menu-in .42s var(--mp-ease) both;animation-delay:calc(var(--mp-i,0) * 35ms)}
+@keyframes mp-menu-in{from{opacity:0;translate:0 8px}}
+.mp .institutional-menu a{transition:background .25s,color .25s,padding-left .3s var(--mp-ease)}
+.mp .institutional-menu a:hover{padding-left:22px!important}
+
+/* 13 · Subrayado animado en los enlaces del pie de página */
+.mp .pie ul a,.mp .content-footer a{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat;transition:background-size .4s var(--mp-ease)}
+.mp .pie ul a:hover,.mp .pie ul a:focus-visible,.mp .content-footer a:hover{background-size:100% 2px}
+
+/* 14 · Redes sociales del pie: pequeño salto al pasar el puntero */
+.mp .redes a{transition:translate .35s var(--mp-spring),rotate .35s var(--mp-spring)}
+.mp .redes a:hover{translate:0 -4px;rotate:-6deg}
+.mp .pie .placa img{transition:scale .6s var(--mp-spring),rotate .6s var(--mp-spring)}
+.mp .pie .placa:hover img{scale:1.06;rotate:-3deg}
+
+/* 15 · Brillo que sigue al puntero en las tarjetas */
+.mp-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s;
+  background:radial-gradient(420px circle at var(--mp-x,50%) var(--mp-y,50%),rgba(255,255,255,.28),rgba(235,194,80,.12) 35%,transparent 62%);
+  mix-blend-mode:soft-light}
+.mp-tilt:hover>.mp-glow{opacity:1}
+.mp-tilt-parent{perspective:1100px}
+
+/* 16 · Héroe: halo de luz que sigue al puntero */
+.mp-hero-glow{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .6s;
+  background:radial-gradient(520px circle at var(--mp-x,70%) var(--mp-y,40%),rgba(235,194,80,.20),transparent 60%);mix-blend-mode:screen}
+.hero:hover .mp-hero-glow{opacity:1}
+
+/* 17 · Preguntas frecuentes: el ícono gira y la respuesta se despliega (JS) */
+.mp .faq-list details{transition:box-shadow .35s var(--mp-ease),border-color .35s}
+.mp .faq-list details[open]{box-shadow:0 18px 40px -26px rgba(27,25,80,.45);border-color:rgba(42,39,120,.25)}
+.mp .faq-list summary{transition:color .25s}
+.mp .faq-list summary:hover{color:var(--mp-azul)}
+
+/* 18 · Pausa de animaciones decorativas cuando la pestaña no está visible */
+.page-inactive *,.page-inactive *::before,.page-inactive *::after{animation-play-state:paused!important}
+
+/* 19 · Elementos que aparecen al hacer scroll (estado previo, lo controla el JS) */
+.mp-pre{opacity:0}
+@media print{.mp-pre{opacity:1!important}.mp-progress,.mp-top,.mp-focus{display:none!important}}
+
+/* 20 · Diálogos (oferta, pilares, etc.): salida animada y fondo desenfocado */
+.mp dialog{transition:opacity .28s ease,scale .3s var(--mp-ease),display .3s allow-discrete,overlay .3s allow-discrete}
+.mp dialog:not([open]){opacity:0;scale:.96}
+.mp dialog::backdrop{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .3s,display .3s allow-discrete,overlay .3s allow-discrete}
+.mp dialog:not([open])::backdrop{opacity:0}
+@starting-style{.mp dialog[open]::backdrop{opacity:0}}
+
+/* ---------- Páginas institucionales (académica, nosotros, admisiones) ---------- */
+/* 21 · Encabezado fijo con desenfoque y sombra al bajar */
+.mp .institutional-page header,.mp .content-header{position:sticky;top:0;z-index:30;transition:box-shadow .35s,background .35s,padding .35s var(--mp-ease)}
+.mp .mp-scrolled.institutional-page header,.mp .mp-scrolled .content-header{background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);box-shadow:0 10px 30px -20px rgba(27,25,80,.5)}
+.mp .mp-scrolled.institutional-page header{padding-top:12px;padding-bottom:12px}
+
+/* 22 · El escudo del encabezado se balancea al pasar el puntero */
+.mp .institutional-page header img,.mp .content-header img{transition:rotate .6s var(--mp-spring),scale .6s var(--mp-spring)}
+.mp .institutional-page header a:hover img,.mp .content-header a:hover img{rotate:-8deg;scale:1.08}
+
+/* 23 · "Volver al inicio": la flecha se desliza */
+.mp .institutional-page header a:last-child::before{content:"←";display:inline-block;margin-right:2px;transition:translate .35s var(--mp-spring)}
+.mp .institutional-page header a:last-child:hover::before{translate:-5px 0}
+
+/* 24 · Título principal con subrayado dorado que se dibuja */
+.mp .institutional-page h1::after,.mp .content-main h1::after{content:"";display:block;width:min(170px,40%);height:5px;margin-top:18px;border-radius:9px;
+  background:linear-gradient(90deg,var(--mp-oro),var(--mp-rojo));transform:scaleX(0);transform-origin:left;animation:mp-draw 1s var(--mp-ease) .45s forwards}
+@keyframes mp-draw{to{transform:scaleX(1)}}
+
+/* 25 · Aviso de maqueta con un destello que lo recorre */
+.mp .demo-notice{position:relative;overflow:hidden}
+.mp .demo-notice::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);translate:-120% 0;animation:mp-shine 1.6s var(--mp-ease) .6s 1 forwards}
+@keyframes mp-shine{to{translate:120% 0}}
+
+/* 26 · Viñetas doradas que aparecen con rebote */
+.mp .institutional-page main ul{list-style:none;padding-left:4px}
+.mp .institutional-page main ul>li{position:relative;padding-left:26px;margin:.5em 0}
+.mp .institutional-page main ul>li::before{content:"";position:absolute;left:4px;top:.62em;width:10px;height:10px;border-radius:50%;
+  background:var(--mp-oro);box-shadow:0 0 0 4px rgba(235,194,80,.22)}
+.mp .institutional-page main ul>li.mp-in::before{animation:mp-pop .55s var(--mp-spring) .15s backwards}
+@keyframes mp-pop{from{scale:0}}
+
+/* 27 · Tarjetas de navegación: elevación, flecha y borde de color */
+.mp .institutional-page nav a{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid transparent;
+  transition:translate .4s var(--mp-spring),box-shadow .4s var(--mp-ease),border-color .3s,background .3s,color .3s}
+.mp .institutional-page nav a::after{content:"→";opacity:0;translate:-8px 0;transition:opacity .3s,translate .35s var(--mp-spring);color:var(--mp-rojo);font-weight:700}
+.mp .institutional-page nav a:hover,.mp .institutional-page nav a:focus-visible{translate:0 -4px;border-color:rgba(42,39,120,.18);box-shadow:0 18px 36px -24px rgba(27,25,80,.55)}
+.mp .institutional-page nav a:hover::after,.mp .institutional-page nav a:focus-visible::after{opacity:1;translate:0 0}
+
+/* 28 · Página actual resaltada dentro del menú de apartados */
+.mp .institutional-page nav a[aria-current="page"]{background:var(--mp-azul);color:#fff;box-shadow:0 14px 30px -18px rgba(42,39,120,.8)}
+.mp .institutional-page nav a[aria-current="page"]::after{content:"●";opacity:1;translate:0 0;color:var(--mp-oro);font-size:.8em}
+
+/* 29 · Tablas: fila resaltada al pasar el puntero */
+.mp main table tr{transition:background .25s}
+.mp main table tbody tr:hover{background:rgba(235,194,80,.16)}
+
+/* 30 · Imagen de portada de las páginas de contenido con zoom lento */
+.mp .content-cover{transition:scale 1.2s var(--mp-ease),box-shadow .6s}
+.mp .content-cover:hover{scale:1.015;box-shadow:0 30px 60px -36px rgba(27,25,80,.6)}
+
+/* Accesibilidad: sin movimiento si la persona lo pide o lo pausa */
+@media (prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  .mp-progress{transition:none}
+  .mp-ripple,.mp-glow,.mp-hero-glow{display:none}
+  .mp .institutional-page h1::after,.mp .content-main h1::after{animation:none;transform:none}
+  .mp .demo-notice::after{display:none}
+  .mp dialog,.mp dialog::backdrop{transition:none}
+}
+.motion-paused .mp-ripple,.motion-paused .mp-glow,.motion-paused .mp-hero-glow{display:none}
+.motion-paused .mp-pre{opacity:1!important}

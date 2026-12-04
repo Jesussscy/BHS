@@ -1,0 +1,12 @@
+/* Contenido público editable. Confirmar tarifas, promociones y WhatsApp antes de publicar. */
+window.BHS_ASSISTANT = {
+  whatsapp: '573008642309', // Sede Crespo. Confirmar con el colegio cuál es su número de WhatsApp oficial.
+  portal: '/portal/index.html',
+  topics: [
+    {id:'admisiones',label:'Matrículas 2027',keys:['matricula','inscripcion','cupo','precio','tarifa','descuento','2027'],answer:'Te ayudamos a conocer el proceso de admisiones 2027. Las tarifas, cupos, descuentos y fechas deben confirmarse directamente con el colegio.',action:'Ver admisiones',href:'#admisiones',message:'Hola, me interesan las matrículas 2027 de Beverly Hills School. ¿Me comparten el proceso, tarifas y condiciones vigentes?'},
+    {id:'programas',label:'Niveles y programas',keys:['programa','preescolar','primaria','bachillerato','secundaria','grado','edad','ingles','frances','mandarin'],answer:'Beverly Hills School ofrece preescolar, primaria y bachillerato, con énfasis en inglés y contacto con francés y mandarín. Consulta con el colegio grados, jornadas y disponibilidad vigentes.',action:'Explorar niveles',href:'#niveles',message:'Hola, quisiera conocer los niveles de Beverly Hills School, sus edades y horarios.'},
+    {id:'portal',label:'Portal BHS',keys:['portal','bhs','padre','clave','contrasena','boletin','nota','asistencia','cuenta','activar','sesion'],answer:'Puedes iniciar sesión en el Portal BHS desde el enlace oficial. Para activar o recuperar tu acceso, consulta con la sede por WhatsApp. No compartas contraseñas ni códigos aquí.',action:'Abrir Portal BHS',portal:true,message:'Hola, necesito orientación para acceder al Portal BHS. No estoy compartiendo contraseñas ni datos del estudiante.'},
+    {id:'instagram',label:'Nuestras redes',keys:['instagram','redes','foto','publicacion','facebook','tiktok'],answer:'Conoce la vida del colegio en nuestras cuentas oficiales. Elige el perfil que quieres visitar.',social:true,message:'Hola, quisiera más información sobre las actividades que vi en redes.'},
+    {id:'contacto',label:'Sedes y contacto',keys:['direccion','ubicacion','llegar','contacto','telefono','horario','visita','sede','crespo','concepcion','country','turbaco'],answer:'Tenemos cuatro sedes en Cartagena: Crespo, Concepción, Country y Turbaco. Sede Crespo: Cra 2 # 67-71, teléfono +57 300 864 2309. Confirma horarios y cita antes de visitar.',action:'Ver sedes y contacto',href:'#contacto',message:'Hola, quisiera confirmar el horario de atención y cómo programar una visita a Beverly Hills School.'}
+  ]
+};

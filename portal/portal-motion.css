@@ -1,0 +1,105 @@
+/* =====================================================================
+   Portal BHS · portal-motion.css
+   Capa de animaciones mejoradas del portal (login y aplicación).
+   Se activa con la clase .pm que pone portal-motion.js.
+   ===================================================================== */
+:root{--pm-spring:cubic-bezier(.34,1.56,.64,1);--pm-soft-spring:cubic-bezier(.34,1.25,.64,1)}
+
+/* Transición suave entre el login y el portal */
+/* @view-transition desactivado en el portal: la animación de puertas ya acompaña el paso login → portal */
+::view-transition-old(root){animation:pm-vt-out .3s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:pm-vt-in .55s var(--ease) both}
+@keyframes pm-vt-out{to{opacity:0;filter:blur(4px)}}
+@keyframes pm-vt-in{from{opacity:0;transform:scale(.985);filter:blur(4px)}}
+
+/* Cambio de tema claro/oscuro con revelado circular desde el botón */
+html.pm-theme-vt::view-transition-old(root){animation:none;mix-blend-mode:normal}
+html.pm-theme-vt::view-transition-new(root){animation:pm-circle .7s var(--ease) both;mix-blend-mode:normal}
+@keyframes pm-circle{from{clip-path:circle(0 at var(--pm-cx,90%) var(--pm-cy,4%))}to{clip-path:circle(var(--pm-r,150vmax) at var(--pm-cx,90%) var(--pm-cy,4%))}}
+
+/* Onda al pulsar */
+.pm :is(.btn,.x-q,.kid,.tab,.out,.seg button,.chips button){position:relative;overflow:hidden;isolation:isolate}
+.pm-ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:currentColor;opacity:.2;transform:translate(-50%,-50%) scale(0);animation:pm-ripple .6s var(--ease) forwards}
+@keyframes pm-ripple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+
+/* Botones: brillo dorado al pasar el puntero */
+.pm .btn{transition:transform .12s var(--ease),background .2s,box-shadow .35s var(--ease)}
+.pm .btn:not(.line):hover{box-shadow:0 12px 26px -12px rgba(169,138,46,.75)}
+
+/* Campos del login y formularios: foco con halo animado */
+.pm .card input,.pm dialog input,.pm .view input:not([type=checkbox]):not([type=radio]),.pm .view select,.pm .view textarea{transition:border-color .25s,box-shadow .35s var(--ease),background .25s}
+.pm .card input:focus,.pm dialog input:focus{box-shadow:0 0 0 5px rgba(42,39,120,.14)}
+
+/* Indicador de pestaña con rebote */
+.pm .ind{transition:transform .55s var(--pm-soft-spring),width .55s var(--pm-soft-spring)}
+
+/* Pestañas: pastilla suave al pasar el puntero */
+.pm .tabs .tab::before{content:"";position:absolute;inset:6px 4px;border-radius:12px;background:var(--kid-t,#ececfa);opacity:0;scale:.85;z-index:-1;transition:opacity .25s,scale .35s var(--pm-spring)}
+.pm .tabs .tab:hover::before{opacity:.8;scale:1}
+.pm .tab .badge{animation:pm-pop .5s var(--pm-spring) .5s backwards}
+@keyframes pm-pop{from{scale:0}}
+
+/* Accesos rápidos: elevación y el ícono se mueve */
+.pm .x-q{transition:transform .35s var(--pm-spring),border-color .25s,box-shadow .35s var(--ease)}
+.pm .x-q:hover{transform:translateY(-4px);border-color:var(--kid,#2A2778);box-shadow:0 18px 34px -22px rgba(27,25,80,.55)}
+.pm .x-qi{transition:rotate .45s var(--pm-spring),scale .45s var(--pm-spring)}
+.pm .x-q:hover .x-qi{rotate:-10deg;scale:1.12}
+
+/* Selector de hijos: elevación y avatar que rebota */
+.pm .kid{transition:border-color .22s,background .22s,transform .35s var(--pm-spring),box-shadow .35s}
+.pm .kid:hover{transform:translateY(-2px);box-shadow:0 12px 24px -18px rgba(27,25,80,.6)}
+
+/* Listas (tareas, comunicados…): la fila se desliza al pasar el puntero */
+.pm .rows li{transition:background .25s,padding .35s var(--ease)}
+.pm .rows li:hover{background:linear-gradient(90deg,var(--kid-t,#ececfa),transparent);padding-left:10px;padding-right:6px;border-radius:10px}
+
+/* Tablas: fila resaltada */
+.pm .view table tbody tr{transition:background .2s}
+.pm .view table tbody tr:hover{background:rgba(235,194,80,.14)}
+
+/* Tarjeta del promedio: destello que la recorre */
+.pm .hero-n{position:relative;overflow:hidden;isolation:isolate}
+.pm .hero-n::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%);translate:-110% 0;animation:pm-sheen 2.4s var(--ease) .7s 1 forwards}
+@keyframes pm-sheen{to{translate:110% 0}}
+
+/* Botones del encabezado */
+.pm .x-hbtn{transition:background .25s,transform .35s var(--pm-spring)}
+.pm .x-hbtn:hover{transform:translateY(-2px) rotate(-6deg)}
+.pm #xbell .x-bn{animation:pm-pop .55s var(--pm-spring) .9s backwards}
+.pm #xbell.pm-ring svg{animation:pm-bell 1s var(--ease) 1.2s 1}
+@keyframes pm-bell{0%,100%{rotate:0}15%{rotate:16deg}30%{rotate:-14deg}45%{rotate:10deg}60%{rotate:-6deg}75%{rotate:3deg}}
+.pm #xbell svg{transform-origin:50% 10%}
+
+/* Notificaciones (toasts): entrada con rebote y barra de tiempo */
+.pm .toast{position:relative;overflow:hidden;animation:pm-toast .5s var(--pm-spring) both;box-shadow:0 16px 34px -16px rgba(27,25,80,.7)}
+.pm .toast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--oro);transform-origin:left;animation:pm-time 2.6s linear forwards}
+.pm .toast.out{animation:toastout .25s var(--ease-out) forwards}
+@keyframes pm-toast{from{opacity:0;transform:translateY(22px) scale(.9)}}
+@keyframes pm-time{to{transform:scaleX(0)}}
+
+/* Diálogos: salida animada y fondo desenfocado */
+.pm dialog{transition:opacity .25s ease,scale .3s var(--ease),display .3s allow-discrete,overlay .3s allow-discrete}
+.pm dialog:not([open]){opacity:0;scale:.95}
+.pm dialog::backdrop{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);transition:opacity .3s,display .3s allow-discrete,overlay .3s allow-discrete}
+.pm dialog:not([open])::backdrop{opacity:0}
+@starting-style{.pm dialog[open]::backdrop{opacity:0}}
+
+/* Barra inferior (móvil): el ícono activo da un saltito */
+.pm .bar .tab[aria-selected=true] svg{animation:pm-hop .5s var(--pm-spring)}
+@keyframes pm-hop{40%{translate:0 -5px;scale:1.12}}
+
+/* Saludo inicial */
+.pm .hello h1.pm-hi{animation:pm-hi .8s var(--ease) both}
+@keyframes pm-hi{from{opacity:0;translate:0 14px;filter:blur(6px)}}
+
+/* Selección de texto */
+.pm ::selection{background:var(--oro);color:var(--noche)}
+
+/* Medidores (porcentajes): la barra crece */
+.pm .x-mb i{transition:width .7s var(--ease),background .3s}
+
+@media (prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  .pm-ripple,.pm .hero-n::after,.pm .toast::after{display:none}
+  .pm dialog,.pm dialog::backdrop{transition:none}
+}

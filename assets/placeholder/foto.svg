@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <!-- Placeholder neutro: espacio reservado para una foto -->
+  <rect width="800" height="600" fill="#e9dcd6"/>
+  <g fill="none" stroke="#b9a39b" stroke-width="10" stroke-linejoin="round" opacity=".8">
+    <rect x="330" y="240" width="140" height="110" rx="14"/>
+    <circle cx="370" cy="275" r="12"/>
+    <path d="M335 340l45-40 30 25 25-20 35 35"/>
+  </g>
+</svg>

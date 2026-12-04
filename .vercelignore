@@ -1,0 +1,17 @@
+# Nunca se publican: borradores, copias, esquemas y documentación interna
+.vercel
+.env*
+.git
+README.md
+MEJORAS-ANIMACIONES.md
+SEGURIDAD.md
+NOTIFICACIONES.md
+content/map-overrides.json
+supabase
+_backup_pre_animaciones
+_to_delete
+*.tar
+*.zip
+*.bak
+*.log
+*.sql

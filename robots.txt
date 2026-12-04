@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /portal/
+Disallow: /content/
+Disallow: /supabase/
+Sitemap: https://beverlyhills-portal.vercel.app/sitemap.xml

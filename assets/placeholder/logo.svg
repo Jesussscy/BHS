@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 160">
+  <!-- Placeholder del logo: reemplazar por el logo real de Beverly Hills School -->
+  <path d="M10 10h110v80c0 35-25 55-55 65C35 145 10 125 10 90z" fill="#FEC12C" stroke="#fff" stroke-width="6"/>
+  <text x="65" y="90" text-anchor="middle" font-family="Georgia,serif" font-size="58" font-weight="700" fill="#752525">D</text>
+  <text x="65" y="122" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#752525" letter-spacing="2">LOGO</text>
+</svg>

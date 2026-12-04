@@ -1,0 +1,10 @@
+.vercel
+.env*
+!.env.example
+node_modules
+_backup_pre_animaciones
+_to_delete
+*.tar
+*.log
+.DS_Store
+Thumbs.db

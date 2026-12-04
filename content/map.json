@@ -1,0 +1,15 @@
+{
+  "address": "Sede Crespo, Cra 2 # 67-71, Cartagena de Indias",
+  "shortAddress": "Cra 2 # 67-71",
+  "coordinates": null,
+  "routeStart": null,
+  "streetLabels": [],
+  "iconVariant": "c",
+  "manualTrees": [],
+  "generated": {
+    "source": "preview",
+    "labels": [],
+    "trees": 5,
+    "schoolFootprint": false
+  }
+}
