@@ -3995,3 +3995,55 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Checkpoint de las rondas 790–799: control de versiones en registros, cuentas y perfiles; readiness de esquema; revisión de asignaciones/pagos/fechas/exportaciones; corrección accesible de perfiles; retirada del opt-in de View Transitions del portal; diagnóstico documentado de apertura `file://`.
 - Validación estática: `node --check server/index.js`, `node --check portal/manage-users.js`, `node --check portal/live.js`, `node --check portal/file-protocol.js` y `git diff --check` pasan. Las migraciones 013–016 siguen pendientes de aplicar en una base; no se hicieron pruebas de runtime ni de navegador.
+
+### Ronda 800 · Auditar carga de la pantalla de acceso
+
+- Confirmé que `portal/index.html` incluye `file-protocol.js` como script diferido; el aviso para `file://` aparece de forma predeterminada y el script solo agrega `live.js` cuando `location.protocol` es HTTP o HTTPS. La API requiere el mismo origen, documentado en `NODE-POSTGRES.md`.
+- El error CORS de la captura no se puede reproducir desde el flujo actual del repositorio y sugiere que el navegador está viendo una copia/versión distinta o desactualizada; la causa exacta queda sin verificar. El intento de inspección visual fue bloqueado por la política de URL del navegador para `file://`, así que no hice cambios visuales especulativos.
+- Confirmación estática: archivos CSS/módulos presentes, rutas relativas correctas, `node --check portal/file-protocol.js` y `git diff --check` pasan. Para resolver la discrepancia se debe abrir con `npm start` y comparar la ruta HTTP `/portal/index.html`; si el error persiste, la consola y URL HTTP permitirán ubicar el recurso que intenta cargar.
+
+### Ronda 801 · Buscar perfiles para edición
+
+- En Asignaciones añadí un filtro accesible para la lista de perfiles: encuentra por nombre, grado, sede o código, ignora diferencias de mayúsculas y tildes, anuncia el número de coincidencias y muestra un estado vacío si no hay resultados. La búsqueda local solo cambia los perfiles visibles; el filtro de cuentas/asignaciones permanece independiente.
+- La lista conserva el acceso «Editar perfil» y los nombres/campos se crean como texto, no HTML. `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática; falta verificar interacción real con teclado/lector de pantalla y una lista extensa en navegador.
+
+### Ronda 802 · Evitar anuncios duplicados al filtrar
+
+- Revisé carga/error/vacío de Asignaciones: la carga marca `aria-busy`, los errores dan botón Reintentar y el estado sin vínculos permanece visible. En el nuevo filtro de perfiles, el contador y el mensaje vacío se anunciaban a la vez en dos regiones vivas. Dejé el contador como único anuncio accesible y el mensaje visual vacío como presentacional, para evitar repetición en lectores de pantalla.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. Es una revisión del DOM/ARIA estática; falta comprobar el anuncio con un lector de pantalla real.
+
+### Ronda 803 · Conservar resultado al reabrir Asignaciones
+
+- Al guardar un perfil, `beginView()` limpiaba el estado mientras se recargaba Asignaciones; por eso el aviso «sin cambios» y el éxito con actualización parcial fallida desaparecían. Ahora `assignments()` devuelve si terminó en la vista vigente y esos mensajes se muestran después del render solo cuando no hubo navegación a otra vista. Los errores de carga siguen mostrando su propio estado con Reintentar.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática de las rutas de retorno y del cambio de vista; no se simuló latencia/red ni interacción en navegador.
+
+### Ronda 804 · Conservar avisos de cambios en asignaciones
+
+- La recarga de Asignaciones ahora distingue vista obsoleta, carga correcta y error de carga. Tras corregir perfiles, crear vínculos o retirarlos, el aviso de cambio solo se publica si Asignaciones sigue siendo la vista actual; si la escritura se guardó pero el refresco falla, el estado aclara que el cambio ocurrió y que hay que recargar la lista. Así el mensaje no tapa un error ni aparece sobre otra sección.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática; falta simular fallos de red y navegación concurrente en navegador.
+
+### Ronda 805 · Reducir campos redundantes en vínculos
+
+- Revisé los contratos de `GET /api/students` y `GET /api/assignments`: ambos requieren sesión; los vínculos son exclusivos de administración. Tesorería recibe solo ID/nombre de estudiantes, los roles restantes quedan restringidos a sus perfiles asignados, y únicamente administración recibe versión del perfil. La consulta de vínculos incluía además `user_role`, que la interfaz no consume y que ya obtiene de `/api/users`; retiré ese campo redundante.
+- `node --check server/index.js`, búsqueda estática de consumidores de `user_role` y `git diff --check` pasan. No se consultó una base activa ni se probó cada rol en runtime.
+
+### Ronda 806 · Dar salida directa a los estados sin elegibles
+
+- Si faltaban cuentas activas elegibles, Asignaciones solo mostraba Volver; si también faltaban perfiles, el mensaje ocultaba una de las dos causas. Ahora informa cada ausencia y ofrece crear directamente una cuenta asignable o un perfil, según corresponda. El botón Vincular sigue deshabilitado hasta tener ambas opciones.
+- La lista vacía de vínculos conserva el formulario de creación y su mensaje; el filtro sin coincidencias muestra contador accesible con mensaje visual no duplicado. `node --check portal/manage-users.js` y `git diff --check` pasan. Estados revisados estáticamente, sin cuentas de prueba ni navegador.
+
+### Ronda 807 · No perder confirmaciones al volver a Usuarios
+
+- Crear/editar usuario y crear perfil regresaban a Usuarios después de guardar. Los avisos de alta/guardado se enviaban antes o sin esperar la carga, y `beginView()` podía borrarlos. `users()` ahora informa carga correcta, error o vista obsoleta; los avisos se presentan después del render y solo si sigue vigente. Si la escritura se guardó pero falló la recarga, el aviso lo explica y convive con el error visible.
+- Los errores del formulario siguen dentro del formulario, con `role=alert` y foco en el mensaje; los datos quedan en el formulario para corregir/reintentar. `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática; sin prueba de red/teclado real.
+
+### Ronda 808 · Aclarar la cuenta opcional al crear perfil
+
+- Contrasté el formulario con `POST /api/students`: el servidor solo vincula cuentas activas con rol estudiante y crea el vínculo de acceso dentro de la misma transacción; la interfaz filtra cuentas ya asignadas y permite crear perfil sin cuenta. Cuando no había elegibles, el selector mostraba solo «Sin cuenta» y su contador podía decir «1 opción disponible», ambiguo. Ahora explica ese caso y que la asociación se puede hacer después desde Asignaciones; cuando sí hay opciones, aclara el significado de «Sin cuenta» y el manejo del historial existente.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. La validación de reglas es estática, sin base activa ni pruebas de asignación concurrente.
+
+### Ronda 809 · Publicar checkpoint de las rondas 800–809
+
+- Este checkpoint reúne la auditoría de carga local del portal, búsqueda de perfiles, anuncios ARIA, persistencia de mensajes y estados vacíos, coherencia de asignaciones, el contrato de cuenta opcional, reducción del campo redundante de rol y protección contra retornos obsoletos al fallar la recarga.
+- En la revisión final añadí guardas en los `catch` de refresco de perfil/estudiante: si el usuario ya navegó a otra sección mientras fallaba `refreshStudents()`, el flujo no lo devuelve automáticamente a Usuarios o Asignaciones.
+- `node --check server/index.js`, `node --check portal/manage-users.js`, `node --check portal/live.js`, `node --check portal/file-protocol.js` y `git diff --check` pasan. No se ejecutó PostgreSQL ni validación interactiva; las migraciones 013–016 requieren aplicarse por `npm run db:migrate` en la instalación.
