@@ -5851,3 +5851,56 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La prueba de rate limit guarda sus correos sintéticos; el teardown calcula las claves HMAC para direcciones loopback y borra únicamente esas entradas junto con el contador IP de prueba.
 - Una ejecución ya no deja la IP local bloqueada durante 15 minutos ni conserva pares de correos sintéticos en `login_attempts`.
+
+### Ronda 1246 · Confirmar CI del checkpoint backend
+
+- El commit `afcd6b2` pasó el workflow Backend CI (run `47690742426`): pruebas unitarias, `npm audit --omit=dev`, roles PostgreSQL aislados, migración y seed, repetición de migraciones, backup/restore y E2E PostgreSQL.
+- La integración confirmó limpieza, limitadores de login, recuperación administrativa, revocación de sesiones/cambios de rol y privacidad de entregas sobre PostgreSQL sintético.
+
+### Ronda 1247 · Probar que la bitácora no copie datos sensibles
+
+- Extendí el E2E para comprobar que las acciones de alta y restablecimiento de usuario no registren correo ni contraseña.
+- También verifica que la auditoría de solicitudes de privacidad conserve eventos resumidos sin copiar detalles, notas internas ni resoluciones.
+- `node --check` y `git diff --check` pasan; falta ejecutar estas aserciones con PostgreSQL en el job CI.
+
+### Ronda 1248 · Probar límites de privilegio de administración
+
+- Añadí al E2E una tentativa de docente para crear un usuario admin y una tentativa del admin activo para desactivarse/degradarse.
+- Ambas deben responder 403/400 sin cambio de cuenta ni sesión.
+- Sintaxis y diff pasan; las aserciones esperan la siguiente integración PostgreSQL de CI.
+
+### Ronda 1249 · Limpiar sesiones vencidas por inactividad
+
+- Extendí la limpieza de autenticación para borrar sesiones cuyo último uso supere 30 minutos aunque no hayan alcanzado su vencimiento absoluto de 8 horas.
+- Añadí un índice sobre `sessions.last_seen`; la eliminación sigue limitada a 1000 filas por ciclo con `SKIP LOCKED` para no bloquear las solicitudes concurrentes.
+- Actualicé el procedimiento técnico. La migración y el comportamiento PostgreSQL deben confirmarse en CI, ya que no hay Docker local.
+- `migrationFiles()` reconoce la nueva migración como la 019; `npm test` pasa 28/28, sintaxis y `git diff --check` pasan. La ejecución de DDL/limpieza real queda para CI PostgreSQL.
+
+### Ronda 1250 · Alinear documentación de la limpieza periódica
+
+- Actualicé el runbook para precisar los dos criterios de borrado (vencimiento absoluto e inactividad), lotes separados de 1000 filas y ciclos posteriores si hay backlog.
+- `git diff --check` pasa; el cambio de documentación no cambia el comportamiento.
+
+### Ronda 1251 · Verificar el barrido de sesiones inactivas en PostgreSQL
+
+- El E2E inserta con rol migrador una sesión sintética inactiva desde hace un día cuyo vencimiento absoluto aún está vigente; espera hasta 70 segundos al worker y exige que la fila desaparezca.
+- El teardown elimina esa fila por ID si el barrido no llegó a ejecutarse o falló la prueba.
+- Sintaxis y diff pasan; falta comprobar esta aserción con el worker y la migración en CI PostgreSQL.
+
+### Ronda 1252 · Revocar acceso al retirar una asignación
+
+- El E2E asigna al acudiente sintético el perfil de estudiante ya usado por la prueba, comprueba que aparece en `/api/students`, retira el vínculo y exige que la sesión del acudiente quede revocada.
+- El teardown borra la relación y sus eventos de auditoría por IDs/acciones de la cuenta sintética, sin tocar vínculos de cuentas seed.
+- Sintaxis y diff pasan; la verificación real requiere el PostgreSQL de integración en CI.
+
+### Ronda 1253 · Confirmar que el acceso no regresa al iniciar sesión
+
+- Extendí el E2E de asignaciones: luego de retirar el vínculo, comprueba tanto la revocación de la sesión vigente como que un nuevo inicio de sesión del acudiente ya no devuelve el perfil desvinculado.
+- La comprobación ejercita el estado persistido del vínculo además de la invalidación de cookies/sesiones.
+- `npm test` pasa 28/28 y la sintaxis/diff están limpios. PostgreSQL real no pudo arrancarse localmente porque Docker Desktop denegó acceso a su named pipe; la integración queda pendiente de CI.
+
+### Ronda 1254 · Cubrir el acceso a calificaciones tras desvincular
+
+- El E2E confirma que el vínculo activo permite consultar el endpoint de calificaciones y que, después de retirarlo, incluso una sesión nueva recibe 403 al consultar ese perfil.
+- Se cubren el listado de perfiles y el recurso académico sensible, además de la revocación de la sesión antigua.
+- Falta ejecutar la integración con PostgreSQL; Docker Desktop sigue denegando el acceso a su named pipe. Próximo checkpoint de Git: ronda 1255.

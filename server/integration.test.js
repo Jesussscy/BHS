@@ -57,8 +57,14 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   });
  }
 
+ async function adminAuditItems(){
+  const response=await request(admin,'/api/audit');
+  assert.equal(response.status,200,'Administración debe poder consultar la vista reducida de auditoría.');
+  return (await response.json()).items;
+ }
+
  const sessions=[];
- let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,privacyRequestId=null,syntheticUserId=null,syntheticUserEmail='';
+ let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,privacyRequestId=null,idleSessionHash=null,syntheticUserId=null,syntheticUserEmail='',syntheticAssignmentStudentId=null;
  const syntheticLoginEmails=[];
  t.after(async()=>{
   const cleanupFailures=[];
@@ -85,7 +91,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   for(const result of logoutResults){
    if(result.status==='rejected'||![200,401].includes(result.value.status))cleanupFailures.push('No se pudo confirmar el cierre de una sesión de prueba.');
   }
-  if((privacyRequestId!==null||syntheticUserId!==null||syntheticLoginEmails.length>0)&&migrationDatabaseUrl){
+  if((privacyRequestId!==null||idleSessionHash!==null||syntheticUserId!==null||syntheticLoginEmails.length>0)&&migrationDatabaseUrl){
    const cleanupClient=new pg.Client({connectionString:migrationDatabaseUrl.href});
    try{
     await cleanupClient.connect();
@@ -95,6 +101,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
      const loginAttemptKeys=localAddresses.flatMap(address=>[privateDigest(address+'|*'),...syntheticLoginEmails.map(email=>privateDigest(address+'|'+email))]);
      await cleanupClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[loginAttemptKeys]);
     }
+    if(idleSessionHash!==null)await cleanupClient.query('DELETE FROM sessions WHERE id_hash=$1',[idleSessionHash]);
     const syntheticRecordIds=[recordId,taskId].filter(id=>id!==null);
     if(syntheticRecordIds.length)await cleanupClient.query('DELETE FROM audit WHERE record_id=ANY($1::integer[])',[syntheticRecordIds]);
     if(privacyRequestId!==null){
@@ -105,8 +112,9 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
      if(deletedRequest.rowCount!==1)cleanupFailures.push('No se eliminó la solicitud sintética de privacidad.');
     }
     if(syntheticUserId!==null){
-     const userAuditActions=[`CREATE user ${syntheticUserId}`,`UPDATE user ${syntheticUserId} fields active`,`UPDATE user ${syntheticUserId} fields password`,`UPDATE user ${syntheticUserId} fields role`];
+     const userAuditActions=[`CREATE user ${syntheticUserId}`,`UPDATE user ${syntheticUserId} fields active`,`UPDATE user ${syntheticUserId} fields password`,`UPDATE user ${syntheticUserId} fields role`,...(syntheticAssignmentStudentId===null?[]:[`POST assignment user ${syntheticUserId} student ${syntheticAssignmentStudentId}`,`DELETE assignment user ${syntheticUserId} student ${syntheticAssignmentStudentId}`])];
      await cleanupClient.query("DELETE FROM audit WHERE action=ANY($1::text[]) OR (user_id=$2 AND action IN ('CHANGE password','REVOKE other sessions'))",[userAuditActions,syntheticUserId]);
+     if(syntheticAssignmentStudentId!==null)await cleanupClient.query('DELETE FROM student_access WHERE user_id=$1 AND student_id=$2',[syntheticUserId,syntheticAssignmentStudentId]);
      const deletedUser=await cleanupClient.query('DELETE FROM users WHERE id=$1 AND email=$2',[syntheticUserId,syntheticUserEmail]);
      if(deletedUser.rowCount!==1)cleanupFailures.push('No se eliminó la cuenta sintética de ciclo de sesión.');
     }
@@ -153,6 +161,10 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   syntheticUserId=createdUser.id;
   assert.ok(Number.isSafeInteger(syntheticUserId)&&syntheticUserId>0);
   assert.ok(Number.isSafeInteger(createdUser.version)&&createdUser.version>0,'La creación debe devolver la versión inicial de la cuenta.');
+  const createdUserAudit=(await adminAuditItems()).find(item=>item.action===`CREATE user ${syntheticUserId}`);
+  assert.ok(createdUserAudit,'La creación de la cuenta debe quedar registrada.');
+  assert.ok(!createdUserAudit.action.includes(syntheticUserEmail));
+  assert.ok(!createdUserAudit.action.includes(initialPassword));
 
   const firstSession=await login(loginName,initialPassword);
   const secondSession=await login(loginName,initialPassword);
@@ -184,6 +196,9 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   assert.equal(adminReset.status,200,'Un administrador puede emitir una nueva contraseña para recuperar la cuenta.');
   const resetUser=await adminReset.json();
   assert.equal(resetUser.version,reactivatedUser.version+1);
+  const resetUserAudit=(await adminAuditItems()).find(item=>item.action===`UPDATE user ${syntheticUserId} fields password`);
+  assert.ok(resetUserAudit,'El restablecimiento debe quedar registrado como cambio de clave.');
+  assert.ok(!resetUserAudit.action.includes(temporaryPassword));
   assert.equal((await request(firstSession,'/api/me')).status,401,'El reset administrativo revoca las sesiones anteriores.');
   assert.equal((await request(secondSession,'/api/me')).status,401,'El reset administrativo revoca todas las sesiones anteriores.');
   const preResetPasswordLogin=await fetch(origin+'/api/auth/login',{
@@ -248,6 +263,22 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.equal(ownerProfilesResponse.status,200);
  const ownerProfiles=await ownerProfilesResponse.json();
  assert.equal(ownerProfiles.length,1,'La cuenta de estudiante debe ver solo su perfil vinculado.');
+ syntheticAssignmentStudentId=ownerProfiles[0].id;
+ const guardianAssignment=await request(admin,'/api/assignments','POST',{userId:syntheticUserId,studentId:syntheticAssignmentStudentId});
+ assert.equal(guardianAssignment.status,200,'Administración puede asignar el perfil sintético al acudiente sintético.');
+ const linkedGuardian=await login(syntheticUserEmail.replace('@demo.invalid',''),changedPassword);
+ const linkedProfilesResponse=await request(linkedGuardian,'/api/students');
+ assert.equal(linkedProfilesResponse.status,200);
+ assert.ok((await linkedProfilesResponse.json()).some(student=>student.id===syntheticAssignmentStudentId),'El acudiente ve el perfil mientras el vínculo está activo.');
+ assert.equal((await request(linkedGuardian,'/api/records/notas?studentId='+syntheticAssignmentStudentId)).status,200,'El vínculo activo permite consultar las calificaciones del perfil asignado.');
+ const guardianUnassignment=await request(admin,'/api/assignments','DELETE',{userId:syntheticUserId,studentId:syntheticAssignmentStudentId});
+ assert.equal(guardianUnassignment.status,200);
+ assert.equal((await request(linkedGuardian,'/api/me')).status,401,'Retirar el vínculo revoca la sesión que tenía acceso al perfil.');
+ const unlinkedGuardian=await login(syntheticUserEmail.replace('@demo.invalid',''),changedPassword);
+ const unlinkedProfilesResponse=await request(unlinkedGuardian,'/api/students');
+ assert.equal(unlinkedProfilesResponse.status,200);
+ assert.ok(!(await unlinkedProfilesResponse.json()).some(student=>student.id===syntheticAssignmentStudentId),'Una sesión nueva no recupera acceso a un perfil cuyo vínculo fue retirado.');
+ assert.equal((await request(unlinkedGuardian,'/api/records/notas?studentId='+syntheticAssignmentStudentId)).status,403,'Una sesión nueva tampoco puede consultar calificaciones del perfil desvinculado.');
  const taskCreated=await request(admin,'/api/records/tareas','POST',{
   title:'Synthetic task isolation test',detail:'Tarea sintética para probar la privacidad de entregas.',studentId:ownerProfiles[0].id,metadata:{subject:'Integración',due:'2099-01-01'}
  });
@@ -335,6 +366,11 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.ok(answeredRequesterItem);
  assert.equal(answeredRequesterItem.resolution,'Respuesta sintética registrada para validar el flujo de integración.');
  assert.equal(Object.hasOwn(answeredRequesterItem,'internal_note'),false);
+ const privacyAuditItems=(await adminAuditItems()).filter(item=>item.action.includes(`privacy request ${privacyRequestCreated.id}`));
+ assert.ok(privacyAuditItems.length>=3,'La creación y los cambios de estado deben quedar en auditoría.');
+ for(const sensitiveValue of ['Solicitud sintética de integración para validar el historial y los permisos.','Validación sintética; se solicita aclaración.','Se requiere información adicional','Aporta una aclaración adicional para continuar con esta solicitud.','Aclaración sintética enviada por el solicitante para continuar la prueba.','Respuesta sintética registrada para validar el flujo de integración.']){
+  assert.ok(privacyAuditItems.every(item=>!item.action.includes(sensitiveValue)),'La auditoría no debe copiar detalles, notas ni resoluciones de una solicitud de privacidad.');
+ }
 
  const invalidLoginQuery=await fetch(origin+'/api/auth/login?unexpected=1',{
   method:'POST',
@@ -409,6 +445,9 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,409);
 
  assert.equal((await request(guardian,'/api/users')).status,403);
+ assert.equal((await request(teacher,'/api/users','POST',{
+  name:'Unauthorized synthetic administrator',email:'unauthorized-admin@demo.invalid',role:'admin',active:true,password:'Synthetic-unprivileged-admin-2026'
+ })).status,403,'Una cuenta docente no puede crear ni elevar usuarios a administrador.');
   assert.equal((await request(admin,'/api/users?unexpected=1')).status,400);
   const userPageResponse=await request(admin,'/api/users');
  assert.equal(userPageResponse.status,200);
@@ -423,6 +462,12 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   assert.equal(typeof account.active,'boolean');
   assert.ok(Number.isSafeInteger(account.version)&&account.version>0);
  }
+ const currentAdmin=userPage.items.find(account=>account.email==='admin1@demo.invalid');
+ assert.ok(currentAdmin,'La cuenta administrativa sintética debe aparecer en la gestión de usuarios.');
+ assert.equal((await request(admin,'/api/users/'+currentAdmin.id,'PUT',{
+  version:currentAdmin.version,name:currentAdmin.name,email:currentAdmin.email,role:'acudiente',active:false
+ })).status,400,'El administrador activo no puede desactivarse ni quitarse su propio rol.');
+ assert.equal((await request(admin,'/api/me')).status,200,'El intento de auto-desactivación no debe cerrar la sesión del administrador.');
  assert.equal(typeof userPage.hasMore,'boolean');
  assert.equal(userPage.hasMore,userPage.nextAfter!==null);
  if(userPage.hasMore){
@@ -477,4 +522,21 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  });
  assert.equal(ipThrottledLogin.status,429,'El intento 51 desde la misma IP debe quedar limitado aunque use otro correo.');
  assert.equal(ipThrottledLogin.headers.get('retry-after'),'900');
+
+ const idleSessionClient=new pg.Client({connectionString:migrationDatabaseUrl.href});
+ try{
+  await idleSessionClient.connect();
+  const adminUserId=(await idleSessionClient.query("SELECT id FROM users WHERE email='admin1@demo.invalid'")).rows[0]?.id;
+  assert.ok(adminUserId,'La cuenta sintética admin1 debe existir para probar la limpieza de sesiones.');
+  idleSessionHash='e2e-idle-'+randomUUID();
+  await idleSessionClient.query("INSERT INTO sessions(id_hash,user_id,csrf,expires_at,last_seen) VALUES($1,$2,'synthetic-csrf',now()+interval '1 day',now()-interval '1 day')",[idleSessionHash,adminUserId]);
+  const deadline=Date.now()+70_000;
+  let removed=false;
+  while(Date.now()<deadline){
+   const present=(await idleSessionClient.query('SELECT EXISTS(SELECT 1 FROM sessions WHERE id_hash=$1) AS present',[idleSessionHash])).rows[0].present;
+   if(!present){removed=true;break;}
+   await new Promise(resolve=>setTimeout(resolve,1000));
+  }
+  assert.equal(removed,true,'El barrido periódico debe borrar sesiones inactivas aunque su vencimiento absoluto siga vigente.');
+ }finally{await idleSessionClient.end();}
 });
