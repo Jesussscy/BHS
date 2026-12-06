@@ -14,7 +14,7 @@ try{
  const seedMode=setupMode==='seed';
  if(seedMode&&process.env.NODE_ENV==='production')throw operationalError('Seed deshabilitado en producción.');
  if(seedMode&&!isLoopbackDatabase(new URL(process.env.DATABASE_URL)))throw operationalError('Seed demo solo permitido con una base PostgreSQL en loopback (localhost/127.0.0.0/8/::1).');
- if(!seedMode&&process.env.MIGRATION_DATABASE_URL){
+  if(process.env.MIGRATION_DATABASE_URL){
   const appUrl=new URL(process.env.DATABASE_URL),migrationUrl=new URL(process.env.MIGRATION_DATABASE_URL);
   const appUser=databaseUser(appUrl),migrationUser=databaseUser(migrationUrl);
   if(databaseTarget(appUrl)!==databaseTarget(migrationUrl))throw operationalError('DATABASE_URL y MIGRATION_DATABASE_URL deben apuntar al mismo servidor, puerto y nombre de base de datos.');
@@ -95,7 +95,10 @@ try{
    await migrationClient.query(`GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${quotedAppUser}`);
    const sequencePrivileges=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='S' AND (has_sequence_privilege($1,c.oid,'SELECT') OR has_sequence_privilege($1,c.oid,'UPDATE') OR has_sequence_privilege($1,c.oid,'USAGE WITH GRANT OPTION'))) AS excess`,[appUser])).rows[0];
    if(sequencePrivileges.excess)throw operationalError('El rol de runtime hereda privilegios excesivos u opciones para delegar permisos de secuencias de public; elimina esos grants antes de migrar.');
+   await migrationClient.query(`GRANT SELECT ON TABLE schema_migrations TO ${quotedAppUser}`);
    await migrationClient.query(`REVOKE INSERT, UPDATE, DELETE ON TABLE schema_migrations FROM ${quotedAppUser}`);
+   const ledgerReadable=(await migrationClient.query(`SELECT has_table_privilege($1,'public.schema_migrations','SELECT') AS can_read_ledger`,[appUser])).rows[0];
+   if(!ledgerReadable.can_read_ledger)throw operationalError('El rol runtime necesita SELECT sobre schema_migrations para validar readiness y checksums.');
    const ledgerPrivileges=(await migrationClient.query(`SELECT has_table_privilege($1,'public.schema_migrations','DELETE') OR has_any_column_privilege($1,'public.schema_migrations','INSERT') OR has_any_column_privilege($1,'public.schema_migrations','UPDATE') OR has_table_privilege($1,'public.schema_migrations','SELECT WITH GRANT OPTION') OR has_any_column_privilege($1,'public.schema_migrations','SELECT WITH GRANT OPTION') AS can_change_ledger`,[appUser])).rows[0];
    if(ledgerPrivileges.can_change_ledger)throw operationalError('El rol de runtime conserva permisos directos o heredados para alterar schema_migrations; elimina esos grants antes de migrar.');
    await migrationClient.query(`REVOKE ALL PRIVILEGES ON TABLE audit FROM ${quotedAppUser}`);

@@ -5296,6 +5296,26 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `appUser` se conservaba dentro del bloque que valida roles, pero se reutilizaba después al conceder permisos; ahora vive en el alcance de toda la transacción.
 
+### Ronda 1122 · Aplicar migraciones con rol separado al sembrar
+
+- `db:seed` también usa `MIGRATION_DATABASE_URL` cuando está configurada; evita intentar crear/alterar el ledger con el rol runtime.
+
+### Ronda 1123 · Dar solo lectura del ledger al runtime
+
+- Las migraciones conceden `SELECT` sobre `schema_migrations`, mantienen revocados `INSERT`, `UPDATE` y `DELETE`, y comprueban explícitamente la lectura.
+
+### Ronda 1124 · Hacer que readiness detecte el ledger por consulta
+
+- La verificación de checksums que ejecuta `/api/health` requiere el mismo permiso de lectura que valida el setup; una deriva devuelve servicio no listo.
+
+### Ronda 1125 · Verificar las pruebas unitarias tras el ajuste
+
+- `npm test` pasa 17/17; `node --check server/setup.js` y `git diff --check` pasan.
+
+### Ronda 1126 · Mantener pendiente la aceptación PostgreSQL
+
+- Las comprobaciones locales no ejecutan una base PostgreSQL; el siguiente run remoto debe verificar migración, grants, seed y el recorrido HTTP completo.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
