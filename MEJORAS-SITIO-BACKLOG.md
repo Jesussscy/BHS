@@ -3693,3 +3693,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé la política efectiva del backend: `script-src 'self'` permite el `file-protocol.js` y el módulo `live.js` del mismo origen; no hace falta habilitar scripts inline ni ampliar dominios. El checkpoint de las rondas 730–739 reúne el control de cuentas activas, fechas, presentación de fechas, borrado concurrente y esta corrección del modo `file://`.
 - `node --check server/index.js`, `node --check portal/live.js`, `node --check portal/file-protocol.js` y `git diff --check` pasan. La consola del navegador sigue pendiente de comprobación visual.
+
+### Ronda 740 · Comprobar el aviso de apertura directa en Brave
+
+- Abrí `portal/index.html` desde `file://` en Brave. La hoja `live.css` presenta la página con su diseño, el aviso explicativo y el formulario; la interfaz ya no queda como en la captura. Como el HTML no declara `live.js` y `file-protocol.js` solo lo agrega con protocolo HTTP/HTTPS, la causa CORS de la captura queda eliminada por construcción. No usé credenciales ni envié formularios.
+- No hay servidor Node escuchando en `localhost:3000`, así que no comprobé el módulo/API en una sesión servida. El mensaje de View Transition no se pudo inspeccionar en consola; la página del portal no declara `@view-transition`.
+
+### Ronda 741 · Alinear la participación del portal en transiciones entre páginas
+
+- El sitio público declara `@view-transition{navigation:auto}` en `css/motion-plus.css`, mientras que ambas páginas nuevas del portal comparten `portal/live.css` y no optaban por la transición. Según la documentación de Chrome, los dos documentos deben participar para que se ejecute una transición entre páginas. Añadí el opt-in al CSS compartido del portal y lo deshabilité cuando el dispositivo solicita movimiento reducido.
+- Verificación estática del alcance: `index.html` y `app.html` cargan `live.css`, el sitio público conserva su regla, y `git diff --check` pasa. No pude reproducir/confirmar el mensaje exacto en consola; el servidor local no está iniciado.
+
+### Ronda 742 · Auditar errores y protección de formularios del portal
+
+- Revisé el cliente API y el manejador compartido de formularios. Las respuestas HTTP fallidas se muestran como alerta junto al formulario y reciben foco; los errores de conexión no exponen detalles internos; el botón queda deshabilitado durante el envío y la navegación bloquea descartar un guardado en curso o cambios no confirmados. No encontré una omisión concreta que amerite cambiar este flujo.
+- `node --check portal/live.js` y `git diff --check` pasan. Auditoría estática; no envié formularios ni conecté a PostgreSQL.
+
+### Ronda 743 · Invalidar confirmaciones antiguas al editar comunicados
+
+- El portal conserva recibos de lectura por `record_id`; editar el título, texto, destinatarios o metadatos del mismo comunicado dejaba esas confirmaciones asociadas a una versión que el usuario todavía no había leído. Ahora el servidor compara esos campos dentro de la transacción y borra los recibos solo si alguno cambió y la actualización pasó el control de versión. La lectura concurrente y la edición quedan serializadas por el bloqueo del registro.
+- `node --check server/index.js` y `git diff --check` pasan. No se editaron comunicados ni recibos reales; la transacción requiere validación posterior con PostgreSQL.
+
+### Ronda 744 · Verificar el ciclo de vida de los recibos de lectura
+
+- Revisé la estructura SQL y los caminos de lectura/edición/borrado: `receipts` tiene clave única por usuario y comunicado; la confirmación bloquea el comunicado con `FOR SHARE`; la edición bloquea el mismo registro con `FOR UPDATE`, borra los recibos obsoletos tras actualizar y el borrado de comunicado los elimina por FK en cascada. La bitácora conserva eventos históricos separados del estado actual del recibo. El control evita que una edición concurrente se cuele entre la comparación y la invalidación.
+- `node --check server/index.js` y `git diff --check` pasan. El esquema indica `metadata jsonb`; falta probar en PostgreSQL el comparador con metadata idéntica y distinta.
+
+### Ronda 745 · Hacer visible en auditoría cuántas lecturas se invalidaron
+
+- Reforcé la corrección de la ronda 743: al actualizar realmente un comunicado, el servidor cuenta las filas de recibos que invalida y registra el número en la misma acción de auditoría (`UPDATE comunicados; reset N read receipts`). No guarda identificadores de acudientes/estudiantes en esa acción. Si no había confirmaciones que invalidar, registra el evento de actualización normal.
+- `node --check server/index.js` y `git diff --check` pasan. La restricción SQL de auditoría permite acciones de hasta 512 bytes; el evento queda muy por debajo. Falta revisar la transacción con PostgreSQL.
+
+### Ronda 746 · Comprobar privacidad de eventos de confirmación
+
+- Contrasté el nuevo evento con la vista y la pantalla de auditoría: el runtime registra solo el número de recibos invalidados junto al ID del comunicado; no añade usuarios afectados ni contenido. La consulta administrativa expone `action`, actor numérico, ID relacionado y fecha, y solo administración puede leerla. El valor no rebasa el límite de 512 bytes de la acción.
+- Revisión estática de escritura, vista y renderizado; `node --check server/index.js`, `node --check portal/live.js` y `git diff --check` pasan. No hay PostgreSQL disponible para comprobar la salida real de la vista.
+
+### Ronda 747 · No revocar sesiones si una edición de cuenta no cambia nada
+
+- En la administración de usuarios, el backend eliminaba todas las sesiones incluso al guardar exactamente los mismos campos. Ahora solo revoca sesiones si `changedFields` contiene al menos un cambio real. Cambios de nombre, correo, rol, estado o contraseña siguen cerrando sesiones; cambios concurrentes continúan serializados por el bloqueo de la cuenta.
+- Revisé también la operación de asignaciones: ambas rutas bloquean primero la misma fila de usuario, así que una reasignación y un cambio de rol no se cruzan. `node --check server/index.js` y `git diff --check` pasan; no usé cuentas ni sesiones reales.
+
+### Ronda 748 · Contrastar política de contraseñas en UI y servidor
+
+- Comparé alta/edición de usuarios, login, cambio de contraseña, validación compartida y bootstrap del primer administrador. Creación, cambio administrativo y cambio propio exigen 12–128 caracteres; login acepta hasta 128 para poder autenticar cuentas existentes; las contraseñas se guardan con sal aleatoria y scrypt. No encontré una discrepancia de límites ni una ruta que persista texto plano.
+- Revisión estática de `server/validation.js`, `server/security.js`, `server/index.js`, `server/bootstrap-admin.js` y formularios del portal. `node --check` de los archivos de servidor relevantes y `git diff --check` pasan; no utilicé credenciales ni ejecuté pruebas.
+
+### Ronda 749 · Publicar checkpoint de las rondas 740–749
+
+- El diff contiene el aviso/arranque del portal verificado en Brave, la participación del portal en transiciones respetando movimiento reducido, invalidación de confirmaciones al editar comunicados con conteo en auditoría y evitar revocar sesiones cuando una edición de cuenta no cambia campos. Incluye este registro; no incluye datos de usuarios ni secretos.
+- `git diff --check`, `node --check server/index.js`, `node --check portal/live.js` y `node --check portal/file-protocol.js` pasan. La validación con PostgreSQL sigue pendiente; publicaré el checkpoint tras confirmar que la rama remota no avanzó.
