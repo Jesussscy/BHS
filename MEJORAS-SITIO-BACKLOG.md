@@ -2708,6 +2708,56 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - Checkpoint solicitado cada diez rondas: agrupar las rondas 531–539 en la rama `codex/checkpoint-490`, conservando `main` sin cambios. La ronda 540 documenta la publicación de este commit.
 - Antes de publicar: pasan `node --check server/index.js`, `node --check portal/file-protocol.js` y `git -c core.whitespace=cr-at-eol diff --check`. No se ejecutaron pruebas funcionales ni se inició PostgreSQL.
 
+### Ronda 541 · Aceptar la raíz corta del portal
+
+- Escribir `/portal` o `/portal/` llevaba a la página 404 aunque ambas son direcciones naturales de entrada. El servidor ahora redirige GET/HEAD a `/portal/index.html` con 308 y `Cache-Control: no-store`; los métodos de escritura siguen el control general 405.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que la redirección quede después del filtro de método y antes de la resolución de archivos. No se hizo petición HTTP activa.
+
+### Ronda 542 · Reducir escrituras de actividad de sesión
+
+- Cada petición autenticada escribía `sessions.last_seen`, incluso durante ráfagas de navegación. El servidor ahora actualiza la marca como máximo una vez cada 5 s; la lectura sigue comprobando en cada petición las ventanas de 30 min inactiva y 8 h máxima. La expiración por inactividad puede adelantarse hasta 5 s respecto de la última petición; esto reduce escrituras duplicadas sin alterar de forma perceptible la ventana.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; comparé el filtro de actualización con la condición de vigencia consultada antes del update. No se probó con carga concurrente ni PostgreSQL activo.
+
+### Ronda 543 · Rechazar cookies de sesión malformadas temprano
+
+- Las rutas protegidas calculaban un hash y consultaban PostgreSQL incluso cuando no había cookie o el valor no podía ser un token válido. Ahora exigen antes del acceso a la base 64 caracteres hexadecimales, formato de los tokens de 32 bytes emitidos por el servidor; si hay una cookie inválida, se borra. La comparación de sesión existente contra el hash almacenado sigue siendo obligatoria.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné el orden: solo después del formato se calcula digest y se hace SELECT. No se probó contra PostgreSQL ni con carga.
+
+### Ronda 544 · Tolerar cookies de sesión duplicadas
+
+- La validación temprana tomaba el primer `bhs_session`; una cookie residual malformada o un token aleatorio bien formado podía ocultar una sesión válida repetida y mantener el acceso bloqueado. El parser ahora recoge valores con formato válido, calcula sus hashes y los comprueba juntos en una consulta parametrizada ordenada por cookie; solo acepta una sesión aún activa del servidor. Si no hay candidatos se rechaza antes del pool; si no coincide ninguno, se limpia la cookie y se rechaza.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé ausencia, valores malformados, duplicados con token inválido bien formado y sesión válida como parte de la lista. No se probó con navegador ni PostgreSQL.
+
+### Ronda 545 · Limpiar sesiones vencidas junto con intentos
+
+- Las sesiones vencidas se borraban únicamente dentro de la transacción de un login exitoso. Moví ese borrado a la limpieza autenticadora de 60 segundos que ya ocurre en la ruta de login antes de validar la contraseña; ahora se ejecuta también con intentos fallidos. El login exitoso ya no repite el `DELETE` dentro de su transacción.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que el barrido corra antes del límite/verificación de credenciales y fuera de la condición de éxito. No se verificó PostgreSQL.
+
+### Ronda 546 · Compartir limpieza y reintentar si falla
+
+- La marca de intervalo se movía antes de que terminaran los `DELETE`; si una consulta fallaba, el siguiente intento podía omitir la limpieza durante 60 s. La rutina ahora comparte una sola promesa entre solicitudes concurrentes y marca la limpieza solo tras completar ambas consultas. Si PostgreSQL falla, el `finally` libera la promesa y el siguiente login puede reintentar.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé el flujo de éxito, rechazo y llamadas concurrentes de `cleanupExpiredAuthData`. No se simuló un fallo de PostgreSQL.
+
+### Ronda 547 · Aislar la cookie de sesión de subdominios
+
+- La cookie de producción usaba un nombre genérico que podría coexistir con una cookie del mismo nombre sembrada desde un subdominio. En producción ahora se emite y limpia como `__Host-bhs_session`; ese prefijo exige `Secure`, `Path=/` y ausencia de `Domain`, y el parser solo consume ese nombre. Desarrollo conserva `bhs_session` para HTTP local.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que emitir, leer y limpiar comparten el nombre y atributos requeridos en producción. No se verificó en navegador HTTPS real.
+
+### Ronda 548 · Verificar compatibilidad del prefijo de cookie
+
+- Revisé el alcance del cambio de cookie antes de checkpoint: desarrollo sigue usando `bhs_session`; la prueba de integración toma el nombre desde `Set-Cookie`, sin asumirlo en el código; no hay columna ni migración acoplada al nombre. Confirmé además que `portal/not-found.html` y sus dependencias están permitidas por el servidor.
+- Resultado: no hace falta cambio de esquema ni abrir la lista de archivos. Verificación documental/estática; no corrí la prueba de integración ni desplegué HTTPS.
+
+### Ronda 549 · Exigir protocolo HTTPS del proxy
+
+- La cookie segura estaba alineada con `APP_ORIGIN=https`, pero el backend no verificaba el protocolo recibido del proxy. En producción ahora rechaza solicitudes sin `X-Forwarded-Proto: https`. Documenté que el proxy redirija HTTP antes de reenviar y sobrescriba `X-Forwarded-Proto` junto con `X-Real-IP`.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que la guardia aplica solo en producción, después de resolver la ruta y antes de procesar handlers. No se probó con un proxy HTTPS real.
+
+### Ronda 550 · Checkpoint de mejoras 541–549
+
+- Checkpoint solicitado cada diez rondas: publicar el trabajo acumulado 541–549 en `codex/checkpoint-490`; `main` permanece sin cambios.
+- Antes de publicar: pasan `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check`. No se ejecutaron pruebas funcionales ni se inició PostgreSQL.
+
 ### Ronda 530 · Checkpoint de backend y seguridad
 
 - Publico el checkpoint acumulado de las rondas 521–529 en la rama `codex/checkpoint-490`; el siguiente checkpoint corresponde a la ronda 540. Se mantiene fuera de `main` mientras backend Node/VPS y despliegue estático Vercel sigan separados.

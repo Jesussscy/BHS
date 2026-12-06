@@ -21,13 +21,15 @@ if(process.env.NODE_ENV==='production'){
  throw new Error('En desarrollo, APP_ORIGIN debe ser http://localhost:<PORT> o http://127.0.0.1:<PORT> y coincidir con PORT.');
 }
 const dummy=await hashPassword(token());
-let lastLoginAttemptCleanup=0;
+let lastAuthDataCleanup=0,authDataCleanupPromise=null;
 const healthChecks=new Map();let lastHealthCleanup=0,healthSnapshot=null,healthQueryPromise=null;const healthCacheMs=2_000;
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
 const fail=(status,message,extra={})=>{throw Object.assign(new Error(message),{status,...extra});};
 const paginatedModules=new Set(['tareas','asistencia','comunicados','observaciones']);
 const secureCookie=process.env.NODE_ENV==='production'?'; Secure':'';
-const clearSessionCookie=res=>res.setHeader('Set-Cookie',`bhs_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureCookie}`);
+const sessionCookieName=process.env.NODE_ENV==='production'?'__Host-bhs_session':'bhs_session',sessionCookiePrefix=sessionCookieName+'=';
+const clearSessionCookie=res=>res.setHeader('Set-Cookie',`${sessionCookieName}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureCookie}`);
+async function cleanupExpiredAuthData(){if(authDataCleanupPromise)return authDataCleanupPromise;if(Date.now()-lastAuthDataCleanup<60_000)return;authDataCleanupPromise=(async()=>{await db.query('DELETE FROM login_attempts WHERE expires_at<now()');await db.query('DELETE FROM sessions WHERE expires_at<now()');lastAuthDataCleanup=Date.now();})().finally(()=>{authDataCleanupPromise=null;});return authDataCleanupPromise;}
 async function body(req,allowForm=false){const type=req.headers['content-type']?.split(';',1)[0].trim().toLowerCase();if(type!=='application/json'&&!(allowForm&&type==='application/x-www-form-urlencoded')){req.resume();fail(415,'Se requiere un formato de solicitud admitido.');}if(Number(req.headers['content-length'])>16384){req.resume();fail(413,'Solicitud demasiado grande.');}let chunks=[],length=0,tooLarge=false;for await(const chunk of req){length+=chunk.length;if(length>16384){tooLarge=true;chunks=[];continue;}if(!tooLarge)chunks.push(chunk);}if(tooLarge)fail(413,'Solicitud demasiado grande.');const source=Buffer.concat(chunks).toString();let parsed;try{parsed=type==='application/json'?JSON.parse(source):Object.fromEntries(new URLSearchParams(source));}catch{fail(400,type==='application/json'?'JSON inválido.':'Formulario inválido.');}return object(parsed);}
 async function access(user,studentId){if(!studentId)return false;if(['admin','coordinacion','tesoreria'].includes(user.role))return !!(await db.query('SELECT id FROM students WHERE id=$1',[studentId])).rowCount;return !!(await db.query('SELECT 1 FROM student_access WHERE user_id=$1 AND student_id=$2',[user.id,studentId])).rowCount;}
 async function lockActor(client,user){const actor=(await client.query('SELECT id,role,active FROM users WHERE id=$1 FOR SHARE',[user.id])).rows[0];if(!actor||!actor.active)fail(401,'Inicia sesión.');return actor;}
@@ -48,6 +50,7 @@ const server=http.createServer({maxHeaderSize:16*1024},async(req,res)=>{
  res.setHeader('Content-Security-Policy',(isPortalPath||isApiPath?portalPolicy:publicPolicy)+(process.env.NODE_ENV==='production'?'; upgrade-insecure-requests':''));
  if(isPortalPath||isApiPath||pathname==='/404.html')res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
  if(isPortalPath||isApiPath)res.setHeader('Cache-Control','private, no-store');
+ if(process.env.NODE_ENV==='production'&&req.headers['x-forwarded-proto']!=='https')fail(400,'La solicitud debe llegar por HTTPS desde el proxy.');
  if(pathname.startsWith('/api/')){
   if(!['GET','POST','PUT','DELETE'].includes(req.method))fail(405,'Método no permitido.');
   if(req.method!=='GET'&&req.headers.origin!==origin)fail(403,'Origen no permitido.');
@@ -82,7 +85,7 @@ const server=http.createServer({maxHeaderSize:16*1024},async(req,res)=>{
   }
    if(pathname==='/api/auth/login'&&req.method==='POST'){
    const b=await body(req,true);if(typeof b.email!=='string'||typeof b.password!=='string'||b.email.length>254||b.password.length>128)fail(400,'Credenciales inválidas.');const email=b.email.trim().toLowerCase();
-   if(Date.now()-lastLoginAttemptCleanup>=60_000){lastLoginAttemptCleanup=Date.now();await db.query('DELETE FROM login_attempts WHERE expires_at<now()');}
+   await cleanupExpiredAuthData();
    const clientAddress=process.env.NODE_ENV==='production'?req.headers['x-real-ip']:req.socket.remoteAddress;
    if(typeof clientAddress!=='string'||!isIP(clientAddress))fail(503,'La conexión segura no pudo identificar al cliente.');
    const key=privateDigest(clientAddress+'|'+email),ipKey=privateDigest(clientAddress+'|*');
@@ -91,13 +94,17 @@ const server=http.createServer({maxHeaderSize:16*1024},async(req,res)=>{
    if(ipAttempts.rows[0].attempts>50)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
    const pairAttempts=await db.query(recordAttempt+' RETURNING attempts',[key]);
    if(pairAttempts.rows[0].attempts>10)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
-   const authClient=await db.connect();let user,sid,csrf;try{await authClient.query('BEGIN');user=(await authClient.query('SELECT * FROM users WHERE email=$1 FOR SHARE',[email])).rows[0];const valid=await verifyPassword(b.password,user?.password_hash||dummy);if(!valid||!user?.active)fail(401,'Correo o contraseña incorrectos.');sid=token();csrf=token();await authClient.query('DELETE FROM sessions WHERE expires_at<now()');await authClient.query('INSERT INTO sessions(id_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval \'8 hours\')',[digest(sid),user.id,csrf]);await authClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[[key,ipKey]]);await authClient.query('COMMIT');}catch(e){await authClient.query('ROLLBACK');throw e;}finally{authClient.release();}
-   res.setHeader('Set-Cookie',`bhs_session=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${secureCookie}`);if(req.headers.accept?.includes('text/html')&&!req.headers.accept?.includes('application/json')){res.writeHead(303,{Location:'/portal/app.html'});return res.end();}return send(res,200,{csrf});
+   const authClient=await db.connect();let user,sid,csrf;try{await authClient.query('BEGIN');user=(await authClient.query('SELECT * FROM users WHERE email=$1 FOR SHARE',[email])).rows[0];const valid=await verifyPassword(b.password,user?.password_hash||dummy);if(!valid||!user?.active)fail(401,'Correo o contraseña incorrectos.');sid=token();csrf=token();await authClient.query('INSERT INTO sessions(id_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval \'8 hours\')',[digest(sid),user.id,csrf]);await authClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[[key,ipKey]]);await authClient.query('COMMIT');}catch(e){await authClient.query('ROLLBACK');throw e;}finally{authClient.release();}
+   res.setHeader('Set-Cookie',`${sessionCookieName}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${secureCookie}`);if(req.headers.accept?.includes('text/html')&&!req.headers.accept?.includes('application/json')){res.writeHead(303,{Location:'/portal/app.html'});return res.end();}return send(res,200,{csrf});
   }
-  const sid=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('bhs_session='))?.slice(12)||'';
-  const session=(await db.query(`SELECT s.*,u.id,u.name,u.email,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=$1 AND s.expires_at>now() AND s.last_seen>now()-interval '30 minutes' AND u.active`,[digest(sid)])).rows[0];
-  if(!session){if(sid)clearSessionCookie(res);fail(401,'Inicia sesión.');}
-  await db.query('UPDATE sessions SET last_seen=now() WHERE id_hash=$1',[digest(sid)]);
+  const sessionCookieValues=(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(sessionCookiePrefix)).map(x=>x.slice(sessionCookiePrefix.length));
+  const sessionCookies=[...new Set(sessionCookieValues.filter(value=>/^[a-f0-9]{64}$/.test(value)))];
+  if(!sessionCookies.length){if(sessionCookieValues.length)clearSessionCookie(res);fail(401,'Inicia sesión.');}
+  const sessionHashes=sessionCookies.map(digest);
+  const session=(await db.query(`SELECT s.*,u.id,u.name,u.email,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=ANY($1::text[]) AND s.expires_at>now() AND s.last_seen>now()-interval '30 minutes' AND u.active ORDER BY array_position($1::text[],s.id_hash) LIMIT 1`,[sessionHashes])).rows[0];
+  if(!session){clearSessionCookie(res);fail(401,'Inicia sesión.');}
+  const sid=sessionCookies.find(value=>digest(value)===session.id_hash);
+  await db.query("UPDATE sessions SET last_seen=now() WHERE id_hash=$1 AND last_seen<now()-interval '5 seconds'",[digest(sid)]);
   if(req.method!=='GET'&&req.headers['x-csrf-token']!==session.csrf)fail(403,'Token de formulario inválido.');
   if(pathname==='/api/me'&&req.method==='GET')return send(res,200,{user:{id:session.id,name:session.name,email:session.email,role:session.role},csrf:session.csrf,sessionExpiresAt:session.expires_at,modules:modules.filter(m=>(session.role!=='tesoreria'||m==='pagos')&&(!['docente','estudiante'].includes(session.role)||m!=='pagos')),writable:modules.filter(m=>canWrite(session.role,m))});
   if(pathname==='/api/auth/logout'&&req.method==='POST'){await db.query('DELETE FROM sessions WHERE id_hash=$1',[digest(sid)]);clearSessionCookie(res);return send(res,200,{ok:true});}
@@ -205,6 +212,7 @@ if(req.method==='PUT')result=await c.query('UPDATE records SET title=$1,detail=$
   fail(404,'Ruta inexistente.');
  }
  if(req.method!=='GET'&&req.method!=='HEAD')fail(405,'Método no permitido.');
+ if(pathname==='/portal'||pathname==='/portal/'){res.writeHead(308,{'Location':'/portal/index.html','Cache-Control':'no-store'});return res.end();}
  let file;try{file=decodeURIComponent(pathname==='/'?'/index.html':pathname);}catch{fail(400,'Ruta inválida.');}
  if(!/^\/(?:index\.html|404\.html|privacidad\.html|admisiones\.html|nosotros\.html|galeria\.html|noticias\.html|(?:assets|css|js|public|academica|admisiones|nosotros|portal)\/[a-zA-Z0-9_./-]+)$/.test(file)||file.includes('..'))fail(404,'Archivo no disponible.');
  const ext=path.extname(file);const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'};
