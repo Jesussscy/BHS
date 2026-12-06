@@ -3943,3 +3943,55 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Agrupa auditorías de MIME/404/rutas, encabezados/cookies, trazabilidad de 5xx, CSRF/Origin, integridad de entregas, acceso financiero, fechas COP/Bogotá y alcance de exportaciones. Conserva las limitaciones de validación runtime en cada ronda.
 - `node --check server/index.js`, `node --check server/validation.js`, `node --check portal/live.js`, `node --check portal/grades-view.js` y `git diff --check` pasan. Se revisará el remoto antes de publicar.
+
+### Ronda 790 · Auditar ediciones concurrentes de registros
+
+- PUT y DELETE requieren versión entera cargada por el cliente, bloquean el registro y condicionan la modificación/eliminación a esa versión. Una segunda edición concurrente que llega con versión vieja no pisa los datos: recibe 409. Pagos usa el mismo control, y las tareas vuelven a comprobar cambios de perfil bajo bloqueo.
+- No encontré sobrescritura silenciosa de registros en estas rutas. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; no se ensayó concurrencia en PostgreSQL.
+
+### Ronda 791 · Evitar sobrescritura concurrente de cuentas
+
+- Añadí `users.version` con migración `013_users_version.sql`. La lista administrativa expone la versión y el formulario la devuelve al editar; bajo bloqueo, el API compara con la versión actual y rechaza formularios obsoletos con 409 antes de sobrescribir. Los cambios reales incrementan la versión y revocan sesiones; un guardado sin cambios conserva versión/sesiones y se informa correctamente en la UI.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. La migración no se aplicó a ninguna base y no se probaron conflictos concurrentes con PostgreSQL.
+
+### Ronda 792 · Auditar concurrencia de asignaciones de acceso
+
+- Las mutaciones bloquean la fila objetivo de usuario y la de estudiante; tras esperar, verifican nuevamente rol, estado, vínculo de estudiante y asignaciones actuales. Las operaciones de rol/estado también bloquean el usuario, la clave primaria compuesta impide duplicados y un cambio real de vínculo revoca sesiones dentro de la transacción.
+- No hallé una ruta de carrera que asigne una cuenta inactiva/no compatible ni deje acceso duplicado. `node --check server/index.js` y `git diff --check` pasan. Análisis estático; sin PostgreSQL concurrente.
+
+### Ronda 793 · Hacer que readiness verifique `users.version`
+
+- El health check ya compara el ledger de migraciones, pero ahora además verifica que `users.version` exista con tipo `integer`, `NOT NULL` y default `1`. Si esa columna se elimina o altera fuera de las migraciones, readiness devuelve 503 con causa interna acotada en vez de anunciar servicio listo mientras la edición de usuarios falla.
+- `node --check server/index.js` y `git diff --check` pasan. SQL revisado estáticamente; no se ejecutó en PostgreSQL.
+
+### Ronda 794 · Revisar campos del API administrativo de usuarios
+
+- `GET /api/users` devuelve solo ID, nombre, correo, rol, estado y versión; no expone hashes. PUT exige versión y la validación rechaza campos no permitidos; el campo de contraseña es opcional al editar. Ajusté el mensaje de éxito para diferenciar creación, cambio con cierre de sesiones y guardado sin cambios.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática, sin cuentas activas.
+
+### Ronda 795 · Acotar overflow de `users.version`
+
+- La migración 013 añade `users_version_positive` (`version >= 1`) como `NOT VALID`; la 014 la valida en un paso separado para no mantener el lock fuerte del cambio de tabla durante el escaneo. Readiness exige la constraint exacta y validada, además del tipo/default/not-null de la columna. Si el contador llega al máximo de `integer`, una edición que cambiaría datos devuelve 409 legible en vez de desbordar a 500.
+- `node --check server/index.js` y `git diff --check` pasan. No se aplicó la migración ni se ejecutó el SQL en PostgreSQL.
+
+### Ronda 796 · Habilitar corrección segura de perfiles
+
+- La pantalla de asignaciones ahora muestra los perfiles con acción «Editar perfil»; antes `editStudent()` existía, pero no había forma de abrirla desde la interfaz. Administración recibe la versión del perfil en la lista y el formulario la envía al guardar.
+- Añadí `students.version` con constraint positiva en dos migraciones (`015` y `016`), y readiness exige tipo, default, `NOT NULL` y constraint validada. El PUT compara versión bajo bloqueo y responde 409 cuando el formulario quedó obsoleto; solo incrementa en cambios reales y controla el límite entero. La auditoría sigue registrando campos modificados sin sus valores.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. Migraciones no aplicadas; no se probó concurrencia ni el flujo en PostgreSQL/navegador.
+
+### Ronda 797 · Quitar transición entre documentos del portal
+
+- La hoja `portal/live.css` optaba por View Transitions automáticas entre páginas, aunque el portal no necesita esa transición entre documentos. Al abrir HTML con `file://` el navegador bloquea módulos por CORS y esa navegación puede interrumpir la transición; quité el opt-in del portal para eliminar el error de estado abortado sin afectar su navegación interna.
+- `node --check portal/file-protocol.js`, `node --check portal/live.js` y `git diff --check` pasan. Confirmé que la hoja del portal ya no declara `@view-transition`; la apertura local sigue siendo solo una pantalla informativa y el portal funcional requiere Node/PostgreSQL por HTTP.
+
+### Ronda 798 · Contrastar la captura con el cargador actual
+
+- `portal/index.html` enlaza `live.css` por ruta relativa, y esta importa `portal-fonts.css`; las hojas y fuentes referenciadas existen. El servidor permite servir las hojas del portal y las fuentes locales bajo `assets/fonts` por HTTP.
+- `portal/file-protocol.js` solo crea la etiqueta de `live.js` para `http:`/`https:`; si se abre el código actual por `file://`, no debería intentar importar el módulo y sí debería mostrar el aviso. El error de la captura no coincide con ese cargador actual; no se puede atribuir su origen solo con la captura.
+- La política del navegador de esta sesión rechazó abrir una URL `file://`, así que no hice una reproducción visual ni cambié el CSS sin evidencia. Para revisar el portal funcional, usar `npm start` y `http://localhost:3000/portal/index.html`. Inspección estática de rutas/archivos; sin navegador ni servidor ejecutados.
+
+### Ronda 799 · Publicar checkpoint de las rondas 790–799
+
+- Checkpoint de las rondas 790–799: control de versiones en registros, cuentas y perfiles; readiness de esquema; revisión de asignaciones/pagos/fechas/exportaciones; corrección accesible de perfiles; retirada del opt-in de View Transitions del portal; diagnóstico documentado de apertura `file://`.
+- Validación estática: `node --check server/index.js`, `node --check portal/manage-users.js`, `node --check portal/live.js`, `node --check portal/file-protocol.js` y `git diff --check` pasan. Las migraciones 013–016 siguen pendientes de aplicar en una base; no se hicieron pruebas de runtime ni de navegador.

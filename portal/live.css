@@ -1,7 +1,6 @@
 @import url('portal-fonts.css');
-/* El sitio institucional también opta por transiciones entre documentos. */
-@view-transition{navigation:auto}
-@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+/* El portal no activa transiciones entre documentos: la navegación puede
+   abortarse en aperturas locales o durante una carga interrumpida. */
 /* Base de presentación compartida por el acceso y la aplicación del portal. */
 :root{color-scheme:light;--portal-ink:#1f2133;--portal-muted:#56566b;--portal-bg:#f3f3fa;--portal-night:#1b1950;--portal-blue:#2a2778;--portal-gold:#ebc250}
 *{box-sizing:border-box}

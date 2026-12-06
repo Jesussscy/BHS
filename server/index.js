@@ -100,6 +100,8 @@ const handleRequest=async(req,res)=>{
    if(!health){
     if(!healthQueryPromise)healthQueryPromise=db.query(`SELECT
     (EXISTS(SELECT 1 FROM unnest($1::text[],$2::text[]) expected(name,checksum) WHERE NOT EXISTS(SELECT 1 FROM schema_migrations applied WHERE applied.name=expected.name AND applied.checksum=expected.checksum)) OR EXISTS(SELECT 1 FROM schema_migrations applied WHERE NOT EXISTS(SELECT 1 FROM unnest($1::text[],$2::text[]) expected(name,checksum) WHERE expected.name=applied.name AND expected.checksum=applied.checksum))) AS pending_migrations,
+    ((SELECT count(*)=1 AND bool_and(a.atttypid='integer'::regtype AND a.attnotnull AND pg_get_expr(d.adbin,d.adrelid)='1') FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE a.attrelid='public.users'::regclass AND a.attname='version' AND a.attnum>0 AND NOT a.attisdropped) AND EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.users'::regclass AND conname='users_version_positive' AND contype='c' AND convalidated AND pg_get_expr(conbin,conrelid)='(version >= 1)')) AS users_version_contract_ok,
+     ((SELECT count(*)=1 AND bool_and(a.atttypid='integer'::regtype AND a.attnotnull AND pg_get_expr(d.adbin,d.adrelid)='1') FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE a.attrelid='public.students'::regclass AND a.attname='version' AND a.attnum>0 AND NOT a.attisdropped) AND EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.students'::regclass AND conname='students_version_positive' AND contype='c' AND convalidated AND pg_get_expr(conbin,conrelid)='(version >= 1)')) AS students_version_contract_ok,
     (EXISTS(SELECT 1 FROM public.students s LEFT JOIN public.users u ON u.id=s.user_id LEFT JOIN public.student_access a ON a.user_id=s.user_id AND a.student_id=s.id WHERE s.user_id IS NOT NULL AND (u.id IS NULL OR u.role<>'estudiante' OR a.user_id IS NULL)) OR EXISTS(SELECT 1 FROM public.student_access a JOIN public.users u ON u.id=a.user_id WHERE u.role='estudiante' AND NOT EXISTS(SELECT 1 FROM public.students s WHERE s.id=a.student_id AND s.user_id=a.user_id))) AS student_link_integrity_drift,
     COALESCE((SELECT r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(r.rolname,s.oid,'MEMBER')) FROM pg_roles r WHERE r.rolname=current_user),true) AS elevated_role,
     has_schema_privilege(current_user,'public','CREATE') AS can_create_public,
@@ -117,6 +119,8 @@ const handleRequest=async(req,res)=>{
     try{health=await healthQueryPromise;}catch{readinessUnavailable('consulta_health_fallida');}
    }
    if(health.pending_migrations)readinessUnavailable('migraciones_pendientes');
+   if(!health.users_version_contract_ok)readinessUnavailable('version_usuario');
+    if(!health.students_version_contract_ok)readinessUnavailable('version_estudiante');
    if(health.student_link_integrity_drift)readinessUnavailable('vinculos_estudiante_inconsistentes');
    if(health.session_privilege_drift)readinessUnavailable('privilegios_sesion');
    if(!health.audit_view_contract_ok)readinessUnavailable('vista_auditoria');
@@ -152,7 +156,7 @@ const handleRequest=async(req,res)=>{
   if(pathname==='/api/me'&&req.method==='GET')return send(res,200,{user:{id:session.id,name:session.name,email:session.email,role:session.role},csrf:session.csrf,sessionExpiresAt:session.expires_at,modules:modules.filter(m=>(session.role!=='tesoreria'||m==='pagos')&&(!['docente','estudiante'].includes(session.role)||m!=='pagos')),writable:modules.filter(m=>canWrite(session.role,m))});
   if(pathname==='/api/auth/logout'&&req.method==='POST'){await db.query('DELETE FROM sessions WHERE id_hash=$1',[digest(sid)]);clearSessionCookie(res);return send(res,200,{ok:true});}
   if(pathname==='/api/auth/password'&&req.method==='POST'){const b=await body(req);if(typeof b.current!=='string'||typeof b.password!=='string'||b.password.length<12||b.password.length>128)fail(400,'Clave nueva de 12 a 128 caracteres requerida.');const c=await db.connect();try{await c.query('BEGIN');const current=(await c.query('SELECT password_hash,active FROM users WHERE id=$1 FOR UPDATE',[session.id])).rows[0];if(!current?.active)fail(401,'Inicia sesión.');if(!await verifyPassword(b.current,current.password_hash))fail(403,'Clave actual incorrecta.');await c.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await hashPassword(b.password),session.id]);await c.query('DELETE FROM sessions WHERE user_id=$1',[session.id]);await c.query("INSERT INTO audit(user_id,action) VALUES($1,'CHANGE password')",[session.id]);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}clearSessionCookie(res);return send(res,200,{ok:true});}
-  if(pathname==='/api/students'&&req.method==='GET'){const financial=session.role==='tesoreria',columns=financial?'id,name':'id,name,grade,site';return send(res,200,(await db.query(`SELECT ${columns} FROM students s WHERE $1 OR EXISTS(SELECT 1 FROM student_access a WHERE a.student_id=s.id AND a.user_id=$2) ORDER BY id`,[['admin','coordinacion','tesoreria'].includes(session.role),session.id])).rows);}
+  if(pathname==='/api/students'&&req.method==='GET'){const financial=session.role==='tesoreria',columns=financial?'id,name':session.role==='admin'?'id,name,grade,site,version':'id,name,grade,site';return send(res,200,(await db.query(`SELECT ${columns} FROM students s WHERE $1 OR EXISTS(SELECT 1 FROM student_access a WHERE a.student_id=s.id AND a.user_id=$2) ORDER BY id`,[['admin','coordinacion','tesoreria'].includes(session.role),session.id])).rows);}
   if(pathname==='/api/dashboard/tasks'&&req.method==='GET'){
    const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(!['admin','coordinacion','docente','estudiante','acudiente'].includes(actor.role))fail(403,'Sin permiso académico.');
     const rows=await c.query(
@@ -192,32 +196,33 @@ const handleRequest=async(req,res)=>{
   }
   const studentRoute=pathname.match(/^\/api\/students\/(\d+)$/);
   if(studentRoute&&req.method==='PUT'){
-   if(session.role!=='admin')fail(403,'Solo administración.');const id=identifier(studentRoute[1]),b=studentProfile(await body(req));
-   const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');const old=(await c.query('SELECT id,name,grade,site FROM students WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!old)fail(404,'Estudiante inexistente.');
-    const values={name:b.name.trim(),grade:b.grade.trim(),site:b.site.trim()},changedFields=Object.keys(values).filter(key=>old[key]!==values[key]);if(!changedFields.length){await c.query('COMMIT');return send(res,200,{ok:true,changed:false});}
-    await c.query('UPDATE students SET name=$1,grade=$2,site=$3 WHERE id=$4',[values.name,values.grade,values.site,id]);await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,`UPDATE student ${id} fields ${changedFields.join(',')}`]);await c.query('COMMIT');return send(res,200,{ok:true,changed:true});
+    if(session.role!=='admin')fail(403,'Solo administración.');const id=identifier(studentRoute[1]),input=await body(req);if(Object.keys(input).some(key=>!['version','name','grade','site'].includes(key))||!Number.isInteger(input.version)||input.version<1||input.version>2147483647)fail(400,'Versión entera válida requerida para editar el estudiante.');const expectedVersion=input.version;delete input.version;const b=studentProfile(input);
+    const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');const old=(await c.query('SELECT id,name,grade,site,version FROM students WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!old)fail(404,'Estudiante inexistente.');if(old.version!==expectedVersion)fail(409,'El perfil cambió desde que abriste el formulario. Vuelve a abrirlo para cargar los datos actuales.');
+     const values={name:b.name.trim(),grade:b.grade.trim(),site:b.site.trim()},changedFields=Object.keys(values).filter(key=>old[key]!==values[key]);if(!changedFields.length){await c.query('COMMIT');return send(res,200,{ok:true,changed:false,version:old.version});}if(old.version>=2147483647)fail(409,'El perfil alcanzó el límite de versiones y no puede editarse.');
+     const updated=await c.query('UPDATE students SET name=$1,grade=$2,site=$3,version=version+1 WHERE id=$4 AND version=$5 RETURNING version',[values.name,values.grade,values.site,id,expectedVersion]);if(!updated.rowCount)fail(409,'El perfil cambió durante la edición. Vuelve a abrirlo para cargar los datos actuales.');await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,`UPDATE student ${id} fields ${changedFields.join(',')}`]);await c.query('COMMIT');return send(res,200,{ok:true,changed:true,version:updated.rows[0].version});
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }
-  if(pathname==='/api/users'&&req.method==='GET'){if(session.role!=='admin')fail(403,'Solo administración.');return send(res,200,(await db.query('SELECT id,name,email,role,active FROM users ORDER BY id')).rows);}
+  if(pathname==='/api/users'&&req.method==='GET'){if(session.role!=='admin')fail(403,'Solo administración.');return send(res,200,(await db.query('SELECT id,name,email,role,active,version FROM users ORDER BY id')).rows);}
   const userRoute=pathname.match(/^\/api\/users(?:\/(\d+))?$/);
   if(userRoute&&['POST','PUT'].includes(req.method)){
    if(session.role!=='admin')fail(403,'Solo administración.');
    const id=userRoute[1]?identifier(userRoute[1]):null;
    if((req.method==='POST'&&id)||(req.method==='PUT'&&!id))fail(405,'Operación inválida.');
-   const b=userInput(await body(req),!id);
+   const input=await body(req);let expectedVersion=null;if(id){if(Object.keys(input).some(key=>key!=='version'&&key!=='name'&&key!=='email'&&key!=='role'&&key!=='active'&&key!=='password')||!Number.isInteger(input.version)||input.version<1||input.version>2147483647)fail(400,'Versión entera válida requerida para editar el usuario.');expectedVersion=input.version;delete input.version;}const b=userInput(input,!id);
    if(id===session.id&&(!b.active||b.role!=='admin'))fail(400,'No puedes desactivar tu cuenta ni retirarte la administración.');
    const c=await db.connect();try{await c.query('BEGIN');let result,changedFields=[];
     // Serialize administrator changes so two requests cannot remove the last administrator.
     await c.query('SELECT pg_advisory_xact_lock(48273620)');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');
-    if(id){const old=(await c.query('SELECT * FROM users WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!old)fail(404,'Usuario inexistente.');
+    if(id){const old=(await c.query('SELECT * FROM users WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!old)fail(404,'Usuario inexistente.');if(old.version!==expectedVersion)fail(409,'La cuenta cambió desde que abriste el formulario. Cierra y vuelve a abrirla para cargar los datos actuales.');
      if(old.role==='admin'&&old.active&&(b.role!=='admin'||!b.active)&&(await c.query("SELECT id FROM users WHERE role='admin' AND active")).rowCount<=1)fail(409,'Debe quedar un administrador activo.');
      if(old.role!==b.role&&(await c.query('SELECT 1 FROM student_access WHERE user_id=$1',[id])).rowCount)fail(409,'Retira las asignaciones antes de cambiar el rol.');
      changedFields=[...(old.name!==b.name?['name']:[]),...(old.email!==b.email?['email']:[]),...(old.role!==b.role?['role']:[]),...(old.active!==b.active?['active']:[]),...(b.password?['password']:[])];
-     result=await c.query('UPDATE users SET name=$1,email=$2,role=$3,active=$4,password_hash=coalesce($5,password_hash) WHERE id=$6 RETURNING id',[b.name,b.email,b.role,b.active,b.password?await hashPassword(b.password):null,id]);
+     if(changedFields.length&&old.version>=2147483647)fail(409,'La versión de esta cuenta llegó al límite y no se puede modificar.');
+     result=changedFields.length?await c.query('UPDATE users SET name=$1,email=$2,role=$3,active=$4,password_hash=coalesce($5,password_hash),version=version+1 WHERE id=$6 AND version=$7 RETURNING id,version',[b.name,b.email,b.role,b.active,b.password?await hashPassword(b.password):null,id,expectedVersion]):{rows:[{id,version:old.version}],rowCount:1};
       if(changedFields.length)await c.query('DELETE FROM sessions WHERE user_id=$1',[id]);
     }else result=await c.query('INSERT INTO users(name,email,role,active,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING id',[b.name,b.email,b.role,b.active,await hashPassword(b.password)]);
     const action=id?`UPDATE user ${result.rows[0].id} fields ${changedFields.join(',')||'none'}`:`CREATE user ${result.rows[0].id}`;
-    await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,action]);await c.query('COMMIT');return send(res,200,{ok:true,id:result.rows[0].id});
+    await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,action]);await c.query('COMMIT');return send(res,200,{ok:true,id:result.rows[0].id,changed:!id||changedFields.length>0,version:result.rows[0].version});
    }catch(e){await c.query('ROLLBACK');if(e.code==='23505')fail(409,'Ese correo ya está registrado.');throw e;}finally{c.release();}
   }
   if(pathname==='/api/assignments'&&req.method==='GET'){if(session.role!=='admin')fail(403,'Solo administración.');return send(res,200,(await db.query('SELECT a.user_id,a.student_id,u.name AS user_name,u.role AS user_role,s.name AS student_name FROM student_access a JOIN users u ON u.id=a.user_id JOIN students s ON s.id=a.student_id ORDER BY a.user_id,a.student_id')).rows);}
