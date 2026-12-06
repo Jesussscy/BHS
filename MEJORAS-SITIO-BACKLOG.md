@@ -3448,3 +3448,47 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Contrasté las claves permitidas con `takeMetadata()`/`academicFields()` y el editor: POST envía título, detalle, estudiante y metadata; PUT agrega `version`; DELETE no requiere cuerpo. La seed vigente usa metadatos de notas/tareas/asistencia/pagos compatibles; `currency` de pagos se genera en escritura y el formulario no lo reenvía. Comunicados/observaciones guardan metadata vacía. El allowlist no bloquea los datos que el editor actual produce.
 - `node --check server/validation.js`, `node --check server/security.js`, `node --check server/index.js` y `git diff --check` pasan. Revisión estática de contrato, seed y UI; no se probó contra una base con datos históricos.
+
+### Ronda 690 · Rechazar payloads ambiguos de login
+
+- El parser común de login aceptaba campos no definidos y `URLSearchParams` resolvía nombres duplicados quedándose con el último valor. Como `body(req,true)` solo se usa en `/api/auth/login`, ahora admite únicamente `email` y `password`, y rechaza nombres repetidos en formularios antes de construir el objeto. JSON inválido y tamaño/formato siguen usando las respuestas 400/413/415 existentes.
+- `node --check server/index.js` y `git diff --check` pasan. Revisé que la única llamada con formularios es el login; no envié solicitudes HTTP ni probé cuerpos malformados en ejecución.
+
+### Ronda 691 · Evitar coerciones numéricas no decimales
+
+- La función compartida `numeric()` usaba `Number()` directamente sobre cadenas, lo que interpreta formatos ajenos al número decimal, como hexadecimal (`0x10`). Ahora las cadenas deben seguir la sintaxis decimal admitida por los campos numéricos HTML (incluida notación científica) antes de convertirlas; se conserva la compatibilidad del formulario y se rechazan coerciones hexadecimales. Los números JSON continúan sujetos a finitud, rangos y reglas de nota, periodo y monto.
+- `node --check server/validation.js` y `git diff --check` pasan. Revisión estática del formulario numérico y validadores por campo; no envié payloads HTTP ni ejecuté pruebas.
+
+### Ronda 692 · Rechazar claves JSON duplicadas
+
+- `JSON.parse` conserva solo el último valor de una clave repetida. Añadí un escáner de claves tras validar sintaxis JSON para rechazar duplicados en cualquier objeto, incluidos los anidados; compara las claves ya decodificadas para detectar también grafías escapadas equivalentes. Los formularios siguen rechazando nombres repetidos. El límite existente de 16 KiB acota el trabajo del escáner.
+- Documenté el comportamiento del parser. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; no envié solicitudes malformadas ni medí rendimiento.
+### Ronda 693 · Alinear límites de datos académicos
+
+- Contrasté `academic-fields.js`, `validation.js` y constraints SQL: nota de 0–5 con una cifra decimal, periodo 1–4, monto entero COP 1–1.000.000.000 y estados permitidos coinciden. Las fechas ISO de asistencia/tarea/pago validan día del calendario tanto en API como en las restricciones SQL. No encontré discrepancia de rango que requiera cambio.
+- `node --check portal/academic-fields.js`, `node --check server/validation.js` y `git diff --check` pasan. Revisión estática de migraciones 004–006; no ejecuté las constraints contra PostgreSQL.
+
+### Ronda 694 · Acotar versión de registro al tipo SQL
+
+- La validación de PUT aceptaba cualquier entero JSON positivo, pero `records.version` es PostgreSQL `integer`. Un valor superior a 2.147.483.647 podía pasar la validación y fallar al castear el parámetro SQL como indisponibilidad en vez de error de entrada. Ahora se rechaza fuera del rango 1–2.147.483.647 con 400 antes de iniciar la transacción.
+- `node --check server/index.js` y `git diff --check` pasan. Revisé el tipo de la migración 002 y la rama PUT; no envié un valor extremo a una base.
+
+### Ronda 695 · Mantener el buffer de solicitudes en Nginx
+
+- El proxy ya limita el cuerpo a 16 KiB y la lectura entre fragmentos a 15 s, pero `proxy_request_buffering` no estaba explícito. Lo fijé en `on` para que el proxy lea el cuerpo completo y lo almacene antes de reenviar la petición pequeña a Node, evitando que clientes lentos ocupen handlers del backend durante la carga. El socket cliente sigue sujeto a los timeouts de Nginx.
+- Revisión estática de Nginx y parser Node; `node --check server/index.js` y `git diff --check` pasan. No hay Nginx instalado en este entorno, por lo que no ejecuté `nginx -t` ni simulé una subida lenta.
+
+### Ronda 696 · Verificar rechazo por saturación y proxy
+
+- Seguí el límite `MAX_IN_FLIGHT_REQUESTS`: cuando se alcanza, Node responde 503 con `Retry-After: 1`, `Cache-Control: no-store` y `Connection: close`, sin abrir handler/consulta a PostgreSQL. El ejemplo Nginx no intercepta errores, no reintenta upstream y pasa esos encabezados; por tanto el cliente conserva el consejo de reintento y la conexión no vuelve al keep-alive.
+- `node --check server/index.js` y `git diff --check` pasan. Revisión estática del handler y proxy; no se saturó un servidor ni se ejecutó `nginx -t` (Nginx no está instalado aquí).
+
+### Ronda 697 · Limitar el ensayo de backup a datos sintéticos
+
+- El ejemplo local de `pg_dump` genera y copia un archivo sin cifrar, incluso cuando `backups/`/`*.dump` se excluyen de Git y Docker. Aclaré que solo debe usarse con datos sintéticos, que la exclusión no restringe acceso al disco y que no debe dejarse en una carpeta sincronizada. Para producción la guía exige copias cifradas fuera del VPS y claves separadas.
+- Revisión estática del flujo y archivos de exclusión `.gitignore`/`.dockerignore`; `git diff --check` pasa. No se creó ningún dump ni se probó un proveedor de respaldos.
+
+### Ronda 698 · Comprobar el índice del dump antes de copiar
+
+- Tras `pg_dump` y antes de copiar el archivo fuera del contenedor, el procedimiento ejecuta `pg_restore --list` y aborta/limpia el temporal si el archivo no se reconoce como dump legible. Dejé claro que esa lectura del índice no prueba todos los bloques; la restauración en base desechable sigue siendo la verificación integral y no borra bases preexistentes.
+- `git diff --check` pasa. Revisión estática del comando; no inicié PostgreSQL ni generé/restauré un dump.

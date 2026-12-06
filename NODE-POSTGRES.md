@@ -50,7 +50,7 @@ El script de preparación solo acepta los modos `migrate` (predeterminado) y `se
 
 ## Límites HTTP
 
-El servidor limita cada bloque de cabeceras a 16 KiB y 100 campos; la espera por cabeceras es de 60 s y la recepción completa de una solicitud, de 120 s. Un socket inactivo durante 60 s se cierra explícitamente; la conexión persistente sin actividad espera 5 s y se rota después de 1.000 solicitudes. Los cuerpos de API mayores de 16 KiB se rechazan con 413; en un cuerpo transmitido por partes el servidor pausa la lectura al superar el límite y cierra esa conexión para no seguir drenando contenido ilimitado. También cierra solicitudes con tipo de contenido no admitido sin almacenarlas. El reverse proxy del VPS debe aplicar límites de tamaño/tiempo coherentes o más estrictos.
+El servidor limita cada bloque de cabeceras a 16 KiB y 100 campos; la espera por cabeceras es de 60 s y la recepción completa de una solicitud, de 120 s. Un socket inactivo durante 60 s se cierra explícitamente; la conexión persistente sin actividad espera 5 s y se rota después de 1.000 solicitudes. Los cuerpos de API mayores de 16 KiB se rechazan con 413; en un cuerpo transmitido por partes el servidor pausa la lectura al superar el límite y cierra esa conexión para no seguir drenando contenido ilimitado. También cierra solicitudes con tipo de contenido no admitido sin almacenarlas. Rechaza claves duplicadas en cualquier objeto JSON y nombres de campo repetidos en formularios, para evitar interpretaciones distintas del mismo cuerpo. El reverse proxy del VPS debe aplicar límites de tamaño/tiempo coherentes o más estrictos.
 
 ## Límites de consultas y conexiones
 
@@ -176,7 +176,7 @@ Compose limita los logs JSON del contenedor del portal a tres archivos de 10 MB 
 
 ## Respaldo y ensayo de restauración local
 
-Este ejemplo es para la base `database` de Compose en desarrollo/staging, ejecutado desde PowerShell en la raíz del repositorio. Requiere que el servicio esté iniciado. Los archivos `backups/` y `*.dump` están excluidos de Git porque pueden contener datos personales. En producción, guarda copias cifradas fuera del VPS y controla su acceso; el volumen de Compose no es un respaldo.
+Este ejemplo es solo para la base `database` de Compose con datos sintéticos, ejecutado desde PowerShell en la raíz del repositorio. Requiere que el servicio esté iniciado. El dump se crea sin cifrar dentro del contenedor y se copia sin cifrar al host; no lo uses con datos personales ni lo dejes en una carpeta sincronizada. Los archivos `backups/` y `*.dump` están excluidos de Git, pero esa exclusión no los cifra ni restringe quién accede al disco. En producción, usa copias cifradas fuera del VPS, claves almacenadas por separado y acceso limitado; el volumen de Compose no es un respaldo.
 
 ```powershell
 $backupId = (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N')
@@ -187,6 +187,8 @@ New-Item -ItemType Directory -Force backups | Out-Null
 try {
   docker compose exec -T database pg_dump -U bhs -d bhs -Fc -f $containerDumpPath
   if ($LASTEXITCODE -ne 0) { throw 'Falló pg_dump; no se conserva un respaldo parcial.' }
+  docker compose exec -T database pg_restore --list $containerDumpPath *> $null
+  if ($LASTEXITCODE -ne 0) { throw 'El dump no se puede leer como archivo de respaldo.' }
   docker compose cp "database:$containerDumpPath" $backupPath
   if ($LASTEXITCODE -ne 0) { throw 'Falló la copia del dump al host.' }
   if (!(Test-Path -LiteralPath $backupPath) -or (Get-Item -LiteralPath $backupPath).Length -le 0) { throw 'El archivo copiado no existe o está vacío.' }
@@ -201,7 +203,7 @@ try {
 }
 ```
 
-Para verificar el archivo, crea una base desechable con un nombre exclusivo, restáurala y consulta el ledger y conteos. Nunca apuntes `pg_restore` a producción. Si la restauración falla, conserva el archivo y la base aislada para investigar; solo elimina `bhs_restore_check` después de confirmar que esa base de ensayo fue creada por esta operación.
+`pg_restore --list` solo confirma que se puede leer el índice del dump; no prueba todos los bloques de datos. Para verificar el archivo, crea una base desechable con un nombre exclusivo, restáurala y consulta el ledger y conteos. Nunca apuntes `pg_restore` a producción. Si la restauración falla, conserva el archivo y la base aislada para investigar; solo elimina `bhs_restore_check` después de confirmar que esa base de ensayo fue creada por esta operación.
 
 ```powershell
 $restoreDb = 'bhs_restore_check'
