@@ -4562,3 +4562,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 929 · Cerrar checkpoint 920–929
 
 - Registré el endurecimiento de lecturas de perfiles y registros. Queda pendiente su verificación con PostgreSQL real y una prueba concurrente de revocación de rol/sesión.
+
+### Ronda 930 · Revisar sincronía de permisos de interfaz
+
+- Detecté que `GET /api/me` construía los módulos y acciones visibles con el rol copiado al iniciar sesión. El backend protegía las operaciones, pero la interfaz podía quedar mostrando permisos antiguos tras un cambio administrativo.
+
+### Ronda 931 · Leer rol vigente en `/api/me`
+
+- El endpoint ahora bloquea actor y sesión con `lockActor`, carga nombre/correo actuales y forma `modules`/`writable` desde el rol actual dentro de una transacción.
+
+### Ronda 932 · Mantener contrato de respuesta
+
+- Conservé las propiedades `user`, `csrf`, `sessionExpiresAt`, `modules` y `writable`; solo se actualiza su fuente para evitar que una sesión abierta conserve capacidades de interfaz obsoletas.
+
+### Ronda 933 · Alinear autorización y presentación
+
+- Las lecturas sensibles y los permisos de interfaz consultan ahora el rol vigente. La UI sigue siendo informativa: las rutas de escritura mantienen sus propias comprobaciones en servidor.
+
+### Ronda 934 · Revisar límites de consulta
+
+- La consulta adicional está acotada por el usuario y la sesión ya autenticados; no recibe identificadores desde parámetros de URL ni altera datos.
+
+### Ronda 935 · Comprobación estática
+
+- `node --check server/index.js` y `git diff --check` pasan. No se ejecutaron pruebas HTTP ni una lectura de PostgreSQL.
+
+### Ronda 936 · Revisar concurrencia
+
+- `lockActor` protege la fila de usuario y sesión hasta confirmar la respuesta calculada; una modificación concurrente espera o la lectura falla si la sesión ya no está activa.
+
+### Ronda 937 · Revisar impacto funcional
+
+- El cambio mantiene el esquema de respuesta de `/api/me`; las cuentas que no han cambiado conservan exactamente el mismo conjunto de módulos y capacidades.
+
+### Ronda 938 · Preparar checkpoint
+
+- El worktree continúa en `main`; el checkpoint se publicará directamente a `origin/main` de acuerdo con la instrucción del usuario.
+
+### Ronda 939 · Cerrar checkpoint 930–939
+
+- Registré la sincronización del rol del dashboard con el backend. La validación en runtime y con cambios concurrentes de rol queda pendiente de una instancia PostgreSQL disponible.
