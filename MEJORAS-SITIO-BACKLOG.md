@@ -5408,6 +5408,26 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Se corrigen dos expectativas del runner (listado paginado y limpieza con versión); el siguiente run debe confirmar cierre limpio del test E2E.
 
+### Ronda 1150 · Confirmar CI remoto del checkpoint
+
+- El run `47682745447` terminó `success` sobre el commit `c9db613` de `main`.
+
+### Ronda 1151 · Verificar migración y seed con roles separados
+
+- El log confirma migración aplicada, seed sintético creado y uso exitoso de los roles migrador/runtime.
+
+### Ronda 1152 · Verificar auditoría de paquetes
+
+- `npm audit --omit=dev --audit-level=high` terminó con cero vulnerabilidades en las dependencias de producción.
+
+### Ronda 1153 · Confirmar integración HTTP PostgreSQL
+
+- El test E2E pasó 1/1; ejercita autenticación, aislamiento, CSRF, edición con versión, paginación, permisos y limpieza del registro sintético.
+
+### Ronda 1154 · Cerrar validación de CI local
+
+- La verificación remota reemplazó la limitación del Docker/WSL local para este checkpoint; la prueba con usuarios/datos reales del colegio sigue siendo una etapa posterior.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
