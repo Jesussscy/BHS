@@ -78,14 +78,14 @@ En la consola interactiva de `psql`, asigna las credenciales solicitadas:
 \password bhs_runtime
 ```
 
-Luego, como administrador, crea la base dedicada (si aún no existe) y otorga conexión. La base recién creada puede tener `public` propiedad de otro rol; asígnala al rol de migración para que el setup pueda mantener migraciones y ledger. Revoca `CREATE` de `PUBLIC` en esa base. No concedas al runtime membresía en `bhs_migrator` ni privilegios de creación.
+Luego, como administrador, crea la base dedicada (si aún no existe) y otorga conexión. `CREATE DATABASE` no se puede ejecutar dentro de un bloque de transacción; ejecútalo como sentencia independiente antes del `GRANT`. La base recién creada puede tener `public` propiedad de otro rol; asígnala al rol de migración para que el setup pueda mantener migraciones y ledger. Revoca `CREATE` de `PUBLIC` en esa base. No concedas al runtime membresía en `bhs_migrator` ni privilegios de creación.
 
 ```sql
 CREATE DATABASE bhs OWNER bhs_migrator;
 GRANT CONNECT ON DATABASE bhs TO bhs_runtime, bhs_migrator;
 ```
 
-Conéctate a esa base y ejecuta:
+Conéctate a esa base como `bhs_migrator` y ejecuta la transferencia a sí mismo. Al ser dueño de la base, en PostgreSQL 15+ el rol tiene la membresía implícita de `pg_database_owner`, que es el dueño predeterminado de `public`; también debe tener `CREATE` sobre la base para cambiar el propietario del esquema. En clústeres anteriores o bases actualizadas, `public` puede seguir perteneciendo a otro rol: si `bhs_migrator` no puede transferirlo, solicita al DBA/proveedor que lo haga; no eleves el rol de runtime para resolverlo.
 
 ```sql
 ALTER SCHEMA public OWNER TO bhs_migrator;

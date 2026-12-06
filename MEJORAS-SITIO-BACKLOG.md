@@ -4321,4 +4321,44 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 ### Ronda 869 · Cerrar checkpoint 860–869
 
-- Revisé el diff de `NODE-POSTGRES.md` y el registro de rondas; `git diff --check` pasa. El bloque queda listo para commit y push al remoto configurado.
+- Revisé el diff de `NODE-POSTGRES.md` y el registro de rondas; `git diff --check` pasa. El bloque quedó listo para commit y push al remoto configurado.
+
+### Ronda 870 · Verificar propiedad de `public` en PostgreSQL moderno
+
+- Contrasté la guía con la documentación oficial: PostgreSQL 15+ asigna el esquema `public` nuevo a `pg_database_owner`, rol con membresía implícita del dueño de la base. La secuencia inicial necesitaba especificar quién debía ejecutar la transferencia.
+
+### Ronda 871 · Aclarar quién cambia el dueño del esquema
+
+- Actualicé `NODE-POSTGRES.md` para ejecutar `ALTER SCHEMA public OWNER TO bhs_migrator` conectado como el dueño de la base. Añadí el caso de bases antiguas/actualizadas donde `public` mantiene otro propietario y debe intervenir el DBA si el proveedor limita la operación.
+
+### Ronda 872 · Precisar el requisito de `ALTER SCHEMA`
+
+- La guía ahora indica que el rol que cambia el dueño debe tener membresía en el nuevo dueño y `CREATE` sobre la base; no propone convertir el rol runtime en propietario ni asignarle privilegios de clúster.
+
+### Ronda 873 · Revisar creación de base fuera de transacción
+
+- Añadí que `CREATE DATABASE` se ejecuta como sentencia independiente, fuera de un bloque de transacción, antes de otorgar conexión. Evita que un operador copie el ejemplo a una herramienta que envuelve todo en una transacción y falle.
+
+### Ronda 874 · Confirmar procedimiento de contraseña interactiva
+
+- Verifiqué en la documentación oficial de `psql` que `\password` solicita el secreto, lo cifra y evita que quede en claro en el historial, logs del servidor o comando ALTER ROLE visible. El ejemplo mantiene esta forma.
+
+### Ronda 875 · Contrastar bootstrap con roles documentados
+
+- `server/bootstrap-admin.js` usa el rol indicado por `MIGRATION_DATABASE_URL`, exige que sea distinto al runtime y dueño de `public`; inserta el primer administrador solo tras validar esquema y base vacía. La guía de despliegue ya pasa ese secreto solo al contenedor efímero.
+
+### Ronda 876 · Revisar alcance del cambio operativo
+
+- Los cambios solo describen la base nueva; no ejecuté `CREATE ROLE`, `CREATE DATABASE`, `ALTER SCHEMA` ni migraciones en un PostgreSQL real. Los permisos efectivos dependerán del proveedor contratado.
+
+### Ronda 877 · Revisar referencia a proveedores administrados
+
+- La documentación advierte verificar creación de roles, permisos de conexión y cambio de propiedad antes de elegir el proveedor. No asume que una cuenta “admin” administrada sea superusuario.
+
+### Ronda 878 · Verificar el diff del checkpoint
+
+- Comparé la secuencia actual con los checks de rol de `server/setup.js` y las variables del ejemplo de despliegue; `git diff --check` pasa. Queda el commit de las rondas 870–879.
+
+### Ronda 879 · Cerrar la ronda 870–879
+
+- Reordené el registro para mantener las rondas cronológicas y confirmé que el ejemplo distingue propiedad implícita de `public` en PostgreSQL 15+ de bases antiguas. La revisión final pasa `git diff --check`; listo para subir el checkpoint.
