@@ -1,8 +1,10 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import test from 'node:test';import assert from 'node:assert/strict';import {isLoopbackDatabase} from './database-target.js';
 const origin=process.env.BHS_TEST_ORIGIN;
 function isLocalTestOrigin(value){try{const url=new URL(value);return url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)&&!url.username&&!url.password&&url.pathname==='/'&&!url.search&&!url.hash;}catch{return false;}}
+if(origin){let databaseUrl;try{databaseUrl=new URL(process.env.DATABASE_URL);}catch{throw new Error('La integración requiere DATABASE_URL local.');}if(!isLocalTestOrigin(origin)||process.env.NODE_ENV!=='development'||!isLoopbackDatabase(databaseUrl)||process.env.BHS_ALLOW_INTEGRATION_MUTATIONS!=='1'||typeof process.env.DEMO_PASSWORD!=='string'||process.env.DEMO_PASSWORD.length<12)throw new Error('La integración requiere origen y PostgreSQL locales, NODE_ENV=development, contraseña demo válida y autorización explícita de mutación sintética.');}
 test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos privados',{skip:!origin},async()=>{
  assert.ok(isLocalTestOrigin(origin),'Solo se permiten pruebas contra un origen HTTP local exacto.');
+ const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
  async function login(email){const r=await fetch(origin+'/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email:email+'@demo.invalid',password:process.env.DEMO_PASSWORD})});assert.equal(r.status,200);return {cookie:r.headers.get('set-cookie').split(';')[0],csrf:(await r.json()).csrf};}
  async function request(s,url,method='GET',data,csrf=s.csrf){return fetch(origin+url,{method,headers:{Cookie:s.cookie,Origin:origin,'Content-Type':'application/json','X-CSRF-Token':csrf},body:data?JSON.stringify(data):undefined});}
  const admin=await login('admin1'),guardian=await login('acudiente7'),teacher=await login('docente5'),teacherOther=await login('docente5');

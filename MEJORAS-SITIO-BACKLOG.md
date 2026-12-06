@@ -4928,6 +4928,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Las ocho pruebas unitarias pasan y el runner rechaza un origen remoto sin conectarse. Docker Desktop está instalado, pero el daemon local no está disponible; no fue posible ejecutar la integración PostgreSQL.
 
+### Ronda 1030 · Volver a comprobar el daemon local
+
+- En la reanudación, Docker sigue instalado pero `docker info` no conecta con el engine; no hay proceso/servicio disponible que permita migrar una base en este entorno.
+
+### Ronda 1031 · Hacer readiness la primera integración
+
+- La prueba de extremo a extremo exige `GET /api/health` con estado 200 antes de intentar autenticación o escrituras.
+
+### Ronda 1032 · Evitar carreras al iniciar PostgreSQL
+
+- La guía local espera que Compose marque PostgreSQL saludable antes de ejecutar migraciones: `docker compose up -d --wait --wait-timeout 120 database`.
+
+### Ronda 1033 · Verificar el destino de la base de prueba
+
+- El origen HTTP local no bastaba para evitar que pruebas de escritura llegaran a una base PostgreSQL remota configurada por error.
+
+### Ronda 1034 · Exigir modo de desarrollo
+
+- El runner de integración rechaza `NODE_ENV` distinto de `development` antes de lanzar las pruebas.
+
+### Ronda 1035 · Restringir la base a loopback
+
+- Runner y prueba exigen que el host efectivo de `DATABASE_URL` sea loopback, incluso si se especifica con el parámetro `host`.
+
+### Ronda 1036 · Pedir confirmación de mutaciones sintéticas
+
+- La prueba integrada requiere `BHS_ALLOW_INTEGRATION_MUTATIONS=1`, además de una contraseña demo válida, antes de abrir el proceso de test.
+
+### Ronda 1037 · Cubrir hosts PostgreSQL de forma unitaria
+
+- Añadí pruebas para localhost, IPv4/IPv6 loopback, direcciones remotas y el parámetro `host` efectivo.
+
+### Ronda 1038 · Confirmar que no se intenta una base externa
+
+- La comprobación manual del runner con origen local y base remota se rechaza antes de iniciar conexiones; la suite unitaria sigue verde.
+
+### Ronda 1039 · Cerrar checkpoint 1030–1039
+
+- Actualicé la guía con readiness antes de migrar. La integración real sigue pendiente de iniciar Docker Desktop y validar el volumen PostgreSQL sintético local.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

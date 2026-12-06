@@ -17,7 +17,7 @@ Requiere Node.js 22 o posterior, `NODE_ENV=development` o `NODE_ENV=production` 
 1. Ejecutar `npm ci` para instalar exactamente las versiones registradas en `package-lock.json`.
 2. Copiar `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`).
 3. Definir `DEMO_PASSWORD` con una contraseña exclusiva de prueba de al menos 12 caracteres. No compartirla ni usar claves reales.
-4. Ejecutar `docker compose up -d database`.
+4. Ejecutar `docker compose up -d --wait --wait-timeout 120 database`; la opción `--wait` espera a que el healthcheck de PostgreSQL confirme disponibilidad [según la documentación de Docker Compose](https://docs.docker.com/reference/cli/docker/compose/up/) antes de migrar.
 5. Ejecutar `npm run db:migrate` y `npm run db:seed`.
 6. Ejecutar `npm start` y abrir `http://localhost:3000/portal/index.html`.
 
@@ -188,15 +188,17 @@ Las tablas no implementan RLS: la API Node es la frontera de autorización. No e
 
 ## Pruebas
 
-`npm test` ejecuta las pruebas unitarias de contraseñas, roles, validación y tokens. La prueba de integración va por separado para que una ejecución sin PostgreSQL no se confunda con una validación completa. Con el servidor y seed local disponibles, en PowerShell:
+`npm test` ejecuta las pruebas unitarias de contraseñas, roles, validación, tokens y destino de PostgreSQL. La prueba de integración va por separado para que una ejecución sin PostgreSQL no se confunda con una validación completa. Con el servidor y seed local disponibles, en PowerShell:
 
 ```powershell
 $env:BHS_TEST_ORIGIN = 'http://localhost:3000'
+$env:BHS_ALLOW_INTEGRATION_MUTATIONS = '1'
 npm run test:integration
 Remove-Item Env:BHS_TEST_ORIGIN
+Remove-Item Env:BHS_ALLOW_INTEGRATION_MUTATIONS
 ```
 
-El comando de integración exige `DEMO_PASSWORD` en `.env` y un origen HTTP local exacto (`localhost` o `127.0.0.1`); rechaza destinos remotos. La prueba crea y elimina un registro sintético, inicia sesiones, prueba permisos/CSRF y revoca sesiones adicionales; al finalizar cierra las sesiones que creó. Ejecutarla únicamente contra la base sintética local, nunca contra datos del colegio.
+El comando de integración exige `DEMO_PASSWORD` de al menos 12 caracteres en `.env`, `NODE_ENV=development`, un origen HTTP local exacto (`localhost` o `127.0.0.1`), una `DATABASE_URL` loopback y la confirmación explícita `BHS_ALLOW_INTEGRATION_MUTATIONS=1`; rechaza destinos remotos o producción antes de abrir conexiones. Primero exige `GET /api/health` con estado 200, y luego crea y elimina un registro sintético, inicia sesiones, prueba permisos/CSRF y revoca sesiones adicionales; al finalizar cierra las sesiones que creó. Ejecutarla únicamente contra la base sintética local, nunca contra datos del colegio.
 
 ## VPS posterior
 
