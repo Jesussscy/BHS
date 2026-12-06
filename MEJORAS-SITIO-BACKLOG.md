@@ -5909,3 +5909,10 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El primer Backend CI encontró `ReferenceError: changedPassword is not defined`: la prueba de asignaciones usa la contraseña sintética fuera del bloque que la declaraba.
 - Moví la variable al alcance de toda la prueba; ejecutaré de nuevo CI para validar el ciclo completo sobre PostgreSQL antes de dar el checkpoint por sano.
+- El segundo CI detectó un caso real: si un login limpiaba datos justo antes del tick periódico, la protección contra ejecuciones repetidas hacía que ese tick se omitiera y el siguiente se retrasara hasta 120 segundos.
+
+### Ronda 1256 · Hacer predecible el barrido periódico de autenticación
+
+- El worker periódico ahora fuerza su ejecución cada minuto; las llamadas activadas por login conservan la deduplicación y no duplican un barrido concurrente.
+- Esto corrige la demora observada en el E2E de sesiones inactivas y alinea el comportamiento con el runbook.
+- Validación del cambio pendiente: Backend CI debe confirmar barrido, migración 019 y pruebas E2E en PostgreSQL.
