@@ -2476,7 +2476,7 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - Preferencia del usuario: crear y subir un commit cada 10 rondas del backlog para llevar control de los cambios del sitio.
 - Checkpoint de ronda 490: commit creado y rama `codex/checkpoint-490` subida a `origin`; incluyó los 90 archivos que estaban acumulados en el árbol de trabajo, no solo las rondas 481–490. No se subió `.env` (no existía) ni volcados/datos locales. `main` no se actualizó para evitar activar el despliegue estático de Vercel, que no ejecuta el backend Node.
 - Revisión del checkpoint: 51 archivos JavaScript pasaron `node --check`; `git diff --cached --check` pasó tratando CRLF como fin de línea de Windows. Sin prueba de PostgreSQL, revisión visual completa ni auditoría de dependencias en red.
-- Checkpoint de ronda 500: preparar en `codex/checkpoint-490` tras revisar el diff, validar sintaxis y excluir secretos/datos locales. Mantener `main` sin cambios hasta resolver el despliegue real del backend; este portal Node no está publicado por el despliegue estático de Vercel.
+- Checkpoint de ronda 500: commit `81d2255` publicado en `origin/codex/checkpoint-490`; rama sincronizada y árbol limpio. Se revisó el diff, pasó la validación de sintaxis y se excluyeron `.env` (no existe en este checkout), respaldos y volcados. `main` sigue sin cambios hasta resolver el despliegue real del backend; este portal Node no está publicado por el despliegue estático de Vercel.
 
 ### Ronda 491 · Fallo temprano para origen y base remotos
 
@@ -2529,5 +2529,5 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 ### Ronda 500 · Checkpoint de código y documentación
 
-- Preparado checkpoint de los cambios locales acumulados en las rondas 491–499 sobre la rama `codex/checkpoint-490`; el siguiente control queda en la ronda 510.
+- Publicado el checkpoint `81d2255` con los cambios acumulados en las rondas 491–499 sobre `codex/checkpoint-490`; siguiente checkpoint en la ronda 510.
 - Se excluyen `.env`, respaldos y volcados locales; `main` no se actualiza mientras el destino de producción Node/VPS siga separado del despliegue estático Vercel.
