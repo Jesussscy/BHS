@@ -4602,3 +4602,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 939 · Cerrar checkpoint 930–939
 
 - Registré la sincronización del rol del dashboard con el backend. La validación en runtime y con cambios concurrentes de rol queda pendiente de una instancia PostgreSQL disponible.
+
+### Ronda 940 · Auditar artefactos de respaldo
+
+- Revisé `bhs-backup-pre-fusion.tar` y `bhs-fusion.bundle`: son archivos locales ignorados por Git, no están rastreados, y el tar inspeccionado contiene recursos del portal, no archivos `.env` ni volcados SQL.
+
+### Ronda 941 · Confirmar exclusión del contexto Docker
+
+- Detecté que el `.bundle` local con historial Git quedaba dentro del contexto Docker. Añadí `*.bundle` a `.dockerignore`; junto con las exclusiones existentes, evita incluir `.env`, respaldos y artefactos históricos en la imagen.
+
+### Ronda 942 · Revisar cierre del servicio
+
+- El servidor maneja `SIGINT`/`SIGTERM`, deja de aceptar conexiones, espera las solicitudes activas y cierra el pool PostgreSQL antes de terminar.
+
+### Ronda 943 · Auditar dependencias de producción
+
+- `npm audit --omit=dev --audit-level=moderate` consultó el registro y reportó cero vulnerabilidades para el árbol de producción del lockfile actual.
+
+### Ronda 944 · Mantener versiones verificadas
+
+- No actualicé paquetes: el análisis no reportó avisos y no había una corrección de seguridad que justificara cambiar el lockfile.
+
+### Ronda 945 · Revisar configuración DB
+
+- `server/db.js` exige PostgreSQL, valida parámetros de pool y requiere `sslmode=verify-full` para bases remotas; el modo producción rechaza la contraseña local de demostración.
+
+### Ronda 946 · Confirmar límites de despliegue
+
+- `compose.portal.yaml` publica Node solo en loopback, usa filesystem de solo lectura, descarta capacidades y privilegios, y limita reinicio/logs/tiempo de cierre.
+
+### Ronda 947 · Separar hallazgos de evidencia
+
+- Las verificaciones anteriores son estáticas o del análisis del lockfile; no prueban el estado de un VPS ni una instancia PostgreSQL desplegada.
+
+### Ronda 948 · Mantener bloqueos comerciales visibles
+
+- La auditoría de dependencias no elimina los bloqueantes ya registrados en `LISTA-SALIDA-COMERCIAL.md`, entre ellos el flujo operativo de derechos de titulares, el despliegue TLS/MFA y la revisión independiente.
+
+### Ronda 949 · Cerrar checkpoint 940–949
+
+- Registré evidencia de artefactos, configuración del contenedor, apagado del servidor y dependencias sin avisos. No se modificaron versiones ni se presentaron estas comprobaciones como certificación o aprobación de producción.

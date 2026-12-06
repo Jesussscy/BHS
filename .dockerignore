@@ -12,6 +12,7 @@ backups
 *.sql.gz
 *.log
 *.tar
+*.bundle
 *.zip
 *.bak
 _backup_pre_animaciones
