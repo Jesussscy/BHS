@@ -1,0 +1,93 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bhs
+          POSTGRES_PASSWORD: bhs_ci_only
+          POSTGRES_DB: bhs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bhs -d bhs"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      DATABASE_URL: postgres://bhs:bhs_ci_only@127.0.0.1:5432/bhs
+      DEMO_PASSWORD: BHS-ci-synthetic-password-only
+      BHS_ALLOW_INTEGRATION_MUTATIONS: "1"
+      BHS_TEST_ORIGIN: http://127.0.0.1:3000
+      APP_ORIGIN: http://127.0.0.1:3000
+      RATE_LIMIT_SECRET: bhs-ci-rate-limit-secret-not-for-production-000000000000
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Migrate and seed synthetic database
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Run PostgreSQL-backed integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm start > /tmp/bhs-server.log 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in {1..30}; do
+            if curl --fail --silent "$BHS_TEST_ORIGIN/api/health" >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat /tmp/bhs-server.log
+              exit 1
+            fi
+            sleep 1
+          done
+          curl --fail --silent "$BHS_TEST_ORIGIN/api/health" >/dev/null || {
+            cat /tmp/bhs-server.log
+            exit 1
+          }
+          npm run test:integration

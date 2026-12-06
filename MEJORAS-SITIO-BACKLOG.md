@@ -5088,6 +5088,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El bloqueo queda identificado como configuración WSL de Windows, fuera del repositorio; la validación integrada permanece pendiente.
 
+### Ronda 1070 · Añadir CI real para el backend
+
+- `.github/workflows/backend.yml` ejecuta pruebas unitarias, auditoría de dependencias de producción, migraciones, seed sintético y la integración contra PostgreSQL 17 efímero en GitHub Actions.
+
+### Ronda 1071 · Limitar el alcance de GitHub Actions
+
+- El workflow solo requiere permiso de lectura del repositorio y usa credenciales/datos sintéticos exclusivos del job; no usa secretos ni una base externa.
+
+### Ronda 1072 · Automatizar actualizaciones de dependencias
+
+- `.github/dependabot.yml` solicita actualizaciones semanales para npm y mensuales para las acciones de GitHub.
+
+### Ronda 1073 · Revisar robustez de integración en CI
+
+- El paso de integración espera readiness real, muestra el log de Node si el servidor cae y garantiza su cierre al terminar el job.
+
+### Ronda 1074 · Mantener verificación pendiente hasta GitHub
+
+- Los archivos y comandos se revisarán localmente; la ejecución de PostgreSQL y `npm audit` solo quedará demostrada cuando GitHub ejecute el workflow.
+
+### Ronda 1075 · Verificar la suite unitaria tras configurar CI
+
+- `npm test` pasa 10/10 casos sin fallos ni omisiones.
+
+### Ronda 1076 · Revisar cambios del checkpoint
+
+- `git diff --check` pasa y no se modifican lógica de autorización, credenciales personales ni datos de producción.
+
+### Ronda 1077 · Acotar permisos del job
+
+- El workflow declara solo `contents: read`; PostgreSQL y sus credenciales existen únicamente durante el job de integración.
+
+### Ronda 1078 · Documentar alcance de la verificación automatizada
+
+- `NODE-POSTGRES.md` explica qué ejecuta CI y deja claro que un resultado local no equivale a un check aprobado por GitHub.
+
+### Ronda 1079 · Cerrar checkpoint 1070–1079
+
+- Queda preparado el primer CI backend con integración PostgreSQL y auditoría npm; falta la ejecución autoritativa en GitHub para validar el propio workflow.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
