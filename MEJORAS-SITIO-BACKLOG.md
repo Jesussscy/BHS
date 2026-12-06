@@ -5328,6 +5328,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - No se conceden privilegios de lock/alteración al rol web solo para habilitar una herramienta administrativa de datos sintéticos.
 
+### Ronda 1130 · Detectar la edición bloqueada por validación
+
+- La integración confirmó que `PUT /api/records/notas/:id` respondía `400` aunque el registro y la versión fueran válidos.
+
+### Ronda 1131 · Separar payload de edición y eliminación
+
+- El endpoint ahora aplica “solo version” a `DELETE`; `PUT` admite campos editables más `version` según la whitelist existente.
+
+### Ronda 1132 · Conservar controles de campos permitidos
+
+- `validateRecord(..., true)` sigue rechazando propiedades ajenas y exige título, detalle y estudiante válidos para el registro.
+
+### Ronda 1133 · Conservar control de concurrencia
+
+- `PUT` y `DELETE` siguen exigiendo una versión entera válida y responden conflicto cuando el registro fue modificado.
+
+### Ronda 1134 · Repetir pruebas unitarias
+
+- `npm test` pasa 17/17 casos.
+
+### Ronda 1135 · Verificar sintaxis de rutas HTTP
+
+- `node --check server/index.js` pasa tras corregir la validación.
+
+### Ronda 1136 · Mantener validación PostgreSQL pendiente
+
+- La corrección funcional se confirmará de nuevo en el workflow de GitHub, que ya pasa migraciones y seed.
+
+### Ronda 1137 · Limpiar el diff
+
+- `git diff --check` pasa sin errores de formato.
+
+### Ronda 1138 · Mantener alcance del hotfix
+
+- El cambio se limita al contrato de payload en la ruta de registros; no afloja la validación de otros endpoints.
+
+### Ronda 1139 · Cerrar checkpoint 1130–1139
+
+- El siguiente push vuelve a probar crear, leer, actualizar con versión, rechazar una edición obsoleta y borrar el registro sintético.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
