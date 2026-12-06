@@ -92,6 +92,13 @@ try{
    if(!auditViewContract.valid)throw new Error('La vista audit_admin_view no cumple el contrato de cinco columnas esperado; se cancela la migración.');
   }
   await migrationClient.query('COMMIT');
+  if(migrationNames.includes('011_audit_action_size.sql')){
+   await migrationClient.query('BEGIN');
+   await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
+   await migrationClient.query("SET LOCAL statement_timeout='5min'");
+   await migrationClient.query('ALTER TABLE audit VALIDATE CONSTRAINT audit_action_size');
+   await migrationClient.query('COMMIT');
+  }
  }catch(e){await migrationClient.query('ROLLBACK');throw e;}finally{migrationClient.release();}
  if(seedMode){
   const c=await db.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(48273619)');

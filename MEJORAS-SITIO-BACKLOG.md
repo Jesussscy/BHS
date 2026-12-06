@@ -3007,3 +3007,48 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - A diferencia del bootstrap, `db:migrate` no rechazaba nombres extra en `schema_migrations`; un despliegue accidental de código antiguo podía ignorar cambios posteriores. Ahora compara los nombres ya registrados con la lista de migraciones de esta versión antes de ejecutar SQL y falla ante cualquier migración desconocida. Las migraciones faltantes de la versión actual siguen aplicándose normalmente.
 - Verificación estática: `node --check server/setup.js`, `server/migration-files.js`, `server/bootstrap-admin.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se conectó PostgreSQL para simular downgrade o migraciones faltantes.
+
+### Ronda 600 · Hacer que la validación de URL refleje el driver PostgreSQL
+
+- Inspeccioné el parser instalado `pg-connection-string`: para URLs `postgres://`, el nombre de base sale de la ruta `/nombre`; un parámetro query `database=...` se sobrescribe y no identifica el destino real. `createDbPool` lo aceptaba como suficiente para producción y `databaseTarget` lo usaba al comparar runtime/migración. Ahora solo acepta el segmento de ruta como nombre explícito y el normalizador comparte esa interpretación, evitando que el chequeo de destino y la conexión apunten a bases distintas.
+- Verificación basada en la implementación local de `pg-connection-string`, `node --check server/db.js`, `server/database-target.js`, `server/setup.js`, `server/bootstrap-admin.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se abrió una conexión PostgreSQL.
+
+### Ronda 601 · Rechazar prefijos duplicados de migración
+
+- El descubridor compartido ordenaba migraciones con el mismo prefijo por nombre, dejando que dos archivos pretendieran ser la misma versión y dependieran de un orden alfabético accidental. Ahora exige prefijos numéricos únicos y seguros, y rechaza entradas/directorios `.sql` que no sean archivos válidos antes de operar. Actualicé el contrato del runbook.
+- Verificación estática: `node --check server/migration-files.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se alteró el conjunto actual (001–010); no se probó contra PostgreSQL.
+
+### Ronda 602 · Limitar el tamaño de cada acción de auditoría
+
+- La API registra etiquetas generadas por servidor, pero la columna `audit.action` aceptaba texto sin límite desde cualquier futuro flujo de escritura. Añadí migración `011_audit_action_size.sql` con límite de 1–512 bytes; la validación de la restricción revisa también filas previas y cancela la migración si hay datos fuera del contrato. Mantiene la bitácora como evento compacto, no como almacenamiento de contenido.
+- Verificación estática: el límite supera ampliamente las acciones actuales de `/api` y bootstrap revisadas; la migración usa el prefijo único siguiente. La restricción se agrega `NOT VALID` y la validación histórica es un paso posterior. `git -c core.whitespace=cr-at-eol diff --check` pasa. No se ejecutó SQL en PostgreSQL ni se midió el tamaño histórico real.
+
+### Ronda 603 · Preservar precisión y acceso por índice en el cursor de auditoría
+
+- El visor convertía el cursor `bigserial` a `Number`, aunque PostgreSQL admite IDs por encima del entero seguro de JavaScript. Ahora conserva el cursor como cadena decimal, valida el máximo de `bigint` y pasa ese valor directamente al driver. La consulta de página inicial va separada de la consulta con `id < cursor`, para mantener un predicado simple que pueda usar el índice de la clave primaria; no se añade índice redundante.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se consultó un PostgreSQL con IDs grandes ni se midió el plan de ejecución.
+
+### Ronda 604 · Documentar preflight no destructivo de auditoría
+
+- La migración 011 agrega la restricción primero `NOT VALID`; la validación previa de datos corre después del commit en transacción aparte. Añadí al runbook una consulta previa que devuelve solo ID y tamaño de la acción, nunca su contenido, para localizar incompatibilidades sin modificar la bitácora. Si falla o excede cinco minutos, nuevas escrituras ya respetan el límite, readiness sigue cerrado y `db:migrate` puede reintentarse. No se recorta ni borra evidencia automáticamente.
+- Verificación estática: revisé la consulta de preflight contra el predicado SQL y el flujo de commit/validación/readiness. `node --check server/setup.js`, `server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se midió el lock en PostgreSQL.
+
+### Ronda 605 · Evitar lock fuerte durante validación histórica de auditoría
+
+- `011_audit_action_size.sql` añadía y validaba el CHECK dentro de una única transacción de migraciones; el lock fuerte de `ALTER TABLE ADD CONSTRAINT` podía quedar retenido durante el escaneo completo. La migración ahora agrega solo `NOT VALID`; tras confirmar y liberar ese lock, `db:migrate` valida en una transacción aparte, bajo advisory lock, con timeout de cinco minutos. PostgreSQL usa el lock de `VALIDATE CONSTRAINT`, compatible con escrituras normales. Si la validación falla o vence, las nuevas filas ya cumplen el CHECK, la constraint histórica queda pendiente y readiness devuelve 503 hasta reintentar la migración. Readiness comprueba `pg_constraint.convalidated`; también usa el descubridor compartido, que rechaza nombres ambiguos.
+- Verificación estática: `node --check server/setup.js`, `server/index.js`, `server/migration-files.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No hay PostgreSQL para medir locks, validar una tabla grande ni simular timeout/reintento.
+
+### Ronda 606 · Rechazar ledger adelantado también en readiness
+
+- Setup ya fallaba si el ledger contenía nombres de migración que el checkout no reconoce, pero readiness solo detectaba migraciones faltantes. En un rollback de aplicación la API podía anunciarse lista aunque la base estuviera adelantada. Ahora health trata como pendiente cualquier diferencia entre los nombres esperados y registrados (faltantes o sobrantes), igual que setup; continúa compartiendo la lista validada de `migration-files.js`.
+- Verificación estática: comparé ambas direcciones de conjunto en readiness y setup; `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se consultó un ledger PostgreSQL real.
+
+### Ronda 607 · Bloquear bootstrap si auditoría sigue sin validar
+
+- La migración 011 queda registrada al confirmar el CHECK como `NOT VALID`; si el escaneo histórico falla o vence, readiness devuelve 503, pero bootstrap solo comprobaba ledger/checksum y podía crear el primer admin en ese estado. Ahora consulta `pg_constraint.convalidated` antes de revisar tablas vacías y rechaza la inicialización hasta corregir/reintentar `db:migrate`. El runbook deja claro que el comando de migración debe terminar con éxito.
+- Verificación estática: `node --check server/bootstrap-admin.js` y revisión de consulta/runbook; falta simular restricción ausente, no validada y validada contra PostgreSQL desechable.
+
+### Ronda 608 · Validar la definición de la restricción de auditoría en readiness
+
+- Readiness comprobaba el nombre, tabla y estado `convalidated` de `audit_action_size`, pero un CHECK alterado manualmente con la misma identidad podía aprobar. Ahora exige exactamente una constraint con el nombre esperado, tipo CHECK, validada y con `pg_get_expr` igual a la expresión normalizada del límite 1–512 bytes de la migración. Se mantiene 503 ante ausencia o deriva; la forma evita depender del envoltorio `CHECK (...)` de `pg_get_constraintdef`.
+- Verificación estática: `node --check server/index.js` y diff whitespace; falta confirmar la salida normalizada de `pg_get_expr` en las versiones soportadas y probar drift en PostgreSQL desechable.

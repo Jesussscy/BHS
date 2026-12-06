@@ -7,7 +7,7 @@ export function createDbPool(connectionString,variableName='DATABASE_URL'){
  if(typeof connectionString!=='string'||!connectionString)throw new Error(`Falta ${variableName}. Configura una URL PostgreSQL.`);
  let databaseUrl;try{databaseUrl=new URL(connectionString);}catch{throw new Error(`${variableName} debe ser una URL PostgreSQL válida.`);}
  if(!['postgres:','postgresql:'].includes(databaseUrl.protocol))throw new Error(`${variableName} debe usar el protocolo postgres:// o postgresql://.`);
- const databaseName=databaseUrl.pathname.replace(/^\//,'')||databaseUrl.searchParams.get('database')||'';
+ const databaseName=databaseUrl.pathname.length>1?decodeURI(databaseUrl.pathname.slice(1)):'';
  if(process.env.NODE_ENV==='production'&&(!databaseUrl.username||!databaseUrl.password||!databaseName))throw new Error(`${variableName} en producción debe incluir usuario, contraseña y nombre de base de datos.`);
  if(process.env.NODE_ENV==='production'){let databasePassword='';try{databasePassword=decodeURIComponent(databaseUrl.password);}catch{throw new Error(`${variableName} tiene una contraseña PostgreSQL mal codificada.`);}if(databasePassword==='bhs_local_only')throw new Error(`${variableName} no puede usar la contraseña PostgreSQL local de demostración en producción.`);}
  const localDatabase=isLoopbackDatabase(databaseUrl);
