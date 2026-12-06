@@ -159,7 +159,7 @@ Si el healthcheck de Docker marca el contenedor como `unhealthy`, eso no reinici
 - Cabeceras HTTP de CSP, anti-frame, nosniff, referrer policy, permisos reducidos y aislamiento COOP/CORP; HSTS solo en producción.
 - HSTS se limita al host del portal (`max-age=31536000`); no incluye subdominios de la institución sin confirmar que todos publican exclusivamente por HTTPS.
 - Errores internos genéricos al cliente; un `X-Request-ID` aleatorio permite correlacionar respuesta y log sin escribir correo, IP, cuerpo o datos académicos.
-- Sesión máxima de 8 horas e inactividad de 30 minutos; el backend persiste `last_seen` como máximo una vez cada 5 segundos, así que la expiración por inactividad puede adelantarse hasta 5 segundos respecto de la última petición. Cambio de contraseña revoca todas las sesiones.
+- Sesión máxima de 8 horas e inactividad de 30 minutos; el backend persiste `last_seen` como máximo una vez cada 5 segundos, así que la expiración por inactividad puede adelantarse hasta 5 segundos respecto de la última petición. Cambio de contraseña revoca todas las sesiones; desde Seguridad de la cuenta, el titular también puede revocar las demás sesiones y conservar la actual. La operación se registra en auditoría.
 - Un barrido periódico no bloqueante limpia cada minuto sesiones vencidas e intentos de login expirados, incluso sin logins; solicitudes de login pueden activar la misma rutina antes del siguiente tick. Errores se reintentan en el siguiente ciclo.
 - Protección CSRF por token de sesión y comprobación de origen en escrituras.
 - Limitador de login por IP+correo y por IP; las claves de ventana usan HMAC con `RATE_LIMIT_SECRET`, no se guardan las direcciones ni correos en claro.

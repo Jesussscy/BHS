@@ -4803,6 +4803,47 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El endpoint administrativo entrega historiales acotados con indicación del total y documenta el límite de verificación pendiente en base real.
 
+### Ronda 1000 · Revisar recuperación de la cuenta
+
+- La cuenta permitía cerrar la sesión actual o cambiar la contraseña para cerrar todas; no había una acción para expulsar otros dispositivos conservando el actual.
+
+### Ronda 1001 · Revocar sesiones por titular
+
+- Añadí una operación autenticada que elimina las otras sesiones de la cuenta activa y no acepta un identificador de usuario desde el cliente.
+
+### Ronda 1002 · Conservar la sesión que solicita el cierre
+
+- La eliminación excluye el hash de la sesión autenticada, por lo que el usuario puede terminar las sesiones de otros dispositivos sin bloquearse a sí mismo.
+
+### Ronda 1003 · Confirmar sesión vigente dentro de la transacción
+
+- La operación vuelve a bloquear y validar el actor y su sesión antes de revocar, para evitar basar el cambio solo en datos de sesión leídos antes.
+
+### Ronda 1004 · Exigir protección CSRF existente
+
+- La acción usa `POST`, token CSRF y validación de origen del middleware de API; no añade un canal de escritura nuevo fuera de esas protecciones.
+- También valida el cuerpo JSON vacío mediante el límite común de 16 KiB y rechaza campos inesperados.
+
+### Ronda 1005 · Registrar la revocación
+
+- La revocación y su entrada de auditoría se confirman juntas; si falla la auditoría, la transacción revierte el cierre de sesiones.
+
+### Ronda 1006 · Mostrar la acción en Seguridad de la cuenta
+
+- Añadí un control para cerrar las otras sesiones e informar cuántas se revocaron, manteniendo activa la sesión actual.
+
+### Ronda 1007 · Mantener el cambio de contraseña
+
+- La operación existente de cambio de contraseña sigue cerrando todas las sesiones, incluida la actual, y mantiene el flujo de nuevo ingreso.
+
+### Ronda 1008 · Documentar el alcance
+
+- `NODE-POSTGRES.md` describe la revocación por titular y su entrada de auditoría.
+
+### Ronda 1009 · Cerrar checkpoint 1000–1009
+
+- `node --check` y `git diff --check` pasan. La operación SQL aún requiere validación de extremo a extremo con PostgreSQL; quedó registrada esa limitación.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
