@@ -4643,6 +4643,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Registré evidencia de artefactos, configuración del contenedor, apagado del servidor y dependencias sin avisos. No se modificaron versiones ni se presentaron estas comprobaciones como certificación o aprobación de producción.
 
+### Ronda 960 · Revisar índices de tablas relacionadas
+
+- Contrasté las consultas por `task_id` y `record_id` con el esquema. `receipts` y `submissions` tenían claves primarias compuestas cuyo primer campo no era el identificador usado por las operaciones de mantenimiento.
+
+### Ronda 961 · Verificar el índice de intentos de login
+
+- La revisión también confirmó que `server/migrations/003.sql` ya crea `login_attempts_expiry`. No añadí un índice redundante; corregí el hallazgo inicial antes de cambiar el esquema.
+
+### Ronda 962 · Acelerar búsqueda de entregas por tarea
+
+- Añadí índice `submissions_task_id(task_id)`, usado al impedir cambios de estudiante en tareas con entregas y al eliminar tareas por cascada.
+
+### Ronda 963 · Acelerar recibos por comunicado
+
+- Añadí índice `receipts_record_id(record_id)` para eliminar recibos cuando cambia un comunicado y al borrar un registro con cascada.
+
+### Ronda 964 · Mantener claves existentes
+
+- Los índices nuevos son auxiliares; no cambian restricciones únicas, claves foráneas, formato de datos ni consultas de API.
+
+### Ronda 965 · Integrar con el flujo de migraciones
+
+- La migración `017_record_child_lookup_indexes.sql` usa el prefijo numérico siguiente y `IF NOT EXISTS`; el cargador existente ordena y calcula checksum automáticamente.
+
+### Ronda 966 · Revisar reversibilidad operacional
+
+- La migración solo crea índices. Para revertirla en una instancia administrada se pueden borrar esos índices por nombre en una ventana de mantenimiento, sin modificar filas.
+
+### Ronda 967 · Comprobación estática
+
+- `git diff --check` pasa y los nombres de los índices coinciden con las dos tablas y columnas consultadas. No ejecuté `db:migrate` ni medí planes con datos PostgreSQL.
+
+### Ronda 968 · Preparar checkpoint
+
+- El cambio queda limitado a una migración aditiva y este backlog; se mantiene el envío directo a `main`.
+
+### Ronda 969 · Cerrar checkpoint 960–969
+
+- Quedó registrado el índice de búsqueda en las tablas hijas y la corrección del falso hallazgo sobre intentos de login. La efectividad real debe confirmarse con `EXPLAIN` en una base representativa.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
