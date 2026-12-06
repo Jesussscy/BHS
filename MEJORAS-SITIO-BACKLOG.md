@@ -4047,3 +4047,50 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - Este checkpoint reúne la auditoría de carga local del portal, búsqueda de perfiles, anuncios ARIA, persistencia de mensajes y estados vacíos, coherencia de asignaciones, el contrato de cuenta opcional, reducción del campo redundante de rol y protección contra retornos obsoletos al fallar la recarga.
 - En la revisión final añadí guardas en los `catch` de refresco de perfil/estudiante: si el usuario ya navegó a otra sección mientras fallaba `refreshStudents()`, el flujo no lo devuelve automáticamente a Usuarios o Asignaciones.
 - `node --check server/index.js`, `node --check portal/manage-users.js`, `node --check portal/live.js`, `node --check portal/file-protocol.js` y `git diff --check` pasan. No se ejecutó PostgreSQL ni validación interactiva; las migraciones 013–016 requieren aplicarse por `npm run db:migrate` en la instalación.
+
+### Ronda 810 · Buscar cuentas en el panel administrativo
+
+- Añadí búsqueda local al listado de Usuarios por nombre, correo, rol, estado e ID. El contador anuncia coincidencias; el mensaje sin resultados queda como alternativa visual no duplicada en lectores de pantalla. Los resultados conservan los datos existentes y su acción Editar; el estado sin cuentas conserva la opción de crear la primera.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. El filtro trabaja sobre la respuesta completa ya cargada por el API; no implementa paginación ni reduce tráfico. Falta interacción real con teclado/lector de pantalla y validación con un listado grande.
+
+### Ronda 811 · Paginar y buscar usuarios desde PostgreSQL
+
+- La búsqueda del panel de Usuarios ya es global y keyset-paginada: `GET /api/users?q=…&after=…` valida parámetros, limita la búsqueda a 120 caracteres, consulta hasta 101 filas para entregar 100 y usa ID ascendente como cursor. La búsqueda literal incluye nombre, correo, rol, estado e ID; normaliza mayúsculas y acentos frecuentes del español. La forma existente `GET /api/users` sin parámetros conserva su respuesta de lista para los selectores administrativos actuales.
+- La interfaz busca tras 250 ms, invalida respuestas de búsquedas anteriores, conserva cursores por página y expone navegación anterior/siguiente con estado accesible. Al guardar una cuenta, vuelve a buscarla por el correo nuevo para que un cambio de correo no deje al usuario fuera de la lista visible.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. No se ejecutó PostgreSQL; el contrato SQL y cursores requieren verificación runtime antes de uso productivo. Otros selectores todavía usan el endpoint legacy completo y quedan como trabajo de escalabilidad.
+
+### Ronda 812 · Endurecer búsqueda con entradas especiales
+
+- Cerré la búsqueda de usuarios contra parámetros repetidos (`q`/`after`) y caracteres de control C0/DEL, que no deben llegar como texto al driver PostgreSQL. La coincidencia continúa literal (`strpos`, sin comodines SQL), ahora normaliza vocales latinas con acento circunflejo, grave, diéresis, tilde y la `ñ`; verifiqué estáticamente que cada carácter fuente tenga exactamente un destino. Cursor se limita a ID serial entero positivo, máximo 2.147.483.647; búsqueda a 120 caracteres.
+- `node --check server/index.js`, comprobación de correspondencia de 27 caracteres y `git diff --check` pasan. La semántica de `translate/strpos` y filtros requiere confirmación en PostgreSQL runtime, aún no disponible.
+
+### Ronda 813 · Reintentar la página de usuarios que falló
+
+- Revisé el cambio de filtro, cursores al volver de edición y respuestas de solicitudes obsoletas: el contador de secuencia descarta páginas atrasadas, y la búsqueda nueva reinicia cursor/índice; guardar una cuenta reinicia la consulta al correo actualizado. Encontré que un error al abrir una página posterior dejaba el botón Reintentar apuntando a la página anterior, porque el índice solo se confirma tras la respuesta. Ahora el reintento captura el cursor e índice originales de esa solicitud.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión de transiciones de estado estática; no se simularon respuestas HTTP concurrentes en navegador.
+
+### Ronda 814 · Ubicar cargas completas en los selectores administrativos
+
+- La vista Usuarios ya opta a búsqueda/paginación, pero `assignments()` continúa llamando `GET /api/users` sin parámetros y `createStudent()` carga todas las cuentas y todos los vínculos para construir un selector. Estos consumidores son solo de gestión y pueden migrarse de forma explícita; otras rutas del Portal siguen esperando la respuesta legacy completa y deben conservarla hasta adaptar sus contratos.
+- `/api/users` exige administración y su ruta paginada ya maneja búsqueda/cursor. La opción de cuenta en perfil requiere además filtrar cuenta estudiante activa sin vínculo; el selector de asignaciones necesita acotar a roles elegibles. No hice cambios en esta ronda de revisión. Confirmación por búsqueda estática; falta medir volumen real de cuentas y asignaciones.
+
+### Ronda 815 · Filtrar cuentas elegibles en PostgreSQL
+
+- Amplié el endpoint paginado con `eligible=assignment` y `eligible=unassigned-student`. El primero devuelve cuentas activas de docente/acudiente y estudiante sin vínculo ya usado; el segundo, solo cuentas estudiante activas sin `student_access` ni `students.user_id`. Ambos se combinan con búsqueda global/cursor para que los selectores no tengan que descargar usuarios y filtrar toda la tabla en el navegador.
+- La forma legacy sin parámetros permanece igual; filtros inválidos/repetidos se rechazan. `node --check server/index.js` y `git diff --check` pasan. Falta validar el contrato y las subconsultas de elegibilidad con PostgreSQL activo; el cliente aún no usa los filtros.
+
+### Ronda 816 · Conectar selectores administrativos a búsqueda remota
+
+- Añadí `remoteUserSelect`: busca con debounce, carga hasta 100 opciones por página desde el servidor, permite «Cargar más», evita duplicar IDs, descarta respuestas obsoletas y reintenta con el cursor de la página que falló. La opción vacía de perfil sigue siendo seleccionable; el selector requerido de asignaciones exige una cuenta válida.
+- `assignments()` ya no descarga todas las cuentas: pide solo cuentas elegibles y conserva la consulta de estudiantes/vínculos necesaria para la lista. `createStudent()` dejó de descargar todas las cuentas y vínculos, y busca solo cuentas estudiante activas no vinculadas. El empty state de asignaciones ofrece crear cuenta asignable si el filtro vacío no devuelve ninguna.
+- `node --check portal/manage-users.js`, `node --check server/index.js` y `git diff --check` pasan. No se probaron PostgreSQL ni interacciones concurrentes en navegador; otros consumidores aún pueden usar `GET /api/users` legacy.
+
+### Ronda 817 · Eliminar la respuesta ilimitada de usuarios
+
+- Confirmé que los dos clientes activos del portal usan búsqueda/cursor y los selectores administrativos usan filtros elegibles; ninguno necesita `GET /api/users` sin parámetros. El endpoint ahora exige la misma respuesta acotada a 100 filas incluso en la primera página, y rechaza parámetros desconocidos, repetidos o entradas inválidas. Se añadió cobertura de integración para comprobar el rechazo de la respuesta sin paginación, el contrato de la primera página y parámetros duplicados.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. La prueba de integración requiere servidor local con PostgreSQL y no se ejecutó aquí; consumidores externos/antiguos de la API deben migrar a la forma paginada.
+
+### Ronda 818 · Revisar índices y límites del selector
+
+- Verifiqué en migraciones que `student_access` tiene clave primaria `(user_id, student_id)`, índice inverso `(student_id, user_id)` y `students.user_id` es único. Las subconsultas de elegibilidad por `user_id` cuentan con índices existentes, por lo que esta ronda no agrega una migración redundante.
+- Queda medir `EXPLAIN ANALYZE` y latencia con una base PostgreSQL de volumen representativo; la lista de perfiles y vínculos en Asignaciones todavía se carga completa y debe ser el siguiente análisis de escalabilidad. La revisión de índices fue estática.
