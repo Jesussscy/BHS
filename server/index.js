@@ -184,7 +184,7 @@ const handleRequest=async(req,res)=>{
   if(pathname==='/api/students'&&req.method==='POST'){
    if(session.role!=='admin')fail(403,'Solo administración.');const b=studentProfile(await body(req),true);
    const uid=b.userId?identifier(b.userId):null,c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');
-    if(uid&&!(await c.query("SELECT id FROM users WHERE id=$1 AND role='estudiante' FOR UPDATE",[uid])).rowCount)fail(400,'La cuenta debe tener rol estudiante.');
+    if(uid&&!(await c.query("SELECT id FROM users WHERE id=$1 AND role='estudiante' AND active FOR UPDATE",[uid])).rowCount)fail(400,'La cuenta debe tener rol estudiante y estar activa.');
     const created=(await c.query('INSERT INTO students(name,grade,site,user_id) VALUES($1,$2,$3,$4) RETURNING id',[b.name.trim(),b.grade.trim(),b.site.trim(),uid])).rows[0];
     if(uid){await c.query('INSERT INTO student_access VALUES($1,$2)',[uid,created.id]);await c.query('DELETE FROM sessions WHERE user_id=$1',[uid]);}
     await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,`CREATE student ${created.id}${uid?` linked user ${uid}`:''}`]);await c.query('COMMIT');return send(res,201,{id:created.id});
@@ -245,17 +245,17 @@ const handleRequest=async(req,res)=>{
    if(action)fail(405,'Acción no permitida.');
    if(!canWrite(session.role,module))fail(403,'No puedes modificar este módulo.');
    if(!['POST','PUT','DELETE'].includes(req.method)||(req.method==='POST'&&id)||(req.method!=='POST'&&!id))fail(405,'Operación no permitida.');
-   const payload=req.method==='DELETE'?null:await body(req);let data;
-   try{data=payload?validateRecord(payload,req.method==='PUT'):null;}catch(e){fail(400,e.message);}
+   const payload=await body(req);let data;
+   try{data=req.method==='DELETE'?null:validateRecord(payload,req.method==='PUT');}catch(e){fail(400,e.message);}
    const metadata=data?details(module,payload.metadata):{};
-   if(req.method==='PUT'&&(!Number.isInteger(payload.version)||payload.version<1||payload.version>2147483647))fail(400,'Versión entera válida requerida para editar.');
+   if(['PUT','DELETE'].includes(req.method)&&(Object.keys(payload).some(key=>key!=='version')||!Number.isInteger(payload.version)||payload.version<1||payload.version>2147483647))fail(400,req.method==='DELETE'?'Versión entera válida requerida para eliminar.':'Versión entera válida requerida para editar.');
    if(data&&!(module==='comunicados'&&data.studentId===null)&&!await access(session,data.studentId))fail(403,'Estudiante no autorizado.');
    const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(!canWrite(actor.role,module))fail(403,'No puedes modificar este módulo.');let lockedStudentId=null;if(req.method!=='POST'){const locked=(await c.query('SELECT student_id FROM records WHERE id=$1 AND module=$2 FOR UPDATE',[id,module])).rows[0];if(!locked)fail(404,'Registro no disponible.');lockedStudentId=locked.student_id;if(lockedStudentId!==null&&!await lockAccess(c,actor,lockedStudentId))fail(403,'Estudiante no autorizado.');}if(data&&!(module==='comunicados'&&data.studentId===null)&&!await lockAccess(c,actor,data.studentId))fail(403,'Estudiante no autorizado.');let result;
     if(req.method==='POST')result=await c.query('INSERT INTO records(module,student_id,title,detail,author_id,metadata) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[module,data.studentId,data.title,data.detail,actor.id,metadata]);
     if(req.method==='PUT'&&module==='tareas'&&Number(data.studentId)!==Number(current.student_id)){const locked=(await c.query("SELECT student_id FROM records WHERE id=$1 AND module='tareas' FOR UPDATE",[id])).rows[0];if(!locked||Number(locked.student_id)!==Number(current.student_id))fail(409,'La tarea cambió mientras la editabas. Recarga e inténtalo de nuevo.');if((await c.query('SELECT 1 FROM submissions WHERE task_id=$1 LIMIT 1',[id])).rowCount)fail(409,'No puedes cambiar el estudiante de una tarea que ya tiene entregas. Crea otra tarea para el nuevo perfil.');}
 if(req.method==='PUT')result=await c.query('UPDATE records SET title=$1,detail=$2,student_id=$3,metadata=$4,version=version+1,updated_at=now() WHERE id=$5 AND version=$6 RETURNING id',[data.title,data.detail,data.studentId,metadata,id,payload.version]);
-    if(req.method==='DELETE')result=await c.query('DELETE FROM records WHERE id=$1 RETURNING id',[id]);
-    if(!result.rowCount)fail(409,'Otro usuario modificó el registro. Recarga los datos antes de editar.');
+    if(req.method==='DELETE')result=await c.query('DELETE FROM records WHERE id=$1 AND version=$2 RETURNING id',[id,payload.version]);
+    if(!result.rowCount)fail(409,'Otro usuario modificó el registro. Recarga los datos antes de editar o eliminar.');
     await c.query('INSERT INTO audit(user_id,action,record_id) VALUES($1,$2,$3)',[actor.id,req.method+' '+module,result.rows[0].id]);await c.query('COMMIT');return send(res,200,{ok:true,id:result.rows[0].id});
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }

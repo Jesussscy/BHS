@@ -9,3 +9,10 @@ if(openedFromFile){
   if(status)status.textContent='No se puede iniciar sesión desde un archivo local. Abre el portal desde http://localhost:3000/portal/index.html después de iniciar el servidor Node.js.';
  });
 }
+
+if(window.location.protocol==='http:'||window.location.protocol==='https:'){
+ const appModule=document.createElement('script');
+ appModule.type='module';
+ appModule.src='live.js';
+ document.head.append(appModule);
+}

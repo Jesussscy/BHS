@@ -3643,3 +3643,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé el diff: contiene `server/migrations/012_sessions_user_index.sql`, la actualización de `NODE-POSTGRES.md`, el control `npm audit --omit=dev` en guías de despliegue/operación y este backlog. No se incluyen `.env`, dumps ni respaldos ignorados.
 - `migrationFiles()` reconoce 012 como última migración y calcula su checksum; `node --check server/index.js`, `node --check server/db.js` y `git diff --check` pasan. Publicaré luego de comparar la rama remota.
+
+### Ronda 730 · Auditar aislamiento entre perfiles y cuentas familiares
+
+- Recorrí consultas de perfiles, dashboard, registros, notas/asistencia, tareas/entregas, accesos y el flujo de asignación/revocación. Las consultas de roles no administrativos filtran por `student_access`; tareas y entregas revalidan/bloquean el vínculo dentro de transacción; la asignación restringe roles elegibles y revoca sesiones al cambiar acceso. No encontré una ruta concreta que omita el vínculo.
+- Revisión estática de `server/index.js`, migraciones de `student_access`/`submissions` y módulos de gráficos/exportación. `node --check server/index.js` y `git diff --check` pasan. Sin una base y cuentas preparadas, no validé el aislamiento con sesiones reales.
+
+### Ronda 731 · Exigir cuenta estudiante activa al crear perfil
+
+- La interfaz solo listaba cuentas estudiante activas para vincular, pero `POST /api/students` validaba únicamente existencia y rol. Ahora la consulta transaccional bloquea y exige que la cuenta siga activa al crear perfil, manteniendo la regla aunque el cliente se manipule o la cuenta cambie de estado concurrentemente.
+- `node --check server/index.js` y `git diff --check` pasan. No creé perfiles reales ni ejecuté contra PostgreSQL.
+
+### Ronda 732 · Revisar permisos académicos y preservación de entregas
+
+- Confirmé que `canWrite()` permite calificaciones/asistencia solo a roles previstos y el servidor repite la comprobación antes de escribir; lecturas aplican alcance de estudiante autorizado. Además, una tarea con entregas no se elimina accidentalmente: aunque la FK inicial de `submissions.task_id` usa cascada, la FK compuesta añadida en migración 008 no especifica `ON DELETE CASCADE` y bloquea borrar el registro padre mientras existan entregas.
+- Auditoría estática de `server/security.js`, `server/index.js` y migración 008; no encontré una omisión concreta. `node --check server/index.js`, `node --check server/security.js` y `git diff --check` pasan; sin base real no ejecuté una transacción de borrado.
+
+### Ronda 733 · Auditar validación de escala y periodo de notas
+
+- Comparé formulario, validador Node y constraint SQL: nota es finita entre 0–5 con máximo una décima; periodo es entero 1–4; materia se recorta y limita a 80 caracteres. La consulta exige periodo válido y materia exacta acotada; el gráfico además excluye filas con metadatos inválidos antes de calcular promedios/exportar.
+- Revisión estática de `server/validation.js`, `server/migrations/004_grade_constraints.sql`, `portal/academic-fields.js` y `portal/grades-view.js`. `node --check server/validation.js`, `node --check server/index.js` y `git diff --check` pasan. No hay base real para verificar los constraints con inserciones.
+
+### Ronda 734 · Impedir registrar asistencia futura
+
+- `details('asistencia')` validaba calendario y estado, pero permitía fechas posteriores a hoy; eso podía sumar asistencias futuras en resúmenes y exportaciones. El API ahora rechaza fechas futuras según la hora de Bogotá y el editor establece `max` con la misma fecha para dar feedback antes de enviar. La validación del servidor sigue siendo obligatoria.
+- `node --check server/validation.js`, `node --check portal/live.js` y `git diff --check` pasan. No modifiqué datos históricos ni conecté a PostgreSQL.
+
+### Ronda 735 · Evitar desfase al presentar fechas ISO
+
+- Revisé el filtro mensual: usa límites ISO `YYYY-MM-DD` con inicio inclusivo y próximo mes exclusivo, sin conversión de zona horaria; Bogota se usa solo para «hoy». El formateo de una fecha de calendario usaba `Date.UTC(year,...)`, que convierte los años 0000–0099 en 1900–1999. Ahora parsea el ISO con medianoche UTC y conserva exactamente el año validado.
+- `node --check portal/live.js` y `git diff --check` pasan. Revisión estática; no hay instancia/datos para comprobar gráficas o CSV en navegador.
+
+### Ronda 736 · Verificar alcance del resumen de asistencia
+
+- Revisé dashboard y vista paginada: el dashboard describe el conteo como asistencia visible y advierte que usa hasta 200 registros recientes por ID, no necesariamente por fecha de asistencia. En la vista, filtro de estudiante/mes se aplica en servidor; tabla, resumen y CSV usan los registros visibles de esa misma página y las notas aclaran el límite.
+- El filtro mensual compara fechas ISO como texto con inicio inclusivo y fin exclusivo del mes siguiente; las fechas de calendario se muestran en UTC para no desplazarse por la zona local. `node --check portal/live.js`, `node --check server/index.js` y `git diff --check` pasan; revisión estática sin datos reales.
+
+### Ronda 737 · Proteger también el borrado contra vistas obsoletas
+
+- La edición ya usaba control optimista por `version`, pero DELETE eliminaba por ID sin comprobar qué versión había visto quien confirmó. El frontend ahora envía `version`; el API exige únicamente ese campo entero y borra con `WHERE id=$1 AND version=$2`. Si alguien guardó cambios después de cargar la vista, el borrado devuelve 409 y pide recargar, preservando la versión actual.
+- `node --check server/index.js`, `node --check portal/live.js` y `git diff --check` pasan. Revisión estática; no borré registros ni conecté a PostgreSQL.
+
+### Ronda 738 · Evitar la solicitud CORS al abrir el portal como archivo
+
+- La captura coincide con `portal/index.html` abierto mediante `file://`: el navegador intenta cargar `live.js` como módulo y lo bloquea antes de que el usuario pueda seguir el aviso. Quité la referencia estática al módulo de las páginas de entrada y ahora `file-protocol.js` lo inyecta solo cuando el origen es HTTP o HTTPS. Al abrir con doble clic, se muestra el aviso sin solicitar el módulo; las rutas del servidor siguen cargándolo.
+- `node --check portal/file-protocol.js` y `git diff --check` pasan. No usé navegador ni base de datos; la comprobación del comportamiento en Chromium queda pendiente.
+
+### Ronda 739 · Verificar la carga del módulo bajo la CSP del portal
+
+- Revisé la política efectiva del backend: `script-src 'self'` permite el `file-protocol.js` y el módulo `live.js` del mismo origen; no hace falta habilitar scripts inline ni ampliar dominios. El checkpoint de las rondas 730–739 reúne el control de cuentas activas, fechas, presentación de fechas, borrado concurrente y esta corrección del modo `file://`.
+- `node --check server/index.js`, `node --check portal/live.js`, `node --check portal/file-protocol.js` y `git diff --check` pasan. La consola del navegador sigue pendiente de comprobación visual.
