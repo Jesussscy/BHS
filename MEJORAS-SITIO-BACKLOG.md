@@ -5791,3 +5791,9 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 959 · Cerrar checkpoint 950–959
 
 - Quedó documentado el ocultamiento global de la versión en la plantilla de proxy, con validación estática del diff y sin afirmar que la plantilla ya fue aplicada en un VPS.
+
+### Ronda 1236 · Corregir permisos del bloqueo de acceso
+
+- La integración PostgreSQL detectó que el rol runtime no puede usar `FOR KEY SHARE` sobre `student_access`; el endpoint de consulta/entrega devolvía 503 con el rol restringido.
+- Cambié la serialización de lecturas y cambios de asignación a bloqueos advisory transaccionales, manteniendo SELECT de lectura y sin ampliar permisos SQL del runtime.
+- `node --check` en servidor e integración, `npm test` (26/26) y `git diff --check` pasan localmente. La corrección requiere confirmación en la integración PostgreSQL de CI; esta máquina no ejecuta esa base de datos.
