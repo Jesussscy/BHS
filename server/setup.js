@@ -1,4 +1,5 @@
 import {readFile,readdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {db} from './db.js';
 import {hashPassword,modules} from './security.js';
 import {todayInBogota} from './validation.js';
@@ -15,12 +16,19 @@ try{
   await migrationClient.query('BEGIN');
   await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
   await migrationClient.query('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
+  await migrationClient.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum text');
   // Admit numbered migrations with descriptive suffixes (e.g. 004_grade_constraints.sql).
   // Otherwise these files are silently skipped and the schema_migrations ledger looks complete.
   for(const name of (await readdir(new URL('./migrations/',import.meta.url))).filter(n=>/^\d+(?:_[a-z0-9_-]+)?\.sql$/i.test(n)).sort((a,b)=>Number(a.match(/^\d+/)[0])-Number(b.match(/^\d+/)[0])||a.localeCompare(b))){
-   if(!(await migrationClient.query('SELECT 1 FROM schema_migrations WHERE name=$1',[name])).rowCount){
-    await migrationClient.query(await readFile(new URL('./migrations/'+name,import.meta.url),'utf8'));
-    await migrationClient.query('INSERT INTO schema_migrations(name) VALUES($1)',[name]);
+   const sql=await readFile(new URL('./migrations/'+name,import.meta.url),'utf8');
+   const checksum=createHash('sha256').update(sql.replace(/\r\n?/g,'\n')).digest('hex');
+   const applied=(await migrationClient.query('SELECT checksum FROM schema_migrations WHERE name=$1',[name])).rows[0];
+   if(applied){
+    if(applied.checksum&&applied.checksum!==checksum)throw new Error(`La migración ${name} cambió después de aplicarse; restaura el archivo original y crea una migración nueva.`);
+    if(!applied.checksum)await migrationClient.query('UPDATE schema_migrations SET checksum=$1 WHERE name=$2',[checksum,name]);
+   }else{
+    await migrationClient.query(sql);
+    await migrationClient.query('INSERT INTO schema_migrations(name,checksum) VALUES($1,$2)',[name,checksum]);
    }
   }
   await migrationClient.query('COMMIT');

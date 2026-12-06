@@ -42,7 +42,7 @@ La asignación docente actual es por estudiante, no por materia o periodo. Hay q
 
 El seed rechaza bases con usuarios existentes y nunca elimina datos. Para repetir la demo, crear otra base local vacía y apuntar DATABASE_URL a ella; ejecutar migración y seed. No usar comandos de borrado de volumen sobre instalaciones con información que se quiera conservar.
 
-El script de preparación solo acepta los modos `migrate` (predeterminado) y `seed`; un argumento desconocido falla antes de abrir una conexión a PostgreSQL. El seed se debe ejecutar únicamente en una base sintética local y se rechaza en producción.
+El script de preparación solo acepta los modos `migrate` (predeterminado) y `seed`; un argumento desconocido falla antes de abrir una conexión a PostgreSQL. Cada migración aplicada conserva una huella SHA-256 para detectar si se editó un archivo ya ejecutado; si la huella cambia, el arranque de la migración falla y solicita restaurar el original y crear una migración nueva. Las bases con el ledger anterior rellenan la huella en su primera ejecución tras esta actualización, por lo que esa primera comparación no puede detectar ediciones históricas. El seed se debe ejecutar únicamente en una base sintética local y se rechaza en producción.
 
 ## Límites HTTP
 
@@ -50,11 +50,11 @@ El servidor limita cada bloque de cabeceras a 16 KiB y 100 campos; la espera por
 
 ## Límites de consultas y conexiones
 
-El pool permite 10 conexiones, espera hasta 5 s para abrir una, limita cada sentencia PostgreSQL a 15 s, la espera por bloqueo a 5 s y una transacción inactiva a 30 s. Ajusta estos topes si el tamaño de la base o una operación legítima lo requiere; dimensiona `max` según el presupuesto total de conexiones del servidor y el número de instancias Node.
+El pool permite por defecto 10 conexiones por proceso. `DB_POOL_MAX` permite configurarlo entre 1 y 50; define el valor según el límite `max_connections` de PostgreSQL, reserva conexiones para administración/respaldos y multiplica el pool por todas las réplicas Node. El pool espera hasta 5 s para abrir una conexión, limita cada sentencia PostgreSQL a 15 s, la espera por bloqueo a 5 s y una transacción inactiva a 30 s.
 
 ## Cierre y reinicio
 
-El proceso deja de aceptar conexiones nuevas y cierra el pool PostgreSQL cuando recibe `SIGINT` o `SIGTERM`, señal habitual durante reinicios y despliegues administrados. El cierre espera a que terminen las peticiones HTTP activas hasta 20 segundos; después fuerza las conexiones HTTP restantes para no bloquear el reinicio. En una unidad systemd configura `TimeoutStopSec=25s` como margen mínimo de referencia, o usa un `stop_grace_period` de Compose superior a 20 segundos. Si amplías el plazo de cierre del servidor, aumenta también el del supervisor.
+El proceso deja de aceptar conexiones nuevas y cierra el pool PostgreSQL cuando recibe `SIGINT` o `SIGTERM`, señal habitual durante reinicios y despliegues administrados. El plazo de salida forzada de 20 segundos cubre tanto el cierre HTTP como el pool; si se agota, se cierran conexiones HTTP y el proceso sale con error. Un fallo de escucha HTTP (por ejemplo, puerto ocupado) también produce salida no cero y cierra el pool. En una unidad systemd configura `TimeoutStopSec=25s` como margen mínimo de referencia, o usa un `stop_grace_period` de Compose superior a 20 segundos. Si amplías el plazo de cierre del servidor, aumenta también el del supervisor.
 
 ## Salud del servicio
 
@@ -67,9 +67,10 @@ Las respuestas `429` por exceso de intentos de login o consultas de salud incluy
 - Contraseñas scrypt con sal; solo el backend recibe/verifica las contraseñas.
 - Cookie de sesión HttpOnly y SameSite Strict; tokens aleatorios almacenados como SHA256. En producción exige origen HTTPS y cookie Secure.
 - Cabeceras HTTP de CSP, anti-frame, nosniff, referrer policy, permisos reducidos y aislamiento COOP/CORP; HSTS solo en producción.
+- Errores internos genéricos al cliente; un `X-Request-ID` aleatorio permite correlacionar respuesta y log sin escribir correo, IP, cuerpo o datos académicos.
 - Sesión máxima de 8 horas e inactividad de 30 minutos. Cambio de contraseña revoca todas las sesiones.
 - Protección CSRF por token de sesión y comprobación de origen en escrituras.
-- Limitador de login por IP+correo y por IP; las claves de ventana usan HMAC con el secreto `DATABASE_URL`, no se guardan las direcciones ni correos en claro.
+- Limitador de login por IP+correo y por IP; las claves de ventana usan HMAC con `RATE_LIMIT_SECRET`, no se guardan las direcciones ni correos en claro.
 - Autorización por rol y estudiante en el servidor; consultas parametrizadas y límite de tamaño de petición.
 - Auditoría transaccional de altas, ediciones y bajas de registros.
 - El servidor expone una lista limitada de archivos públicos, no todo el repositorio.
@@ -84,22 +85,33 @@ Las tablas no implementan RLS: la API Node es la frontera de autorización. No e
 
 ## VPS posterior
 
-Node escucha únicamente en `127.0.0.1` tanto en desarrollo como en producción; abre el portal desde el mismo equipo con el origen configurado en `APP_ORIGIN`. En producción, coloca un proxy HTTPS en el mismo host y mantén PostgreSQL en una red privada. Compose publica PostgreSQL solo en el loopback del host (`127.0.0.1:5432`). El proxy debe sobrescribir `X-Real-IP` con la IP del cliente (por ejemplo Nginx `proxy_set_header X-Real-IP $remote_addr;`); en producción, el login valida esa dirección IP y responde 503 si el proxy no la envía correctamente. No pasar sin verificar un encabezado que el visitante pueda elegir, porque podría evadir el límite de intentos. En desarrollo se usa la dirección de la conexión local, no `X-Real-IP`. Fijar NODE_ENV=production y APP_ORIGIN al origen HTTPS exacto, por ejemplo `https://portal.example.com` (sin subruta ni barra final): la app y el API se publican en la raíz del dominio. El servidor valida esta forma al iniciar y rechaza la contraseña local de ejemplo `bhs_local_only`; define una credencial única desde un gestor de secretos. Si PostgreSQL está en otro equipo o servicio, configura `DATABASE_URL` con `sslmode=verify-full` para exigir TLS y comprobar el certificado y nombre del servidor; el proceso rechaza en producción una URL remota sin ese modo. Una base local en `localhost`, `127.0.0.1` o `::1` puede usar la red loopback del mismo host. Si usas PostgreSQL en Compose con un volumen existente, `POSTGRES_PASSWORD` no rota el rol automáticamente: aplica el cambio en PostgreSQL y coordina el secreto de conexión de la aplicación sin borrar el volumen. Los archivos se resuelven desde la ubicación del proyecto y no dependen del directorio actual del proceso. Configurar copias externas, restauración, monitoreo y mantenimiento. Vercel estático no ejecuta este servidor: ejecutar `npm start` en el alojamiento Node. Los encabezados de vercel.json no configuran este servidor.
+Node escucha únicamente en `127.0.0.1` tanto en desarrollo como en producción; abre el portal desde el mismo equipo con el origen configurado en `APP_ORIGIN`. En desarrollo, ese origen debe ser HTTP en `localhost` o `127.0.0.1` y su puerto debe coincidir con `PORT`; en producción debe ser el origen HTTPS exacto, sin ruta ni credenciales. En producción, coloca un proxy HTTPS en el mismo host y mantén PostgreSQL en una red privada. Compose publica PostgreSQL solo en el loopback del host (`127.0.0.1:5432`). El proxy debe sobrescribir `X-Real-IP` con la IP del cliente (por ejemplo Nginx `proxy_set_header X-Real-IP $remote_addr;`); en producción, el login valida esa dirección IP y responde 503 si el proxy no la envía correctamente. No pasar sin verificar un encabezado que el visitante pueda elegir, porque podría evadir el límite de intentos. En desarrollo se usa la dirección de la conexión local, no `X-Real-IP`. Fijar NODE_ENV=production y APP_ORIGIN al origen HTTPS exacto, por ejemplo `https://portal.example.com` (sin subruta ni barra final): la app y el API se publican en la raíz del dominio. El servidor valida esta forma al iniciar y rechaza los secretos locales de ejemplo `bhs_local_only` y `local-demo-rate-limit-secret-…`; configura `DATABASE_URL` y `RATE_LIMIT_SECRET` únicos en un gestor de secretos. Genera `RATE_LIMIT_SECRET` con al menos 32 bytes aleatorios (por ejemplo, `openssl rand -hex 32`) y conserva el mismo valor en todas las réplicas de la misma aplicación. Al rotarlo, los contadores HMAC previos dejan de coincidir y vencen en 15 minutos. Si PostgreSQL está en otro equipo o servicio, configura `DATABASE_URL` con `sslmode=verify-full` para exigir TLS y comprobar el certificado y nombre del servidor; el proceso rechaza una URL remota sin ese modo en cualquier entorno. Una base local en `localhost`, `127.0.0.1` o `::1` puede usar la red loopback del mismo host. Si usas PostgreSQL en Compose con un volumen existente, `POSTGRES_PASSWORD` no rota el rol automáticamente: aplica el cambio en PostgreSQL y coordina el secreto de conexión de la aplicación sin borrar el volumen. Los archivos se resuelven desde la ubicación del proyecto y no dependen del directorio actual del proceso. Configurar copias externas, restauración, monitoreo y mantenimiento. Vercel estático no ejecuta este servidor: ejecutar `npm start` en el alojamiento Node. Los encabezados de vercel.json no configuran este servidor.
 
 ## Respaldo y ensayo de restauración local
 
 Este ejemplo es para la base `database` de Compose en desarrollo/staging, ejecutado desde PowerShell en la raíz del repositorio. Requiere que el servicio esté iniciado. Los archivos `backups/` y `*.dump` están excluidos de Git porque pueden contener datos personales. En producción, guarda copias cifradas fuera del VPS y controla su acceso; el volumen de Compose no es un respaldo.
 
 ```powershell
-$backupStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$backupPath = "backups/bhs-$backupStamp.dump"
+$backupId = (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N')
+$backupPath = "backups/bhs-$backupId.dump"
+$containerDumpPath = "/tmp/bhs-$backupId.dump"
+$backupComplete = $false
 New-Item -ItemType Directory -Force backups | Out-Null
-docker compose exec -T database pg_dump -U bhs -d bhs -Fc -f /tmp/bhs-backup.dump
-if ($LASTEXITCODE -ne 0) { throw 'Falló pg_dump; no se copió el archivo.' }
-docker compose cp database:/tmp/bhs-backup.dump $backupPath
-if ($LASTEXITCODE -ne 0) { throw 'Falló la copia del dump al host.' }
-docker compose exec -T database rm -f /tmp/bhs-backup.dump
-Get-FileHash -Algorithm SHA256 $backupPath
+try {
+  docker compose exec -T database pg_dump -U bhs -d bhs -Fc -f $containerDumpPath
+  if ($LASTEXITCODE -ne 0) { throw 'Falló pg_dump; no se conserva un respaldo parcial.' }
+  docker compose cp "database:$containerDumpPath" $backupPath
+  if ($LASTEXITCODE -ne 0) { throw 'Falló la copia del dump al host.' }
+  if (!(Test-Path -LiteralPath $backupPath) -or (Get-Item -LiteralPath $backupPath).Length -le 0) { throw 'El archivo copiado no existe o está vacío.' }
+  $backupComplete = $true
+  Get-FileHash -Algorithm SHA256 -LiteralPath $backupPath
+} finally {
+  docker compose exec -T database rm -f $containerDumpPath
+  if ($LASTEXITCODE -ne 0) { Write-Warning 'No se pudo limpiar el dump temporal dentro del contenedor.' }
+  if (!$backupComplete -and (Test-Path -LiteralPath $backupPath)) {
+    Remove-Item -LiteralPath $backupPath -Force
+  }
+}
 ```
 
 Para verificar el archivo, crea una base desechable con un nombre exclusivo, restáurala y consulta el ledger y conteos. Nunca apuntes `pg_restore` a producción. Si la restauración falla, conserva el archivo y la base aislada para investigar; solo elimina `bhs_restore_check` después de confirmar que esa base de ensayo fue creada por esta operación.

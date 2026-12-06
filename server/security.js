@@ -5,7 +5,7 @@ export const token=()=>randomBytes(32).toString('hex');
 export const digest=value=>createHash('sha256').update(value).digest('hex');
 // HMAC evita que una filtración de login_attempts permita probar diccionarios
 // de correos/IP sin conocer también el secreto de configuración del servidor.
-export const privateDigest=value=>createHmac('sha256',process.env.DATABASE_URL).update(value).digest('hex');
+export const privateDigest=value=>createHmac('sha256',process.env.RATE_LIMIT_SECRET).update(value).digest('hex');
 export async function hashPassword(value){const salt=token();return salt+':'+(await scrypt(value,salt,64)).toString('hex');}
 export async function verifyPassword(value,stored){const parts=typeof stored==='string'?stored.split(':'):[];const [salt,hash,...extra]=parts;const valid=extra.length===0&&/^[a-f0-9]{64}$/.test(salt||'')&&/^[a-f0-9]{128}$/.test(hash||'');const actual=await scrypt(value,valid?salt:'0'.repeat(64),64);const expected=valid?Buffer.from(hash,'hex'):Buffer.alloc(64);return valid&&timingSafeEqual(actual,expected);}
 export const roles=['acudiente','estudiante','docente','coordinacion','admin','tesoreria'];

@@ -2476,4 +2476,58 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - Preferencia del usuario: crear y subir un commit cada 10 rondas del backlog para llevar control de los cambios del sitio.
 - Checkpoint de ronda 490: commit creado y rama `codex/checkpoint-490` subida a `origin`; incluyó los 90 archivos que estaban acumulados en el árbol de trabajo, no solo las rondas 481–490. No se subió `.env` (no existía) ni volcados/datos locales. `main` no se actualizó para evitar activar el despliegue estático de Vercel, que no ejecuta el backend Node.
 - Revisión del checkpoint: 51 archivos JavaScript pasaron `node --check`; `git diff --cached --check` pasó tratando CRLF como fin de línea de Windows. Sin prueba de PostgreSQL, revisión visual completa ni auditoría de dependencias en red.
-- Próximo punto de control: al terminar la ronda 500. Comprobar `git status`, excluir secretos/datos locales, revisar el diff y confirmar rama/destino antes del commit y push. Mantener `main` sin cambios hasta resolver el despliegue real del backend.
+- Checkpoint de ronda 500: preparar en `codex/checkpoint-490` tras revisar el diff, validar sintaxis y excluir secretos/datos locales. Mantener `main` sin cambios hasta resolver el despliegue real del backend; este portal Node no está publicado por el despliegue estático de Vercel.
+
+### Ronda 491 · Fallo temprano para origen y base remotos
+
+- El origen de desarrollo podía configurarse con host/puerto que el servidor no escucha o que no coincide con la validación Origin de escrituras. Ahora el arranque exige origen sin ruta/credenciales; desarrollo solo acepta HTTP en `localhost`/`127.0.0.1` con puerto igual a `PORT`, y producción exige HTTPS.
+- Antes, una URL PostgreSQL remota sin TLS se rechazaba solo en producción. Ahora todas las configuraciones remotas exigen `sslmode=verify-full`; conexiones locales loopback pueden seguir sin TLS. Se valida también que DATABASE_URL tenga esquema postgres/postgresql y URL parseable.
+- Verificación estática: `node --check server/index.js`, `node --check server/db.js` y `git diff --check` pasan; comparé las reglas con `.env.example` y la guía. No se conectó a PostgreSQL, no se validó negociación TLS ni se ejecutó el servidor porque Docker está detenido y no hay `.env`.
+
+### Ronda 492 · Cierre acotado del backend
+
+- El plazo de 20 s solo cubría `server.close()`; se cancelaba antes de `db.end()`, así que un cierre de pool atascado podía superar el margen de systemd/Compose. Ahora el temporizador permanece activo hasta que el pool termina, fuerza cierre HTTP y salida no cero al vencer, y los errores de escucha (p. ej., puerto ocupado) se registran por código y disparan cierre con estado fallido.
+- Actualicé NODE-POSTGRES.md con los límites y el comportamiento de error.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; revisé que `clearTimeout` ocurra después de `db.end()` y que `error` HTTP pase por el mismo cierre idempotente. No provoqué cierres demorados ni ocupación de puerto en un servidor activo.
+
+### Ronda 493 · Limpieza de respaldos fallidos
+
+- El ejemplo PowerShell de respaldo borraba el dump temporal solo si `pg_dump` y `docker compose cp` terminaban bien; al fallar podía dejar datos en `/tmp` del contenedor o un archivo parcial bajo `backups/`. Ahora usa nombres únicos, ejecuta la limpieza del contenedor en `finally`, elimina el destino local incompleto y conserva/hash el archivo solo tras comprobar existencia y tamaño mayor que cero.
+- Verificación estática: revisé el orden de fallos/salida y que la eliminación local use el nombre único de esta ejecución con `-LiteralPath`; `git diff --check` pasa. No ejecuté el procedimiento porque Docker no está disponible; la limpieza del contenedor también depende de que Docker responda.
+
+### Ronda 494 · Secreto independiente para el limitador
+
+- En la revisión de exportaciones confirmé que la API limita los datos por cuenta/asignación antes de que el cliente genere CSV, y que los campos se protegen contra fórmulas de hoja de cálculo. Encontré que el HMAC del limitador usaba `DATABASE_URL`, acoplando la privacidad del contador al secreto de conexión de la base. Ahora usa `RATE_LIMIT_SECRET` independiente, obligatorio con mínimo 32 caracteres y con rechazo del valor de demo en producción. Se añadió un valor exclusivamente local en `.env.example` y documentación de generación/uso compartido entre réplicas.
+- Verificación estática: `node --check server/security.js`, `node --check server/index.js` y `git diff --check` pasan; el diff confirma que DATABASE_URL no es el secreto HMAC. No probé rotación entre instancias ni conexiones a base.
+
+### Ronda 495 · Correlación segura de errores
+
+- Confirmé que los errores internos no envían mensajes de PostgreSQL ni stack traces, pero los logs guardaban solo el código, sin forma de relacionarlos con la solicitud reportada. Cada respuesta Node ahora lleva `X-Request-ID` aleatorio; los errores internos registran ese ID y el código técnico, sin datos de solicitud. Las respuestas JSON 5xx incluyen la referencia para soporte, manteniendo el mensaje genérico; el formulario HTML conserva su texto genérico y el ID en header.
+- Actualicé NODE-POSTGRES.md para documentar el comportamiento y la minimización de logs.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; inspeccioné que el ID se genera en servidor, no se acepta del cliente y solo los errores internos loguean su código. No inspeccioné headers ni logs en una solicitud HTTP real.
+
+### Ronda 496 · Auditoría de cambios de credenciales
+
+- La ruta de cambio de contraseña ya revocaba todas las sesiones dentro de la transacción, pero no registraba el evento en la bitácora. Ahora inserta `CHANGE password` con el ID del actor, en la misma transacción que el hash nuevo y la revocación; una falla de auditoría revierte la operación completa. No se registra la contraseña ni el hash.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; confirmé el orden `UPDATE → revocar sesiones → auditar → COMMIT`, y que `ROLLBACK` cubre errores. No ejecuté el flujo con sesión/PostgreSQL.
+
+### Ronda 497 · Menos viajes a PostgreSQL en el limitador de acceso
+
+- Cada intento de login actualizaba el contador por correo/IP y el contador global por IP, y después hacía dos consultas adicionales para leerlos. Ahora los dos `UPSERT` devuelven `attempts` con `RETURNING`, reduciendo cuatro consultas a dos sin cambiar umbrales, ventana, HMAC ni bloqueo compartido entre instancias.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. Inspeccioné que ambos `RETURNING attempts` usen el mismo UPSERT y sus claves previas. No se conectó a PostgreSQL ni se hizo carga concurrente; el comportamiento bajo concurrencia requiere confirmación en una base real.
+
+### Ronda 498 · Dimensionamiento del pool PostgreSQL
+
+- El pool estaba fijo en 10 conexiones por proceso, lo que podía exceder el tope de PostgreSQL al escalar réplicas o usar una base administrada pequeña. Ahora `DB_POOL_MAX` permite ajustar de 1 a 50, valida la configuración al arrancar y conserva 10 por defecto. `.env.example` y NODE-POSTGRES.md explican dimensionarlo contra `max_connections` y reservar conexiones operativas.
+- Verificación estática: `node --check server/db.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé que el valor validado sea el que recibe `pg.Pool` y que la guía describa el presupuesto agregado entre réplicas. No se ha conectado a PostgreSQL ni se ha medido carga real.
+
+### Ronda 499 · Integridad del historial de migraciones
+
+- El ledger guardaba nombres aplicados, pero permitía que un archivo SQL ya ejecutado se editara sin advertencia. Ahora conserva una huella SHA-256 por migración, compara el archivo con su registro y detiene la operación si difiere, indicando que se restaure el original y se cree una migración nueva. En bases existentes, las filas antiguas reciben su primera huella al actualizar; no es posible probar retroactivamente si ya habían sido alteradas.
+- Actualicé NODE-POSTGRES.md con ese límite de transición.
+- Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; comprobé que el checksum normaliza CRLF/LF para que Git en Windows/Linux no produzca falsos cambios, y que la comparación/fill de filas antiguas corre bajo el mismo advisory lock/transacción de migraciones. No se probó contra PostgreSQL.
+
+### Ronda 500 · Checkpoint de código y documentación
+
+- Preparado checkpoint de los cambios locales acumulados en las rondas 491–499 sobre la rama `codex/checkpoint-490`; el siguiente control queda en la ronda 510.
+- Se excluyen `.env`, respaldos y volcados locales; `main` no se actualiza mientras el destino de producción Node/VPS siga separado del despliegue estático Vercel.
