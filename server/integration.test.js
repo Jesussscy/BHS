@@ -64,7 +64,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  }
 
  const sessions=[];
- let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,privacyRequestId=null,idleSessionHash=null,syntheticUserId=null,syntheticUserEmail='',syntheticAssignmentStudentId=null;
+ let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,privacyRequestId=null,idleSessionHash=null,syntheticUserId=null,syntheticUserEmail='',syntheticAssignmentStudentId=null,changedPassword='';
  const syntheticLoginEmails=[];
  t.after(async()=>{
   const cleanupFailures=[];
@@ -151,7 +151,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  if(migrationDatabaseUrl){
   const loginName='session-'+randomUUID();
   const initialPassword=process.env.DEMO_PASSWORD;
-  const changedPassword='Synthetic-password-rotated-2026';
+  changedPassword='Synthetic-password-rotated-2026';
   syntheticUserEmail=loginName+'@demo.invalid';
   const createdUserResponse=await request(admin,'/api/users','POST',{
    name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:true,password:initialPassword

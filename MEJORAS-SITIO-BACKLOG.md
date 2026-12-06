@@ -5904,3 +5904,8 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - El E2E confirma que el vínculo activo permite consultar el endpoint de calificaciones y que, después de retirarlo, incluso una sesión nueva recibe 403 al consultar ese perfil.
 - Se cubren el listado de perfiles y el recurso académico sensible, además de la revocación de la sesión antigua.
 - Falta ejecutar la integración con PostgreSQL; Docker Desktop sigue denegando el acceso a su named pipe. Próximo checkpoint de Git: ronda 1255.
+
+### Corrección del checkpoint 1255 · Corregir alcance en la prueba E2E
+
+- El primer Backend CI encontró `ReferenceError: changedPassword is not defined`: la prueba de asignaciones usa la contraseña sintética fuera del bloque que la declaraba.
+- Moví la variable al alcance de toda la prueba; ejecutaré de nuevo CI para validar el ciclo completo sobre PostgreSQL antes de dar el checkpoint por sano.
