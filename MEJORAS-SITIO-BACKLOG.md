@@ -5508,6 +5508,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Integré las pruebas de arranque al script `npm test`; suite unitaria total: 22/22, incluyendo las nuevas barreras de producción. `node --check` y `git diff --check` pasaron.
 
+### Ronda 1175 · Revisar recuperación documentada
+
+- El repositorio ya describía `pg_dump` y restauración manual local, pero no ofrecía un comando único que ejecutara ambos pasos y comparara resultados.
+
+### Ronda 1176 · Separar entorno de demostración
+
+- Confirmé que los procedimientos existentes son para la base local sintética; las copias reales de producción siguen dependiendo del proveedor y de controles externos.
+
+### Ronda 1177 · Comprobar capacidad de ensayo
+
+- Docker CLI está presente, pero no hay daemon activo en este equipo; Compose también carece de `POSTGRES_PASSWORD` local. No ejecuté comandos destructivos sobre una base no disponible.
+
+### Ronda 1178 · Acotar herramienta de respaldo
+
+- Añadí `scripts/backup-and-verify-postgres.ps1`, limitado al servicio local `database` y con confirmación explícita `-ConfirmSyntheticDatabase`.
+
+### Ronda 1179 · Evitar respaldos parciales
+
+- El script utiliza nombre aleatorio, copia inicialmente a un archivo parcial y solo publica el nombre final después de verificar existencia y tamaño.
+
+### Ronda 1180 · Validar archivo de respaldo
+
+- Calcula SHA-256 y usa `pg_restore --list` para comprobar que el archivo generado tiene un índice legible.
+
+### Ronda 1181 · Ensayar restauración aislada
+
+- Restaura con `--exit-on-error --no-owner` en una base temporal de nombre único; conserva la base temporal si la restauración o validación falla.
+
+### Ronda 1182 · Comparar restauración
+
+- La verificación compara cantidad de migraciones y conteos de usuarios, estudiantes, registros, entregas y solicitudes de privacidad contra el origen.
+
+### Ronda 1183 · Documentar alcance operativo
+
+- `NODE-POSTGRES.md` explica el uso, límites de datos sintéticos, ausencia de cifrado y el hecho de que esto no reemplaza el respaldo externo de producción.
+
+### Ronda 1184 · Validar artefacto de recuperación
+
+- El parser de PowerShell aceptó el script, la confirmación y el preflight fallaron de forma segura como se esperaba, `npm test` pasó 22/22 y `git diff --check` pasó. La restauración integral aún no se ha ejecutado: falta un daemon Docker local disponible.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
