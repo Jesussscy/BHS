@@ -3147,3 +3147,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Seguí el flujo de `/api`: cada solicitud autentica el hash de cookie contra una sesión no vencida, con actividad reciente, y una cuenta activa; cookies inválidas se limpian. Logout elimina la sesión actual. Cambio de contraseña revoca todas las sesiones de la cuenta, y cambios administrativos de rol, estado, correo o contraseña también las revocan. Las escrituras de módulos/usuarios revalidan el actor dentro de una transacción antes de modificar datos. No vi una ruta que conserve acceso en solicitudes nuevas después de revocar una sesión.
 - Revisión estática de `server/index.js`; no se probaron concurrencia ni revocación HTTP real contra PostgreSQL. `node --check server/index.js`, `server/setup.js`, `server/bootstrap-admin.js`, `server/safe-error.js` y `git diff --check` pasan.
+
+### Ronda 630 · Revisar caché y encabezados HTTP del API
+
+- Inspeccioné la política de respuesta: todas las rutas `/api/` y `/portal/` reciben `Cache-Control: private, no-store`; las páginas de acceso/error y respuestas de sobrecarga también deshabilitan caché. Las respuestas JSON mantienen `Content-Type` explícito y `nosniff`; los estáticos públicos usan caché breve de cinco minutos y los recursos del portal permanecen privados. No detecté una respuesta autenticada que herede caché pública.
+- Revisión estática de `server/index.js`; falta inspección de respuestas HTTP en navegador/proxy de producción. No ejecuté pruebas automatizadas.
+
+### Ronda 631 · Revisar saturación y desconexión del pool
+
+- Revisé `server/db.js` junto con los límites HTTP y la guía de despliegue: cada proceso limita conexiones a 1–50 (10 por defecto), el pool espera hasta 5 s por conexión/cupo y libera conexiones ociosas con el comportamiento predeterminado de `pg`. Consultas, locks y transacciones inactivas tienen límites; el tope de solicitudes HTTP rechaza nuevas peticiones con 503 antes de cargar más trabajo a PostgreSQL. Errores de clientes inactivos no revelan la URL ni credenciales. No agregué reintentos automáticos porque repetir escrituras tras un corte puede duplicar operaciones.
+- Revisión estática de configuración y documentación; falta observar failover, reconexión y presión real con límites del VPS/base contratada. No ejecuté pruebas de carga.
+
+### Ronda 632 · Revisar superficie del contenedor de producción
+
+- Contraste `compose.portal.yaml`, `Dockerfile`, `.dockerignore` y el runbook: el servicio corre como `node`, con filesystem de solo lectura, capacidades descartadas y `no-new-privileges`; expone el puerto solo en loopback del host y no recibe `MIGRATION_DATABASE_URL`. `.dockerignore` excluye `.env*`, despliegue y respaldos del build context. El healthcheck usa Node 24 y solo la ruta interna de loopback.
+- No se ve una fuga evidente de secretos ni una exposición directa del puerto. La plantilla aún trae valores de ejemplo para host/base/proxy y no debe arrancarse hasta reemplazarlos; faltan validación de `docker compose config` y despliegue real en VPS. Revisión estática; no ejecuté Docker.
+
+### Ronda 633 · Minimizar datos en auditoría y logs
+
+- Revisé los `console.*` del backend y los eventos de auditoría: no se escriben contraseñas/correos, y los errores internos del API exponen solo códigos y request ID. El comando de bootstrap sí imprimía el ID numérico del admin creado; lo quité del mensaje de éxito, conservando la instrucción de retirar las variables temporales. Los eventos administrativos continúan registrando IDs para trazabilidad y no valores personales editados.
+- `node --check server/bootstrap-admin.js`, revisión de los mensajes CLI y `git diff --check` pasan. No se ejecutaron comandos contra PostgreSQL.
+
+### Ronda 634 · Revisar fechas civiles frente a timestamps
+
+- Contrasté el manejo de calendario del backend: asistencia, tareas y vencimientos se guardan como fechas civiles `YYYY-MM-DD`, y los vencimientos se comparan con `todayInBogota()`; la zona horaria local del VPS no cambia ese día. Sesiones, auditoría y marcas de actualización usan `timestamptz` con el reloj de PostgreSQL y se envían como timestamps con zona. No encontré conversiones de fechas civiles a medianoche UTC en el flujo de persistencia.
+- Revisión estática de validación y migraciones 001–007; no se probaron relojes desincronizados ni serialización en una instancia PostgreSQL real.
+
+### Ronda 635 · Contrastar validadores de metadata Node/SQL
+
+- Comparé `details()` con CHECK de migraciones 004–006: materia/periodo/nota, estados de asistencia, campos de tareas, COP entero y estados de pago comparten forma y límites; la migración 006 agrega días válidos de calendario y años bisiestos. Documenté la limitación que la base no expresa: la relación del estado del pago con la fecha actual usa el día de Bogotá en Node y puede cambiar por el tiempo, así que las escrituras administrativas SQL deben respetarla explícitamente.
+- Revisión estática de validadores/migraciones y documentación; no consulté PostgreSQL ni ejecuté pruebas.
+
+### Ronda 636 · Seguir todas las rutas del módulo financiero
+
+- Revisé `/api/me`, `/api/students`, lectura paginada y por ID de `/api/records/pagos`, acciones secundarias y escritura. Docentes/estudiantes reciben 403 en lecturas de pagos; `canWrite` reserva escrituras a admin/tesorería y el rol se vuelve a comprobar en la transacción. Tesorería recibe solo ID/nombre en su selector de estudiantes. No encontré ruta API de exportación que omita estas reglas.
+- Revisión estática de `server/index.js`, `server/security.js` y rutas de `portal/live.js`; no se probó con sesiones reales por rol ni base de datos.
+
+### Ronda 637 · Revisar archivos y respaldos publicados
+
+- Revisé la lista de rutas estáticas y la huella de archivos: solo admite extensiones HTML/JS/CSS/imágenes/fuentes, rechaza `..`, resuelve `realpath` y niega enlaces que salgan de la ruta esperada. El portal usa un allowlist cerrado de archivos; no publica migraciones, SQL, JSON de contenido, `.env`, backups ni logs. `.dockerignore` excluye secretos y respaldos del contexto de imagen.
+- No encontré un endpoint de carga/descarga de archivos ni un bypass estático evidente. Revisión estática; queda comprobar rutas codificadas con tráfico HTTP real en el entorno de despliegue. No ejecuté pruebas.
+
+### Ronda 638 · Revisar cabeceras de proxy confiable
+
+- Seguí `TRUSTED_PROXY_ADDRESS` desde la configuración de inicio hasta las comprobaciones HTTP: en producción es obligatorio; Node solo admite conexiones recibidas desde esa IP y exige `X-Forwarded-Proto: https`. Usa `X-Real-IP` solo en esas conexiones, y valida que sea una IP antes de rate limiting. Nginx sobrescribe ambos valores, cierra hosts desconocidos y envía el `Host` seleccionado por el virtual host. La guía advierte configurar correctamente CDN/LB y no confiar en encabezados elegidos por el cliente.
+- Revisión estática de `server/index.js`, `deploy/nginx-portal.conf.example` y `NODE-POSTGRES.md`; falta validar IP del bridge, CDN real y reglas Nginx en el VPS. No ejecuté Nginx.
+
+### Ronda 639 · Revisar CSRF y semántica de métodos HTTP
+
+- Revisé el guard global de API: métodos de escritura requieren `Origin` exacto y token CSRF de sesión; las lecturas GET/HEAD no aceptan escritura de módulos. Las acciones secundarias por GET (`submit`) solo leen entregas dentro de transacción; marcar comunicado leído requiere POST. No encontré operación de negocio que cambie datos por GET.
+- `node --check server/index.js` y `git diff --check` pasan; no se ejecutaron peticiones reales ni pruebas automatizadas.

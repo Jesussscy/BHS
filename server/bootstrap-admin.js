@@ -34,6 +34,6 @@ try{
  const user=(await client.query("INSERT INTO users(name,email,role,active,password_hash) VALUES($1,$2,'admin',true,$3) RETURNING id",[input.name,input.email,passwordHash])).rows[0];
  await client.query("INSERT INTO audit(user_id,action) VALUES($1,'BOOTSTRAP initial admin')",[user.id]);
  await client.query('COMMIT');inTransaction=false;
- console.log(`Administrador inicial creado (ID ${user.id}). Elimina las variables temporales de bootstrap del entorno.`);
+ console.log('Administrador inicial creado. Elimina las variables temporales de bootstrap del entorno.');
 }catch(error){if(client&&inTransaction)try{await client.query('ROLLBACK');}catch{}console.error(safeOperationalError(error,'No se pudo crear el administrador inicial.'));process.exitCode=1;}
 finally{client?.release();try{await pool?.end();}catch{console.error('No se pudo cerrar el pool PostgreSQL.');process.exitCode=1;}}
