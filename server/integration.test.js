@@ -94,7 +94,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  });
  assert.equal(privacyRequest.status,201);
  const privacyRequestCreated=await privacyRequest.json();
- assert.ok(Number.isSafeInteger(privacyRequestCreated.id)&&privacyRequestCreated.id>0);
+ assert.match(String(privacyRequestCreated.id),/^[1-9]\d{0,18}$/,'El identificador BIGINT debe conservarse como decimal positivo.');
  assert.equal(privacyRequestCreated.status,'identity_check');
  assert.equal((await request(guardian,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
   version:1,status:'in_review',identityVerified:false,internalNote:'Revisión sintética de integración',resolution:''

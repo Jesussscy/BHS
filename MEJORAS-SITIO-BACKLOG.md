@@ -5468,6 +5468,10 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `node --check server/integration.test.js`, `npm test` (17/17) y `git diff --check` pasaron. La integración HTTP/PostgreSQL aún debe ejecutarse en CI o contra la base sintética local; el registro sintético queda en estado de respuesta en esa base.
 
+### Ronda 1165 · Corregir expectativa de ID PostgreSQL
+
+- El primer CI del flujo falló porque `node-postgres` entrega columnas PostgreSQL `BIGINT` como texto; la prueba esperaba un `Number` seguro. Ahora valida la forma decimal positiva sin pérdida de precisión.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
