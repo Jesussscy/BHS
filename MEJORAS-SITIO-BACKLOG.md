@@ -2907,3 +2907,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé todas las inserciones de auditoría y el esquema: se guardan el actor, una acción fija, el ID del registro cuando aplica y la fecha; no se copian nombres, calificaciones, contraseñas, entregas ni contenido libre del formulario. Los campos variables de cambio de usuario son una lista fija de nombres de columnas.
 - No encontré exposición adicional en las escrituras revisadas. El control de retención y consulta operativa sigue pendiente de definir antes de producción; no inventé un plazo de conservación. Revisión estática de consultas y migración, sin datos reales.
+
+### Ronda 580 · Reparar el visor administrativo de auditoría
+
+- Detecté que `/api/audit` y el botón «Auditoría» consultaban directamente la tabla `audit`, pero el rol runtime solo tiene INSERT. El endpoint fallaba siempre con el esquema endurecido. Añadí la vista `audit_admin_view`, con campos mínimos de bitácora, y el setup concede SELECT únicamente sobre esa vista; la tabla base sigue sin lectura. El API conserva el control admin y readiness/setup verifican que la vista solo tenga permisos de lectura.
+- Actualicé la documentación comercial y técnica. Verificación estática: `node --check server/index.js`, `server/setup.js`, `server/db.js` y `git diff --check` pasan; confirmé que `010_audit_admin_view.sql` queda después de la migración 009. No hay PostgreSQL aquí para aplicar la migración ni validar los grants en servidor.
+
+### Ronda 581 · Limitar HSTS al host del portal
+
+- La respuesta de producción enviaba `includeSubDomains` para un dominio que aún no existe ni se controla desde este repositorio. Si otros subdominios institucionales atendieran solo HTTP, esta política los bloquearía en navegadores tras la primera visita al portal. HSTS ahora se aplica solo al host donde se sirve el portal; se podrá ampliar cuando toda la zona haya sido verificada.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; la cadena de respuesta contiene `max-age=31536000` sin `includeSubDomains`. No se probó en un dominio/VPS real.
+
+### Ronda 582 · Revalidar administrador al leer auditoría
+
+- La ruta de auditoría autorizaba usando el rol copiado en la sesión antes de consultar eventos. Ahora abre una transacción, vuelve a leer y bloquea la fila actual del actor con `lockActor`, confirma que siga activo y tenga rol admin, y luego consulta la vista proyectada antes de confirmar la lectura. Un cambio concurrente de rol o baja se serializa con esta lectura sensible.
+- Verificación estática: `node --check server/index.js`, `server/setup.js` y `git diff --check` pasan; la autorización y lectura usan el mismo cliente/tx. No se ejecutó PostgreSQL.
+
+### Ronda 583 · Revalidar la sesión de auditoría ante logout concurrente
+
+- La ronda anterior serializaba cambios de rol/desactivación, pero no una revocación explícita de sesión por logout mientras una lectura ya autenticada llegaba al visor. Ahora la transacción de auditoría bloquea y comprueba también el registro de sesión vigente antes de consultar la vista; si el logout ya se confirmó, limpia la cookie y devuelve 401.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; revisé el orden de bloqueo usuario → sesión frente a cambio de cuenta y logout. No se ejecutó una prueba concurrente en PostgreSQL.
+
+### Ronda 584 · Hacer estable la identidad en el historial
+
+- El visor mostraba el nombre actual de la cuenta, así que un cambio posterior de nombre podía reetiquetar visualmente acciones antiguas. La vista ya no une ni expone nombres: devuelve el ID inmutable de la cuenta autora, y la interfaz administrativa lo presenta como identificador de cuenta. Se reduce la información personal proyectada y se evita atribución ambigua por cambios de nombre.
+- Verificación estática: `node --check server/index.js`, `node --check portal/live.js` y `git diff --check` pasan; los campos seleccionados en el API coinciden con `010_audit_admin_view.sql`. Sin base PostgreSQL para aplicar/consultar la vista.
+
+### Ronda 585 · Exigir la IP real del proxy en producción
+
+- El ejemplo permitía arrancar producción con `TRUSTED_PROXY_ADDRESS=127.0.0.1`, valor que puede no coincidir con el origen del Nginx del host al pasar por un bridge Docker; eso causa rechazo de tráfico legítimo o una configuración engañosamente lista. Ahora la variable es obligatoria y se rechaza al inicio si falta o no es IP válida. Se normalizan sockets IPv4-mapeados para comparar con IPv4 configurado. El ejemplo usa un placeholder que debe reemplazarse y la guía explica la diferencia del gateway.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; revisé todos los usos del valor confiable en protocolo, health y login. No se inspeccionó el gateway de un VPS, que sigue siendo configuración del despliegue.
+
+### Ronda 586 · Validar contrato y proyección de la vista de auditoría
+
+- El healthcheck verificaba grants, pero no que el rol runtime pudiera proyectar los campos usados por `/api/audit`, ni que la vista no hubiera ganado columnas adicionales. Añadí una consulta sin lectura de filas que valida acceso a los cinco campos y comprobación de catálogo que exige exactamente `id bigint`, `action text`, `actor_id integer`, `record_id integer` y `created_at timestamptz`. La readiness falla cerrada ante deriva del contrato.
+- Verificación estática: `node --check server/index.js`, `server/setup.js` y `git diff --check` pasan; los nombres/tipos coinciden con migración 010 y consulta del endpoint. No hay PostgreSQL disponible para ejecutar la consulta contra servidor.
+
+### Ronda 587 · Validar loopback por versión de IP
+
+- La sonda interna reconocía `127.0.0.1`, `::1` y IPv4-mapeada, pero no otras direcciones válidas de loopback IPv4 (rango `127/8`). Reemplacé el patrón permisivo por `isIP` y comprobación de la red loopback después de normalizar IPv4-mapeada; entradas con forma IPv4 inválida no se aceptan.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; el acceso de `/internal/health` sigue dependiendo de IP loopback únicamente. No se ejecutó en un contenedor.
+
+### Ronda 588 · Cerrar correctamente la migración 010
+
+- La última edición de la proyección eliminó la unión a `users`, pero dejó la sentencia `CREATE VIEW` sin terminador. Aunque el driver PostgreSQL puede aceptar sentencias sin punto y coma, agregué el terminador para que el archivo SQL sea autocontenido y herramientas de migración/verificación lo interpreten sin ambigüedad.
+- Verificación estática: confirmada la terminación `;`, `node --check server/index.js` y `git diff --check` pasan. El motor PostgreSQL no está disponible para ejecutar la migración.
+
+### Ronda 589 · Revisar contrato de auditoría de extremo a extremo
+
+- Hice un cruce estático entre la migración 010, los grants y sus verificaciones en setup/readiness, la consulta transaccional admin del endpoint y los campos usados por la interfaz. Los cinco campos/tipos coinciden; la tabla base conserva solo anexado para runtime; la lectura administrativa vuelve a validar actor y sesión en la misma transacción. No apareció otra divergencia que requiera cambio de código.
+- Verificación: `node --check server/index.js`, `server/setup.js`, `portal/live.js` y `git diff --check` pasan. Aún no se puede demostrar ejecución/grants reales sin PostgreSQL; esta limitación sigue bloqueando la puerta de despliegue, no el checkpoint de código.
