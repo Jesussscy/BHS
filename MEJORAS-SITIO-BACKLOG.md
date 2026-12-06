@@ -3793,3 +3793,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El checkpoint reúne validación estricta de asignaciones, auditorías de filtros/calificaciones y módulo financiero, y detalle de campos alterados en auditoría de pagos sin almacenar sus valores. Incluye el registro de rondas 750–758; no contiene secretos ni datos de usuarios.
 - `node --check server/index.js`, `node --check server/validation.js`, `node --check server/safe-error.js`, `node --check portal/live.js`, `node --check portal/grades-view.js` y `git diff --check` pasan. Falta verificar en PostgreSQL la consulta de campos modificados; no se usaron datos financieros reales.
+
+### Ronda 760 · Endurecer la comprobación de sesión activa
+
+- La consulta periódica de sesión ahora tiene límite de 10 segundos, detecta respuestas HTTP fallidas y reintenta después de un corte breve. Al volver a una pestaña también revisa el tiempo inactivo/expiración y comprueba la sesión; el servidor sigue siendo la autoridad para rechazar solicitudes y aplicar el límite de 30 minutos/8 horas.
+- `node --check portal/live.js` y `git diff --check` pasan. Revisión estática: no se probaron expiraciones temporales en navegador ni contra una base activa.
+
+### Ronda 761 · Auditar caché de páginas privadas y API
+
+- Revisé encabezados en respuestas correctas y de error: el middleware pone `private, no-store` en `/portal` y `/api`; los archivos públicos mantienen caché corta, y páginas 404/login de error llevan `no-store`. La política se establece antes de enrutar, así que también cubre datos de sesión y API JSON.
+- No encontré una respuesta privada que permita caché compartida o persistente. Revisión estática; no se modificó código ni se probaron proxies de producción.
+
+### Ronda 762 · Mejorar la respuesta ante un cierre de sesión fallido
+
+- El botón «Salir» ahora evita una promesa rechazada sin manejar: se desactiva mientras el servidor revoca la sesión y, ante error de red/servidor, muestra un mensaje claro y permite reintentar. El cierre solo se confirma y redirige cuando el endpoint responde con éxito; 401 sigue redirigiendo por la capa API.
+- `node --check portal/live.js` y `git diff --check` pasan. No se probaron llamadas contra una base de datos activa ni pérdida artificial de red.
+
+### Ronda 763 · Auditar revocación tras cambios de usuario y permisos
+
+- Seguí las rutas administrativas: cambios reales de nombre/correo/rol/estado/contraseña eliminan las sesiones de la cuenta dentro de la transacción; cambios de asignación también las eliminan. El servidor vuelve a validar usuario activo, sesión y rol dentro de las operaciones sensibles, y evita desactivar al último administrador activo.
+- No encontré un cambio de privilegio que conserve una sesión anterior. Revisión estática de SQL y rutas; no se modificó código ni se probaron carreras concurrentes con PostgreSQL.
+
+### Ronda 764 · Revalidar sesión tras un cambio de contraseña ambiguo
+
+- Si la solicitud de cambio de contraseña falla, el portal ahora consulta `/api/me` antes de conservar la pantalla privada. Una sesión revocada o que no se puede confirmar redirige al acceso; una sesión todavía válida conserva el mensaje de error original para corregir o reintentar.
+- `node --check portal/live.js` y `git diff --check` pasan. No se simuló pérdida de respuesta ni revocación en navegador/backend activo.
+
+### Ronda 765 · Distinguir sesión vencida de sesión no confirmada
+
+- El acceso muestra mensajes distintos cuando la sesión sí venció y cuando la interfaz no logró confirmar su estado tras un cambio de contraseña. Esto evita atribuir a expiración una posible falla de red o una respuesta perdida.
+- `node --check portal/live.js` y `git diff --check` pasan. Mensajes revisados estáticamente; no se reprodujeron ambos estados en navegador.
+
+### Ronda 766 · Fallar de forma segura ante vencimiento inválido
+
+- El guard de sesión ya no inventa una expiración local de ocho horas si la fecha enviada por `/api/me` falta o no se puede parsear. En ese caso borra la vista privada y vuelve al acceso con un mensaje de sesión no confirmada.
+- `node --check portal/live.js` y `git diff --check` pasan. Se verificó el camino por inspección estática; el API activo ya entrega `expires_at`, pero no se manipuló una respuesta en navegador.
+
+### Ronda 767 · Vaciar la vista privada al recibir una sesión inválida
+
+- La capa API ahora borra el documento del portal inmediatamente al recibir un 401, antes de iniciar la redirección al acceso. Se evita que los datos que ya estaban renderizados sigan visibles durante la transición; la condición solo se activa en la app autenticada.
+- `node --check portal/live.js` y `git diff --check` pasan. Revisión estática, sin provocar un 401 en un navegador conectado.
+
+### Ronda 768 · Comprobar sesión al reanudar una pestaña
+
+- Al volver a una pestaña visible, la comprobación de sesión ocurre si la última verificación fue hace al menos 30 segundos, en vez de esperar cinco minutos. `pageshow` y `visibilitychange` comparten el mismo límite para reducir solicitudes duplicadas; una sesión revocada recibe 401 y limpia el documento privado.
+- `node --check portal/live.js` y `git diff --check` pasan. No se simularon pestañas suspendidas/revocación en runtime.
+
+### Ronda 769 · Publicar checkpoint de las rondas 760–769
+
+- Reúne el endurecimiento de comprobación/reanudación de sesión, vaciado de la vista ante 401, manejo del cierre y cambio de contraseña con errores ambiguos, y la auditoría de caché y revocación administrativa. No incluye datos reales ni secretos.
+- `node --check portal/live.js` y `git diff --check` pasan. Verificado el remoto antes de publicar: la rama no estaba adelantada ni atrasada; las comprobaciones de flujo de autenticación siguen siendo estáticas.
