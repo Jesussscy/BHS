@@ -25,8 +25,8 @@ try{
  const applied=new Map((await client.query('SELECT name,checksum FROM schema_migrations')).rows.map(row=>[row.name,row.checksum]));
  if(applied.size!==migrationNames.length||migrationNames.some(name=>!applied.has(name)))throw new Error('El historial de migraciones no coincide con esta versión; ejecuta o revisa `npm run db:migrate`.');
  for(const name of migrationNames){const sql=await readFile(new URL('./migrations/'+name,import.meta.url),'utf8'),checksum=migrationChecksum(sql);if(applied.get(name)!==checksum)throw new Error('Aplica o valida primero las migraciones de esta versión con `npm run db:migrate`.');}
- const auditConstraint=(await client.query("SELECT convalidated FROM pg_constraint WHERE conrelid='public.audit'::regclass AND conname='audit_action_size' AND contype='c'")).rows[0];
- if(!auditConstraint?.convalidated)throw new Error('La validación histórica de auditoría sigue pendiente; resuelve el preflight y ejecuta `npm run db:migrate` antes del bootstrap.');
+ const auditConstraint=(await client.query("SELECT count(*)=1 AND bool_and(contype='c' AND convalidated AND pg_get_expr(conbin,conrelid)='((octet_length(action) >= 1) AND (octet_length(action) <= 512))') AS valid FROM pg_constraint WHERE conrelid='public.audit'::regclass AND conname='audit_action_size'")).rows[0];
+ if(!auditConstraint?.valid)throw new Error('La restricción de tamaño de auditoría falta, está pendiente o no coincide; resuelve el preflight y ejecuta `npm run db:migrate` antes del bootstrap.');
  const appTables=(await client.query(`SELECT format('%I.%I',n.nspname,c.relname) AS name FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relpersistence<>'t' AND c.relname<>'schema_migrations' ORDER BY c.relname`)).rows;
  for(const {name} of appTables)await client.query(`LOCK TABLE ${name} IN SHARE MODE`);
  for(const {name} of appTables){const populated=(await client.query(`SELECT EXISTS(SELECT 1 FROM ${name} LIMIT 1) AS present`)).rows[0].present;if(populated)throw new Error('El bootstrap solo se permite en una base de aplicación vacía; no crea administradores adicionales.');}

@@ -3052,3 +3052,48 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Readiness comprobaba el nombre, tabla y estado `convalidated` de `audit_action_size`, pero un CHECK alterado manualmente con la misma identidad podía aprobar. Ahora exige exactamente una constraint con el nombre esperado, tipo CHECK, validada y con `pg_get_expr` igual a la expresión normalizada del límite 1–512 bytes de la migración. Se mantiene 503 ante ausencia o deriva; la forma evita depender del envoltorio `CHECK (...)` de `pg_get_constraintdef`.
 - Verificación estática: `node --check server/index.js` y diff whitespace; falta confirmar la salida normalizada de `pg_get_expr` en las versiones soportadas y probar drift en PostgreSQL desechable.
+
+### Ronda 610 · Alinear el contrato de auditoría en bootstrap
+
+- Bootstrap rechazaba una constraint ausente o no validada, pero no detectaba una definición incorrecta bajo el nombre `audit_action_size`; readiness sí lo hacía. Ahora bootstrap requiere exactamente una constraint CHECK validada con la misma expresión que la migración 011 y readiness, antes de crear el primer admin. Esto alinea el control previo al alta con el control que mantiene el servicio disponible.
+- Verificación estática: `node --check server/bootstrap-admin.js` y `git diff --check`; falta verificar `pg_get_expr` en PostgreSQL soportado y ejercitar constraint correcta/incorrecta en una base desechable.
+
+### Ronda 611 · Comprobar checksums de migración también en readiness
+
+- Readiness comparaba solo nombres de migración, aunque `db:migrate` y bootstrap rechazan cambios en el checksum de archivos ya aplicados. Ahora el proceso calcula SHA-256 de las migraciones al iniciar y readiness exige que el ledger coincida en nombre y checksum, incluyendo rechazar filas antiguas sin checksum, extras o diferencias. El endpoint deja de marcar listo un despliegue cuya base no corresponde al código.
+- Verificación estática: `node --check server/index.js` y diff whitespace; no se ejecutó PostgreSQL para simular ledger correcto, incompleto, adelantado o checksum alterado.
+
+### Ronda 612 · Revisar aislamiento de perfiles en rutas API
+
+- Revisé rutas de lectura de estudiantes, calificaciones, asistencia, tareas, comunicados, entregas, pagos y administración de asignaciones. Las lecturas de registros académicos aplican filtro por `student_access`; las lecturas de notas/asistencia por ID verifican el estudiante solicitado; las mutaciones de asignación/registro y entrega revalidan actor y acceso bajo transacción/bloqueo. Pagos rechaza roles académicos y tesorería no entra a módulos académicos. No encontré en esta revisión estática una omisión concreta que justifique cambiar los permisos.
+- Evidencia limitada: inspección de `server/index.js`, `server/security.js` y claves foráneas/índices de `server/migrations/001.sql` y `008_submission_task_integrity.sql`. Falta verificar aislamiento y carreras concurrentes con cuentas de roles distintos en PostgreSQL desechable; no se ejecutaron pruebas.
+
+### Ronda 613 · Documentar el timeout de espera del pool PostgreSQL
+
+- Revisé la relación de concurrencia HTTP, pool y healthcheck. En la versión instalada `pg-pool` 8.23.1, `connectionTimeoutMillis=5000` también vence solicitudes esperando un cliente mientras el pool está lleno, no solo intentos de abrir conexión. La guía ahora lo explica junto a los límites existentes para poder diagnosticar correctamente la saturación del VPS; no cambié topes sin mediciones de carga.
+- Verificación: inspección de `node_modules/pg-pool/index.js` (ramas de `connect`/cola y timeout), `node --check server/db.js` y diff whitespace; no se hizo benchmark ni prueba de carga.
+
+### Ronda 614 · Revisar privilegios y exposición de red del contenedor
+
+- Inspeccioné `Dockerfile` y `compose.portal.yaml`: Node ya corre con `USER node`; el contenedor usa filesystem de solo lectura, elimina capacidades, activa `no-new-privileges`, tiene `/tmp` temporal y publica 3000 solo en `127.0.0.1` del host para el proxy. No encontré una omisión que justifique duplicar directivas ni cambiar topología sin datos del VPS.
+- Verificación estática de archivos de despliegue; pendiente confirmar UID efectivo, bind real de puerto, IP remota que observa Node y operación de Nginx tras instalarlo en el VPS. No se ejecutó Docker ni se modificó la topología.
+
+### Ronda 615 · Contrastar validadores de notas y fechas con PostgreSQL
+
+- Comparé `details()` en `server/validation.js` con las restricciones de notas/metadatos y fechas en migraciones 004–006. Node normaliza valores numéricos antes de persistirlos; ambos lados limitan notas a 0–5 con un decimal y periodos 1–4. Asistencia, vencimiento de tareas y pagos tienen validación de fecha real en Node y revisión de días/mes/año bisiesto en PostgreSQL. No detecté una divergencia que justifique una nueva migración.
+- Evidencia estática: lectura de validadores y SQL; no se ejecutó PostgreSQL para confirmar casos límite ni datos históricos. No se hicieron pruebas automatizadas.
+
+### Ronda 616 · Revisar monto y semántica del módulo de pagos
+
+- Contrasté `academic-fields.js`, `validation.js`, el permiso `visible()` y CHECK de pagos. El formulario y API coinciden en entero COP de 1 a 1.000.000.000; la tabla/consulta niega acceso a docentes y estudiantes, mientras tesorería/admin/coordinación conservan el flujo previsto. La UI avisa que “Pagado” es estado manual y no confirma una transacción. El módulo sigue siendo un registro administrativo: no es contabilidad, conciliación ni recaudo electrónico.
+- Verificación estática de controles de formulario, validación, query de permisos y migración 005; no se conectó PostgreSQL ni se probó con roles. No hubo cambio funcional porque no apareció discrepancia concreta.
+
+### Ronda 617 · Revisar paginación de pagos
+
+- Contrasté el cursor por ID en `server/index.js` con la navegación de `portal/live.js`. El servidor lee hasta 201 filas para distinguir `hasMore`, responde 200 más el ID de la última fila visible; el cliente valida consistencia de `items`, `hasMore` y `nextBefore`, y mantiene cursores al avanzar/retroceder. El ID `serial` de PostgreSQL cabe en el entero validado por cliente y servidor. El estado sin filas conserva el control para volver a la página anterior.
+- Revisión estática; falta validar con páginas concurrentemente insertadas/eliminadas contra una base real. No apareció discrepancia funcional y no cambié el contrato API.
+
+### Ronda 618 · Minimizar datos personales visibles para tesorería
+
+- La lista compartida de `/api/students` devolvía grado y sede a tesorería, aunque el módulo financiero solo necesita identificar al estudiante para vincular el pago. Ahora ese rol recibe únicamente ID/nombre; los roles de gestión conservan los campos necesarios para asignaciones y perfiles. El selector acepta respuesta sin grado.
+- Verificación estática: `node --check server/index.js`, `node --check portal/live.js`, `git diff --check` y revisión de consumos de `grade`/`site`; no se probó la API con PostgreSQL/roles.
