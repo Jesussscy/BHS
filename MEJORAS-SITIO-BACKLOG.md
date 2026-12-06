@@ -5588,6 +5588,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `git diff --check` pasa; la ejecución de dump/restore del CI se considera pendiente hasta que termine la acción del commit de esta ronda. No se presenta como una prueba de restauración de producción.
 
+### Ronda 1195 · Revisar bootstrap de admin
+
+- Inspeccioné `server/bootstrap-admin.js`: exige producción, rol migrador separado, migraciones con checksum actual, tabla de auditoría validada y tablas de aplicación vacías.
+
+### Ronda 1196 · Mantener el alcance de una sola alta
+
+- El bootstrap toma un bloqueo transaccional y se niega a inicializar bases con datos; no necesita cambios de lógica según esta revisión.
+
+### Ronda 1197 · Detectar ausencia de pruebas
+
+- `npm test` no cubría las precondiciones ni errores del comando de bootstrap.
+
+### Ronda 1198 · Probar modo de ejecución
+
+- Añadí pruebas que exigen `NODE_ENV=production` y rechazan argumentos de línea de comandos que podrían exponer credenciales.
+
+### Ronda 1199 · Probar separación del migrador
+
+- Se cubren credencial migradora ausente, mismo usuario y destino de base distinto.
+
+### Ronda 1200 · Validar antes de conectar
+
+- Una contraseña sintética inválida debe fallar antes de abrir PostgreSQL y la salida no debe incluir su valor.
+
+### Ronda 1201 · Cubrir base ya poblada
+
+- La integración, cuando está configurado `MIGRATION_DATABASE_URL`, intenta bootstrap contra el esquema sintético poblado y exige el rechazo por base no vacía.
+
+### Ronda 1202 · Evitar fuga del secreto de prueba
+
+- La prueba de integración comprueba que la contraseña sintética de la tentativa no aparezca en stderr.
+
+### Ronda 1203 · Integrar al conjunto backend
+
+- Añadí `server/bootstrap-admin.test.js` al script `npm test`; no se conecta a PostgreSQL en sus casos de rechazo.
+
+### Ronda 1204 · Validar protección de bootstrap
+
+- `node --check` para ambos tests y `npm test` (26/26) pasaron; `git diff --check` pasó. La prueba contra una base PostgreSQL poblada espera el CI de este checkpoint.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

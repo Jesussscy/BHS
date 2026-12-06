@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {isLoopbackDatabase} from './database-target.js';
 
 const origin=process.env.BHS_TEST_ORIGIN;
@@ -79,6 +80,19 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  const guardian=await trackedLogin('acudiente7');
  const teacher=await trackedLogin('docente5');
  const teacherOther=await trackedLogin('docente5');
+
+ if(process.env.MIGRATION_DATABASE_URL){
+  const bootstrapPassword='synthetic-bootstrap-attempt-must-not-be-created';
+  const bootstrap=spawnSync(process.execPath,['server/bootstrap-admin.js'],{
+   cwd:process.cwd(),
+   env:{...process.env,NODE_ENV:'production',BHS_BOOTSTRAP_ADMIN_NAME:'Cuenta sintética',BHS_BOOTSTRAP_ADMIN_EMAIL:'bootstrap-attempt@demo.invalid',BHS_BOOTSTRAP_ADMIN_PASSWORD:bootstrapPassword},
+   encoding:'utf8',
+   timeout:15_000
+  });
+  assert.equal(bootstrap.status,1,bootstrap.stderr||bootstrap.stdout||'El bootstrap debe rechazar una base con datos existentes.');
+  assert.match(bootstrap.stderr,/base de aplicación vacía/);
+  assert.ok(!bootstrap.stderr.includes(bootstrapPassword),'La contraseña del intento sintético no debe aparecer en logs.');
+ }
 
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);
