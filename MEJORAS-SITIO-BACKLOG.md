@@ -3250,3 +3250,56 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Seguí los errores del API, readiness, limpieza, migraciones y bootstrap: los fallos inesperados de solicitudes devuelven mensaje genérico e ID de solicitud, mientras el servidor registra código y correlación sin incluir SQL, body, correo ni contraseña; la conexión del pool y la limpieza también registran solo texto genérico/código. Los comandos administrativos conservan mensajes explícitos propios para corregir validación/configuración y sanitizan errores PostgreSQL mediante `safeOperationalError`.
 - No detecté exposición directa de excepciones o credenciales al visitante en las rutas revisadas. Los logs actuales son locales a stdout/stderr; antes del VPS hace falta definir retención y acceso a esos logs en el supervisor/servicio. Revisión estática, sin reproducir fallos reales.
+
+### Ronda 650 · Verificar trazabilidad y acceso a auditoría
+
+- Seguí las mutaciones principales: cambios de usuario/rol/estado, altas de perfiles, asignaciones, cambios de contraseña, creación/edición/borrado de registros, entregas y confirmación de lectura producen evento de auditoría dentro de la misma transacción. Los eventos conservan tipo de acción e IDs; no copian contraseñas, correo ni contenido académico. El API de consulta exige rol admin y vuelve a comprobar la sesión activa; expone una vista de cinco columnas con paginación por cursor. El runtime solo inserta en `audit` y consulta `audit_admin_view`.
+- El login/logout y los intentos fallidos no generan eventos de auditoría de negocio; eso reduce datos de seguimiento, pero limita investigación de accesos. Los intentos se controlan por rate limit con HMAC efímero. Cualquier ampliación debe definir primero alcance y retención, pues la tabla audit no tiene purga automática.
+- Contrasté rutas, grants, migraciones 010–011 y runbook; revisión estática, sin consultas reales ni pruebas de roles.
+
+### Ronda 651 · Verificar el flujo de derechos de titulares en el backend
+
+- Revisé rutas Node y documentación comercial: el portal activo no implementa recepción ni seguimiento de solicitudes de consulta/copia, corrección, revocación o supresión; tampoco hay exportación integral de un titular desde la API. El CRUD administrativo y las exportaciones parciales de notas no sustituyen ese proceso. El runbook contempla atención humana, pero faltaba hacer explícita la brecha del producto.
+- Añadí una puerta bloqueante a `LISTA-SALIDA-COMERCIAL.md`: definir responsable/canal, verificar identidad y alcance, localizar y entregar/corregir/suprimir solo con autorización, registrar respuesta y fundamento de retención. No implementé borrado automático ni un endpoint que pueda exponer datos de menores sin reglas aprobadas. Confirmé que el portal antiguo no forma parte de la lista de archivos servidos por Node.
+- Revisión estática de rutas, allowlist, checklist y runbook; no se ejecutaron pruebas ni se conectó a PostgreSQL.
+
+### Ronda 652 · Revocar sesiones al vincular un perfil de estudiante
+
+- Encontré que `POST /api/students` podía enlazar cuenta y perfil e insertar `student_access`, pero no revocaba sesiones existentes, a diferencia de `/api/assignments`. Ahora elimina esas sesiones dentro de la misma transacción y registra los IDs internos del estudiante y cuenta vinculada en la acción de auditoría, sin incluir nombre, correo ni otros datos personales. Si no se proporciona `userId`, el flujo no cambia.
+- `node --check server/index.js` y `git diff --check` pasan. No ejecuté solicitudes ni pruebas con PostgreSQL; falta validar que las sesiones previas queden rechazadas en integración.
+
+### Ronda 653 · Habilitar corrección administrativa de perfiles
+
+- El backend solo creaba estudiantes y obligaba a usar SQL para corregir nombre, grado o sede. Añadí `PUT /api/students/:id`, exclusivo de administración, con validación de los mismos límites que el alta, bloqueo de fila, auditoría de los nombres de campos cambiados (sin valores personales) y conservación del historial/asignaciones. Un envío sin cambios responde sin crear un evento redundante.
+- Añadí «Editar perfil» a la vista administrativa de asignaciones para corregir esos campos desde el portal y refrescar la lista local de estudiantes tras guardar. No se ofrece borrado ni desactivación del perfil: su efecto sobre registros históricos y retención requiere definir el procedimiento.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. No se ejecutó prueba de integración ni navegador; queda comprobar rol no admin, campos inválidos, 404 y persistencia en PostgreSQL.
+
+### Ronda 654 · Revisar estados de error en edición administrativa
+
+- Revisé el helper común de formularios y la nueva edición de perfiles: deshabilita el submit mientras guarda, impide doble envío, presenta el error del API junto al formulario y mantiene el estado sucio al fallar. Tras guardar, actualiza la lista compartida de estudiantes; si falla esa recarga, informa que el cambio de base sí se guardó y pide actualizar antes de crear registros. No detecté un falso éxito en esta ruta.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática; falta observar estados con errores HTTP reales en navegador.
+
+### Ronda 655 · Aclarar permisos e impacto de corrección del perfil
+
+- La pantalla de edición ya estaba dentro de la gestión administrativa y el endpoint exige rol `admin`; añadí esa condición al texto visible para que el permiso no dependa solo de descubrir la ruta de navegación. La pantalla explica qué campos cambian, que registros y asignaciones se conservan y que auditoría guarda nombres de campos sin valores personales.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión de texto y control de acceso estático; no se probó con un usuario real ni lector de pantalla.
+
+### Ronda 656 · Revisar archivo y retiro de perfiles
+
+- Confirmé que el API no permite borrar ni archivar estudiantes. Las FK de `student_access`, `records` y `submissions` no tienen cascada desde el perfil; eso evita perder historial por un DELETE accidental. Un estado de archivo, sin embargo, debe definir si bloquea escrituras/entregas, qué accesos se revocan y quién puede consultar el historial. No añadí una acción de retiro sin esa semántica.
+- Añadí una puerta de salida bloqueante en `LISTA-SALIDA-COMERCIAL.md` para diseñar y probar el archivo sin cascada destructiva, con retención, integridad histórica y revocación. `git diff --check` pasa. Revisión estática de migraciones, API y asignaciones; no se hicieron cambios al esquema ni pruebas PostgreSQL.
+
+### Ronda 657 · Unificar validación de alta y corrección de perfiles
+
+- El alta y el nuevo `PUT /api/students/:id` repetían límites y mensajes de nombre/grado/sede. Extraje `studentProfile()` a `server/validation.js` y ambas rutas consumen ahora el mismo objeto normalizado; mantiene los topes existentes y conserva `userId` opcional para el alta.
+- `node --check server/validation.js`, `node --check server/index.js` y `git diff --check` pasan. No ejecuté pruebas; queda probar límites, trim y payloads con PostgreSQL/API.
+
+### Ronda 658 · Rechazar nuevas asignaciones a cuentas inactivas
+
+- Confirmé que el cambio de rol bloquea cuentas con asignaciones existentes y que asignar/desasignar bloquea primero la fila de usuario, serializando esa operación con edición/desactivación de cuenta. Encontré que la UI ocultaba cuentas inactivas, pero la API aceptaba un POST directo hacia ellas. Ahora el servidor rechaza la asignación nueva con 409 bajo el mismo bloqueo de fila; DELETE sigue permitido para retirar asignaciones antiguas. Las cuentas que se desactivan conservan vínculos existentes por diseño actual y sus sesiones se invalidan.
+- `node --check server/index.js` y `git diff --check` pasan. No ejecuté pruebas concurrentes ni peticiones PostgreSQL.
+
+### Ronda 659 · Verificar proyección y alcance de listas de estudiantes
+
+- Revisé `GET /api/students` y usos del resultado en gestión/portal: admin y coordinación reciben nombre, grado y sede de todos los perfiles; tesorería recibe solo ID/nombre; los demás roles reciben únicamente perfiles enlazados por `student_access`. El endpoint no expone el `user_id` del estudiante. Las listas se usan como selección académica y la gestión de perfiles/links está dentro de vista admin.
+- No hay estado archivado que filtrar todavía; no añadí un filtro inventado. El retiro/archivo continúa como puerta de salida bloqueante hasta acordar conservación y accesos. Revisión estática; no se probó con sesiones de cada rol.

@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {db} from './db.js';
 import {token,digest,privateDigest,hashPassword,verifyPassword,canWrite,modules,validateRecord} from './security.js';
-import {object,identifier,details,userInput,todayInBogota} from './validation.js';
+import {object,identifier,details,userInput,studentProfile,todayInBogota} from './validation.js';
 import {migrationFiles,migrationChecksum} from './migration-files.js';
 const root=await realpath(path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'));const notFoundPage=await readFile(path.join(root,'404.html'));const portalNotFoundPage=await readFile(path.join(root,'portal','not-found.html'));const migrationNames=await migrationFiles();if(!migrationNames.length)throw new Error('No hay migraciones de base de datos para validar el estado del servicio.');const migrationChecksums=await Promise.all(migrationNames.map(async name=>migrationChecksum(await readFile(new URL('./migrations/'+name,import.meta.url),'utf8'))));const port=Number(process.env.PORT||3000);const origin=process.env.APP_ORIGIN||`http://localhost:${port}`;
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT debe ser un puerto entre 1 y 65535.');
@@ -161,14 +161,21 @@ const handleRequest=async(req,res)=>{
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }
   if(pathname==='/api/students'&&req.method==='POST'){
-   if(session.role!=='admin')fail(403,'Solo administración.');const b=await body(req);
-   if(typeof b.name!=='string'||b.name.trim().length<3||b.name.length>120||typeof b.grade!=='string'||!b.grade.trim()||b.grade.length>40||typeof b.site!=='string'||!b.site.trim()||b.site.length>80)fail(400,'Nombre, grado y sede válidos requeridos.');
+   if(session.role!=='admin')fail(403,'Solo administración.');const b=studentProfile(await body(req));
    const uid=b.userId?identifier(b.userId):null,c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');
     if(uid&&!(await c.query("SELECT id FROM users WHERE id=$1 AND role='estudiante' FOR UPDATE",[uid])).rowCount)fail(400,'La cuenta debe tener rol estudiante.');
     const created=(await c.query('INSERT INTO students(name,grade,site,user_id) VALUES($1,$2,$3,$4) RETURNING id',[b.name.trim(),b.grade.trim(),b.site.trim(),uid])).rows[0];
-    if(uid)await c.query('INSERT INTO student_access VALUES($1,$2)',[uid,created.id]);
-    await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,'CREATE student '+created.id]);await c.query('COMMIT');return send(res,201,{id:created.id});
+    if(uid){await c.query('INSERT INTO student_access VALUES($1,$2)',[uid,created.id]);await c.query('DELETE FROM sessions WHERE user_id=$1',[uid]);}
+    await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,`CREATE student ${created.id}${uid?` linked user ${uid}`:''}`]);await c.query('COMMIT');return send(res,201,{id:created.id});
    }catch(e){await c.query('ROLLBACK');if(e.code==='23505')fail(409,'Esa cuenta ya está vinculada a un estudiante.');throw e;}finally{c.release();}
+  }
+  const studentRoute=pathname.match(/^\/api\/students\/(\d+)$/);
+  if(studentRoute&&req.method==='PUT'){
+   if(session.role!=='admin')fail(403,'Solo administración.');const id=identifier(studentRoute[1]),b=studentProfile(await body(req));
+   const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');const old=(await c.query('SELECT id,name,grade,site FROM students WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!old)fail(404,'Estudiante inexistente.');
+    const values={name:b.name.trim(),grade:b.grade.trim(),site:b.site.trim()},changedFields=Object.keys(values).filter(key=>old[key]!==values[key]);if(!changedFields.length){await c.query('COMMIT');return send(res,200,{ok:true,changed:false});}
+    await c.query('UPDATE students SET name=$1,grade=$2,site=$3 WHERE id=$4',[values.name,values.grade,values.site,id]);await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,`UPDATE student ${id} fields ${changedFields.join(',')}`]);await c.query('COMMIT');return send(res,200,{ok:true,changed:true});
+   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }
   if(pathname==='/api/users'&&req.method==='GET'){if(session.role!=='admin')fail(403,'Solo administración.');return send(res,200,(await db.query('SELECT id,name,email,role,active FROM users ORDER BY id')).rows);}
   const userRoute=pathname.match(/^\/api\/users(?:\/(\d+))?$/);
@@ -195,7 +202,7 @@ const handleRequest=async(req,res)=>{
   if(pathname==='/api/assignments'&&req.method==='GET'){if(session.role!=='admin')fail(403,'Solo administración.');return send(res,200,(await db.query('SELECT a.user_id,a.student_id,u.name AS user_name,u.role AS user_role,s.name AS student_name FROM student_access a JOIN users u ON u.id=a.user_id JOIN students s ON s.id=a.student_id ORDER BY a.user_id,a.student_id')).rows);}
   if(pathname==='/api/assignments'&&['POST','DELETE'].includes(req.method)){
    if(session.role!=='admin')fail(403,'Solo administración.');const b=await body(req),uid=identifier(b.userId),stid=identifier(b.studentId);
-   const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');const target=(await c.query('SELECT role FROM users WHERE id=$1 FOR UPDATE',[uid])).rows[0];if(!target||!['docente','estudiante','acudiente'].includes(target.role))fail(400,'Usuario sin rol asignable.');
+   const c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');const target=(await c.query('SELECT role,active FROM users WHERE id=$1 FOR UPDATE',[uid])).rows[0];if(!target||!['docente','estudiante','acudiente'].includes(target.role))fail(400,'Usuario sin rol asignable.');if(req.method==='POST'&&!target.active)fail(409,'No se puede asignar acceso a una cuenta inactiva.');
     const student=(await c.query('SELECT id,user_id FROM students WHERE id=$1 FOR UPDATE',[stid])).rows[0];if(!student)fail(404,'Estudiante inexistente.');
     let changed=false;
     if(req.method==='POST'){if(target.role==='estudiante'&&(await c.query('SELECT 1 FROM student_access WHERE user_id=$1 AND student_id<>$2',[uid,stid])).rowCount)fail(409,'Un estudiante solo puede estar vinculado a un perfil.');if(target.role==='estudiante'&&Number(student.user_id)!==uid){if(student.user_id!==null)fail(400,'La cuenta no corresponde a ese estudiante.');if((await c.query('SELECT 1 FROM students WHERE user_id=$1 AND id<>$2',[uid,stid])).rowCount)fail(409,'La cuenta ya está vinculada a otro perfil.');const claimed=await c.query('UPDATE students SET user_id=$1 WHERE id=$2 AND user_id IS NULL',[uid,stid]);if(!claimed.rowCount)fail(409,'El perfil fue vinculado a otra cuenta. Recarga las asignaciones.');}changed=(await c.query('INSERT INTO student_access VALUES($1,$2) ON CONFLICT DO NOTHING',[uid,stid])).rowCount>0;}
