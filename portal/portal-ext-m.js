@@ -100,7 +100,7 @@ if((R==='estudiante'||R==='acudiente')&&V.notas){
  c.on('notas',vw=>{const b=$('#xbol',vw);if(!b)return;b.onclick=()=>{const g=c.grades();if(!g){toast('Aún no hay notas para el boletín');return}
   const s=c.subj(),pr=g.map(r=>c.avg(r.p)).filter(x=>x!=null),tot=pr.reduce((a,x)=>a+x,0)/pr.length;
   let p=$('#xpe');if(!p){p=document.createElement('div');p.id='xpe';p.className='x-printable x-pe';document.body.append(p)}
-  p.innerHTML=`<div style="display:flex;gap:14px;align-items:center;border-bottom:3px solid #2A2778;padding-bottom:10px;margin-bottom:12px"><img src="../assets/logo-beverlyhills.png" alt="" style="width:64px"><div><h1 style="margin:0;font-size:1.4em">Beverly Hills School</h1><div>Boletín de calificaciones · ${new Date().getFullYear()}</div></div></div>
+  p.innerHTML=`<div style="display:flex;gap:14px;align-items:center;border-bottom:3px solid #2A2778;padding-bottom:10px;margin-bottom:12px"><img src="../assets/logo-beverlyhills-180.png" alt="" style="width:64px"><div><h1 style="margin:0;font-size:1.4em">Beverly Hills School</h1><div>Boletín de calificaciones · ${new Date().getFullYear()}</div></div></div>
   <p><b>${esc(s.name)}</b> · Grado ${esc(s.grade)}${s.sede?' · Sede '+esc(s.sede):''}</p>
   <table><thead><tr><th>Asignatura</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Promedio</th></tr></thead><tbody>${g.map(r=>`<tr><td>${esc(r.s)}</td>${r.p.map(x=>`<td>${x==null?'–':Number(x).toFixed(1)}</td>`).join('')}<td><b>${c.avg(r.p)==null?'–':c.avg(r.p).toFixed(1)}</b></td></tr>`).join('')}</tbody></table>
   <p><b>Promedio general: ${tot.toFixed(1)}</b> (escala de 1 a 10). Los periodos en blanco aún no se cierran.</p>

@@ -1,6 +1,9 @@
 (() => {
   const container = document.querySelector('#social-photos');
+  const status = document.querySelector('#social-photos-status');
   const media = window.BHS_MEDIA || { school: [], afternoon: [] };
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const motionIsCalm = () => motionPreference.matches || document.documentElement.classList.contains('motion-paused');
   let selected = 'school';
   const accounts = {
     school: { url: 'https://www.instagram.com/beverlyhillsschool/', name: 'Beverly Hills School' },
@@ -18,10 +21,10 @@
       profile.target = '_blank';
       profile.rel = 'noopener noreferrer';
       const logo = document.createElement('img');
-      logo.src = 'assets/logo-beverlyhills.png';
+      logo.src = 'assets/logo-beverlyhills-180.png';
       logo.alt = '';
       logo.width = 44;
-      logo.height = 54;
+      logo.height = 44;
       const name = document.createElement('strong');
       name.textContent = accounts[selected].name;
       const action = document.createElement('span');
@@ -60,6 +63,10 @@
       document.querySelectorAll('[data-social]').forEach(tab =>
         tab.setAttribute('aria-pressed', tab === button));
       render();
+      const name = accounts[selected].name;
+      status.textContent = (media[selected] ?? []).length
+        ? `Se muestran las imágenes disponibles de ${name}.`
+        : `No hay imágenes de ${name} en esta galería; su perfil de Instagram está disponible en el enlace.`;
     });
   });
   if (container) render();
@@ -71,10 +78,11 @@
   }
 
   const galleryPhotos = document.querySelectorAll('[data-gallery-reveal]');
-  if (galleryPhotos.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (galleryPhotos.length) {
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
+        if (motionIsCalm()) { observer.unobserve(entry.target); return; }
         entry.target.animate(
           [{ opacity: .35, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }],
           { duration: 380, easing: 'ease-out' }
@@ -91,8 +99,6 @@
   const previous = document.querySelector('[data-teacher-prev]');
   const next = document.querySelector('[data-teacher-next]');
   const position = document.querySelector('.teachers-position');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-
   function layout() {
     const cards = [...track.children];
     const left = track.scrollLeft;
@@ -112,7 +118,8 @@
     const first = edges.findIndex((edge, index) => edge + cards[index].offsetWidth > left + 2);
     const last = edges.findIndex(edge => edge >= left + width - 2);
     const end = last < 0 ? cards.length : last;
-    position.textContent = (first + 1) + (end > first + 1 ? '–' + end : '') + ' / ' + cards.length;
+    const visibleRange = end > first + 1 ? `${first + 1}–${end}` : `${first + 1}`;
+    position.textContent = `Docentes ${visibleRange} de ${cards.length}`;
     previous.disabled = left <= 2;
     next.disabled = max - left <= 2;
   }
@@ -124,7 +131,7 @@
     const target = direction > 0
       ? edges.find(edge => edge > left + 2) ?? max
       : edges.findLast(edge => edge < left - 2) ?? 0;
-    track.scrollTo({ left: Math.min(target, max), behavior: motion.matches ? 'instant' : 'smooth' });
+    track.scrollTo({ left: Math.min(target, max), behavior: motionIsCalm() ? 'auto' : 'smooth' });
   }
 
   previous.addEventListener('click', () => move(-1));

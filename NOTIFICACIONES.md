@@ -1,6 +1,8 @@
-# Notificaciones y "Agregar a inicio" · Portal BHS
+# Notificaciones y "Agregar a inicio" · Portal BHS antiguo
 
-## Cómo funciona hoy (modo demostración)
+> **Alcance:** este documento describe la maqueta anterior basada en `portal.js`, `portal-ext-*` y Supabase. No describe el Portal activo Node.js/PostgreSQL (`portal/live.js`): allí la instalación PWA, Web Push y los flujos de notificación aún no están habilitados. Los comandos y pasos siguientes no configuran la implementación Node.
+
+## Cómo funcionaba el prototipo anterior
 
 El portal ya se puede **instalar** (agregar a la pantalla de inicio) y **mandar notificaciones del sistema** desde el navegador:
 

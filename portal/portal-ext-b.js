@@ -208,7 +208,7 @@ function banner(){
  if(standalone()||store.get('bhs_inst')||$('#xinst'))return;
  if(!dp&&!ios())return;
  const d=document.createElement('div');d.id='xinst';d.className='x-inst';d.setAttribute('role','region');d.setAttribute('aria-label','Instalar la app');
- d.innerHTML=`<img src="../assets/logo-beverlyhills.png" alt=""><div><b>Instala Portal BHS</b><small>${ios()&&!dp?'En Safari: Compartir, luego "Añadir a pantalla de inicio".':'Ábrelo como una app, sin buscar el enlace.'}</small></div>${ios()&&!dp?'':'<button class="btn" id="xii">Instalar</button>'}<button class="x-x" id="xid" aria-label="Cerrar">×</button>`;
+ d.innerHTML=`<img src="../assets/logo-beverlyhills-180.png" alt=""><div><b>Instala Portal BHS</b><small>${ios()&&!dp?'En Safari: Compartir, luego "Añadir a pantalla de inicio".':'Ábrelo como una app, sin buscar el enlace.'}</small></div>${ios()&&!dp?'':'<button class="btn" id="xii">Instalar</button>'}<button class="x-x" id="xid" aria-label="Cerrar">×</button>`;
  document.body.append(d);const i=$('#xii',d);if(i)i.onclick=async()=>{await install();d.remove()};$('#xid',d).onclick=()=>{store.set('bhs_inst',1);d.remove()};
 }
 

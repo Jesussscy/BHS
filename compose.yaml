@@ -1,0 +1,17 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: bhs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env antes de iniciar PostgreSQL}
+      POSTGRES_DB: bhs
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - bhs_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bhs -d bhs"]
+      interval: 5s
+      retries: 10
+volumes:
+  bhs_database:

@@ -1,5 +1,7 @@
 # Seguridad · Beverly Hills School y Portal BHS
 
+> **Estado de venta:** este documento describe medidas de defensa en el código y configuración, no acredita certificación, pentest ni operación segura. El portal sigue en demostración local y no protege datos reales; las credenciales PBKDF2 de la demo no sustituyen autenticación de servidor. Antes de producir, completar `LISTA-SALIDA-COMERCIAL.md`, `ANEXO-TRATAMIENTO-DATOS-PLANTILLA.md` y `RUNBOOK-OPERACION-SEGURA.md` y contratar revisión independiente.
+
 Este documento resume las revisiones de seguridad del 3 de diciembre de 2026: 105 mejoras en la primera ronda y 57 en la segunda (162 en total).
 
 > **Importante.** El Portal BHS todavía funciona en **modo demostración**: los datos viven en el navegador (localStorage). En ese modo nadie puede garantizar del todo quién ve qué, porque cualquiera puede editar su propio navegador. La protección real llega cuando se conecte **Supabase**: ahí mandan Supabase Auth y las políticas RLS de `supabase/schema.sql`, que ya quedaron listas y probadas.

@@ -15,3 +15,12 @@ _to_delete
 *.bak
 *.log
 *.sql
+server
+node_modules
+package.json
+package-lock.json
+compose.yaml
+NODE-POSTGRES.md
+ANEXO-TRATAMIENTO-DATOS-PLANTILLA.md
+LISTA-SALIDA-COMERCIAL.md
+RUNBOOK-OPERACION-SEGURA.md

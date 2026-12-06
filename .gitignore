@@ -6,5 +6,7 @@ _backup_pre_animaciones
 _to_delete
 *.tar
 *.log
+backups/
+*.dump
 .DS_Store
 Thumbs.db

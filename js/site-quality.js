@@ -3,14 +3,15 @@
   const control = document.createElement('button');
   control.type = 'button';
   control.className = 'motion-control';
-  let paused = reduced.matches;
-  try { paused ||= localStorage.getItem('bhs-motion') === 'paused'; } catch {}
+  let paused = false;
+  try { paused = localStorage.getItem('bhs-motion') === 'paused'; } catch {}
   function applyMotion() {
-    document.documentElement.classList.toggle('motion-paused', paused || reduced.matches);
-    control.setAttribute('aria-pressed', String(paused || reduced.matches));
-    control.textContent = paused || reduced.matches ? 'Animaciones pausadas' : 'Pausar animaciones';
+    const active = paused || reduced.matches;
+    document.documentElement.classList.toggle('motion-paused', active);
+    control.setAttribute('aria-pressed', String(active));
+    control.textContent = reduced.matches ? 'Movimiento reducido por el dispositivo' : paused ? 'Animaciones pausadas' : 'Pausar animaciones';
     control.disabled = reduced.matches;
-    if (paused || reduced.matches) {
+    if (active) {
       document.getAnimations().forEach(animation => {
         if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
       });
@@ -33,6 +34,10 @@
   document.addEventListener('visibilitychange', () =>
     document.documentElement.classList.toggle('page-inactive', document.hidden));
 
+  document.querySelectorAll('img').forEach(image => {
+    image.decoding = 'async';
+  });
+
   const links = [...document.querySelectorAll('.menu a[href^="#"]')];
   const sections = [...new Set(links.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean))];
   function highlight() {
@@ -48,25 +53,6 @@
     frame = requestAnimationFrame(() => {highlight();frame=0;});
   }, {passive:true});
   highlight();
-
-  // Keep the rest of the page out of keyboard/screen-reader navigation while the menu is open.
-  const drawer = document.querySelector('#cajon');
-  const background = [...document.body.children].filter(el =>
-    el !== drawer && !['SCRIPT','STYLE'].includes(el.tagName));
-  const initialInert = new Map(background.map(el => [el,el.inert]));
-  new MutationObserver(() => {
-    const open = drawer.classList.contains('open');
-    background.forEach(el => {
-      if (el.contains(document.querySelector('#abrir'))) return;
-      el.inert = open || initialInert.get(el);
-    });
-  }).observe(drawer,{attributes:true,attributeFilter:['class']});
-
-  document.querySelectorAll('img').forEach(image => {
-    image.decoding = 'async';
-    if (!image.hasAttribute('width')) image.setAttribute('width', '480');
-    if (!image.hasAttribute('height')) image.setAttribute('height', '600');
-  });
 
 })();
 new IntersectionObserver(entries => {

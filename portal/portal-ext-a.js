@@ -65,7 +65,7 @@ V.carne=()=>{
  return `<div class="x-cwrap"><div class="x-ctop"><div><h2 class="x-h">Carné estudiantil</h2><p class="x-p">Muéstralo en portería, biblioteca y actividades del colegio. Toca el carné para voltearlo.</p></div></div>
  <div class="x-stage"><div class="x-card" id="xcard" tabindex="0" role="button" aria-pressed="false" aria-label="Carné de ${esc(m.name)}. Toca para ver el reverso">
   <div class="x-face x-front" style="--cc:${col}">
-   <div class="x-band"><span class="x-med"><img src="../assets/logo-beverlyhills.png" alt=""></span><div><b>Beverly Hills School</b><small>Carné estudiantil ${anio}</small></div></div>
+   <div class="x-band"><span class="x-med"><img src="../assets/logo-beverlyhills-180.png" alt=""></span><div><b>Beverly Hills School</b><small>Carné estudiantil ${anio}</small></div></div>
    <div class="x-body"><div class="x-photo" aria-hidden="true">${esc(m.name[0])}</div><div class="x-data"><h3>${esc(m.name)}</h3><p>${esc(m.grade)}${pre?'':' · Sede '+esc(m.sede)}</p>
     <dl><div><dt>Documento</dt><dd class="num">${esc(m.id)}</dd></div><div><dt>RH</dt><dd>${RH[m.id]||'O+'}</dd></div><div><dt>Sede</dt><dd>${esc(m.sede)}</dd></div><div><dt>Vigencia</dt><dd>${anio}</dd></div></dl></div></div>
    <div class="x-foot"></div></div>

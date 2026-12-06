@@ -1,0 +1,2477 @@
+# Objetivo continuo: mejorar el sitio BHS
+
+## Propósito
+
+Mejorar Beverly Hills School y Portal BHS por rondas pequeñas, revisables y verificables. Priorizar comprensión visual, navegación intuitiva, accesibilidad, móvil, rendimiento y confianza. No añadir métricas institucionales sin fuente; no presentar textos de muestra como oficiales; no usar movimiento decorativo cuando perjudique lectura o rendimiento.
+
+El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendida o garantía de 24 horas de trabajo en segundo plano. Al retomar, revisar este backlog, el estado de Git y los cambios recientes; continuar por el siguiente elemento priorizado.
+
+## Criterios de aceptación por mejora
+
+- Resuelve una necesidad reconocible del visitante, estudiante, acudiente o personal escolar.
+- Conserva la identidad BHS y funciona con teclado, lector de pantalla, móvil y movimiento reducido.
+- Los gráficos incluyen etiquetas y alternativa textual; color y animación nunca son la única forma de comunicar información.
+- No inventa estadísticas, ubicaciones, permisos, procesos o promesas comerciales.
+- El contenido se entiende sin animaciones y con zoom; los controles tienen foco visible y tamaño táctil adecuado.
+- Se revisan los archivos afectados, enlaces/rutas y validaciones apropiadas; se registran límites o dependencias externas.
+
+## Backlog priorizado
+
+### P0 · Experiencia visual y accesible
+
+- [x] Recorrido educativo visual por etapas enlazado a las páginas de preescolar, primaria y bachillerato.
+- [x] Índice esquemático accesible de sedes agrupado por municipio y enlazado a sus fichas; incluye alternativa de directorio con direcciones y búsquedas externas de Maps. No representa distancia ni ubicación exacta.
+- [ ] Mapa geográfico con coordenadas oficiales verificadas; no dibujar pines ni distancias con las consultas textuales actuales.
+- [x] Tarjetas de niveles con navegación directa a páginas de preescolar, primaria y bachillerato.
+- [ ] Accesibilidad WCAG 2.2 AA: foco, contraste, teclado, encabezados, landmarks, diálogo, navegación móvil y movimiento reducido.
+- [ ] Revisar si animaciones repetidas distraen; ofrecer pausa visible y persistente donde sea útil.
+- [x] Estados de carga, error y vacío unificados en las vistas Node principales, calificaciones, bitácora y administración; los errores y estados dinámicos se anuncian a tecnologías de asistencia. Las acciones mantienen mensajes concretos de guardado.
+
+### P1 · Encontrabilidad y comprensión
+
+- [x] Búsqueda local con índice temático de páginas de académica, admisiones, sedes, ayuda y Portal; filtros por tema y nivel. El índice de títulos/palabras clave es curado en código y no busca dentro del texto completo.
+- [x] Índice visual de admisiones: pasos, qué confirmar y llamada a contacto sin fechas o condiciones inventadas. La portada presenta tres pasos y enlaza a `admisiones.html`, que ofrece contacto por WhatsApp y aclara límites del recorrido; pendiente revisión visual en navegador.
+- [x] Migas de pan, página actual y enlaces relacionados en subpáginas institucionales; añadidos progresivamente por `institutional-current-page.js`.
+- [ ] Directorio por sede con teléfono, horario, dirección y ruta; publicar solo datos confirmados. Ya incluye teléfonos, direcciones, WhatsApp y enlaces de búsqueda/ruta a Maps; la portada indica confirmar horarios y visitas por WhatsApp. Falta mostrar horarios oficiales con una fuente verificada, confirmar vigencia de direcciones/contactos y validar visualmente las rutas.
+- [ ] FAQ con preguntas frecuentes reales y fuentes institucionales. La portada ya tiene cinco preguntas con `<details>` nativo, acciones enlazadas y funciona sin JavaScript; falta validar que preguntas y respuestas representen consultas reales y fuentes vigentes.
+- [ ] Mejorar jerarquía de información, textos breves y llamadas a acción consistentes.
+
+### P2 · Rendimiento y calidad
+
+- [ ] Revisar imágenes, tamaños responsivos, formatos y carga diferida sin degradar el hero. La portada ofrece variantes responsive 180/360 px para sus logos principales; las dos variantes WebP del hero coinciden con sus anchos `srcset` (614 y 1100 px; 11.9 y 19.5 KB). La revisión de proporciones confirmó 46 imágenes locales HTML en 25 páginas con `width`/`height` acordes a sus archivos; la revisión visual de activos detectó y corrigió varias etiquetas de muestra que describían actividades no presentes; aún faltan auditar todas las fuentes dinámicas y medir solicitudes/rendimiento en navegador.
+- [ ] Medir Core Web Vitals y errores de consola en móvil y escritorio.
+- [ ] Revisar CSS duplicado/cascadas y dividir estilos por componentes antes de refactorizar.
+- [ ] Validar enlaces internos, títulos, descripciones, canonical, sitemap y páginas 404.
+- [ ] Revisar impresión, navegación por teclado y lectores de pantalla.
+- [ ] Añadir pruebas automatizadas de rutas, accesibilidad básica y comportamiento crítico.
+
+### P3 · Portal BHS
+
+- [ ] Recuperar progresivamente la identidad visual del portal anterior dentro del frontend Node.
+- [x] Dashboard inicial con datos reales permitidos por el servidor: próximas fechas de tareas, última calificación reciente válida, asistencia resumida y comunicados; estados vacíos, fallos y reintentos por módulo. Notas, asistencia y comunicados usan hasta 200 registros recientes; las tareas consultan las próximas fechas futuras.
+- [x] Gráficos académicos legibles, con escala explicada, tabla equivalente y sin presentar datos ficticios como reales. Las barras se calculan con notas consultadas al servidor, se limitan a escala 0–5 y tienen valores textuales y tabla de detalle.
+- [x] Filtros por estudiante, materia y periodo respetando permisos del servidor. La API verifica acceso al perfil y limita la consulta en SQL; la lista de perfiles también se filtra por rol/asignación.
+- [ ] Exportación accesible de boletín y asistencia con controles de privacidad. Asistencia CSV implementada sobre los registros visibles (hasta 200), con aviso de privacidad, anuncio de descarga y escape de fórmulas; falta boletín oficial e integración verificada.
+- [ ] Revisar alta de usuarios, asignaciones, recuperación de acceso y flujo administrativo integral.
+- [ ] Prueba de integración real con PostgreSQL y test de aislamiento entre cuentas/roles.
+
+## Registro de rondas
+
+### Ronda inicial
+
+- Añadida ruta visual de preescolar → primaria → bachillerato en portada.
+- Falta inspección visual real en navegador y ajuste con evidencia.
+
+### Ronda actual
+
+
+1. Convertir la ruta de etapas en enlaces directos y agregar acceso al directorio de sedes.
+2. Revisar puntos de quiebre, foco y lectura táctil en CSS.
+3. No dibujar ubicaciones en mapa hasta tener coordenadas confirmadas.
+4. Pendiente: inspección visual real. El navegador rechazó la URL local file: por política; no se intentó rodear esa restricción.
+5. Corregido el selector de niveles: ← recorre hacia atrás y → hacia adelante, con ciclo entre el primer y último nivel; Home/End conservan el salto a extremos.
+6. Añadido enlace «Saltar al contenido» con foco visible y destino #contenido en las 16 páginas internas de Académica, Admisiones y Nosotros.
+7. Marcada la ruta exacta en el menú interno de las 16 páginas: aria-current="page" cuando no hay fragmento y aria-current="location" para la sección anclada, evitando dos estados activos a la vez.
+8. Portal Node: el módulo activo del menú ahora se indica visualmente y con aria-pressed; se añadieron estados iniciales/vacíos y reintento cuando falla la carga.
+9. Portal Node: primera gráfica de notas con filtros por estudiante, materia y periodo, escala 0–5, tabla equivalente y aviso de alcance; el servidor ya permite servir grades-view.js y se descartan respuestas de módulos que ya no están seleccionados. Pendiente probar con PostgreSQL sintético y revisar renderizado.
+10. El seed demo ahora genera notas sintéticas explícitas para los tres estudiantes, tres materias y cuatro periodos, y la guía documenta su falta de validez académica. Pendiente ejecutar en DB vacía de prueba.
+11. Añadidas marcas visuales 0, 2,5 y 5 al eje de cada gráfico; los valores y la tabla siguen siendo la alternativa textual.
+12. Verificación de entorno: Docker no conecta con su daemon y no hay PostgreSQL en 127.0.0.1:5432 ni Portal Node en 127.0.0.1:3000; por eso el seed y el renderizado real continúan pendientes.
+13. Portada: los fondos de estrellas usan alt vacío (son decorativos) y carga diferida; el logo del pie y del menú móvil también se difiere. Se conserva eager/fetchpriority alto para el logo superior y el hero.
+14. Auditoría de assets: el hero ya sirve variantes WebP 768/1440 y la galería social WebP 480/960 con lazy-load/srcset. Solo se encontró el logo PNG cuadrado de 900×900 (≈489 KB); assets/placeholder/logo.svg es explícitamente de muestra y no debe sustituirlo. Optimización del logo queda pendiente de una variante fiel.
+15. Añadida búsqueda temática accesible a la portada con filtros de tema/nivel; las páginas de demostración se etiquetan y todos los destinos del índice se comprobaron contra archivos/IDs existentes.
+16. La revisión del buscador detectó y corrigió el ancla #contacto que usaban menús y pie sin destino; ahora lleva a la columna de contacto.
+17. Los 22 enlaces «Saltar al contenido» enfocan el `<main>` con `tabindex="-1"`; las páginas internas muestran foco visible. Verificación estática: 22/22 destinos están presentes y enfocables.
+18. Menú móvil: el ciclo de foco incluye controles enfocables adicionales, recupera el foco si intenta salir del diálogo modal y maneja el caso sin elementos disponibles. `node --check js/main.js` pasó; falta revisión interactiva en navegador.
+19. Rendimiento de imágenes: eliminada la asignación JavaScript genérica de 480×600; todos los `<img>` HTML declaran dimensiones. Hero WebP medido en 614×768 y 1100×1375; corregidos los descriptores `srcset`. El JS conserva `decoding="async"`. Auditoría estática: 0 imágenes sin dimensiones.
+20. Portal: límites del formulario alineados con el backend (correo 254, contraseña 128, nombre 120, grado 40, sede 80 y texto largo 4000); los fallos de conexión y respuestas no JSON muestran mensajes de recuperación legibles.
+21. Portal: los formularios de contraseña dinámica declaran autocomplete current-password/new-password según el campo, facilitando gestores de contraseñas sin alterar la validación.
+22. Portal: el alta de estudiante solo ofrece cuentas estudiantiles activas y aún sin vínculo, consultando asignaciones antes de crear para evitar rechazos previsibles del servidor.
+23. Backend del portal: las notas, periodos y valores COP ahora rechazan tipos JSON no numéricos (por ejemplo booleanos), manteniendo compatibles los números y cadenas numéricas de formularios.
+24. Bitácora del portal: el endpoint sigue limitado al rol admin y ahora devuelve columnas explícitas de acción, entidad, fecha y nombre del actor; evita exponer automáticamente futuras columnas de la tabla.
+25. Servidor Node: los escapes porcentuales inválidos en rutas estáticas responden 400 «Ruta inválida» en vez de confundirse con una falla del servicio.
+26. Gráfica de notas: el lector de datos históricos aplica el mismo criterio numérico que el backend y omite metadatos con tipos incorrectos, como booleanos, en vez de mostrarlos como calificaciones.
+27. Tabla móvil de calificaciones: la región con desplazamiento horizontal ahora es enfocable, tiene nombre accesible y mantiene la tabla semántica; se conserva el ancho mínimo en móvil para leer sus columnas.
+28. Acceso Portal BHS: el formulario usa POST explícito y acción de login para impedir que credenciales acaben en la URL; el backend acepta el fallback urlencoded solo para login, redirige al panel si funciona y devuelve una página HTML genérica y segura ante error cuando no hay JavaScript.
+29. Seguridad de acceso: purga periódica de intentos de login vencidos y nuevo índice por expiración para evitar acumulación indefinida; limpieza oportunista como máximo cada 60 segundos por proceso.
+30. Portal: la región de contenido comunica `aria-busy` al cargar el panel y cada módulo; el estado se retira en éxito, error y cuenta sin módulos, incluyendo reintentos.
+31. Auditoría del portal: vista administrativa en español con acción, actor y fecha legible, estado vacío, carga accesible, error recuperable y reintento; deja de imprimir nombres crudos de columnas.
+32. Sesiones Portal BHS: cookie revocada en logout, cambio de contraseña y detección de sesión inválida/expirada; el borrado reutiliza Path, SameSite, HttpOnly y Secure de producción.
+33. Cabeceras del servidor: cámara, micrófono y geolocalización quedan deshabilitados; HSTS se envía solo bajo NODE_ENV=production. Revisión de métodos confirma que mutaciones requieren origen válido y token CSRF de sesión.
+34. Gráfica BHS: materias y periodos disponibles se recalculan según el estudiante y la materia seleccionados; filtros dependientes se desactivan hasta elegir estudiante y no ofrecen combinaciones sin calificaciones.
+35. Gráfica de notas: se carga un máximo de 200 calificaciones recientes por estudiante seleccionado; al llegar al límite se advierte que pueden faltar notas anteriores.
+36. Integridad de notas: la API acepta studentId solo tras comprobar el acceso de la cuenta; la consulta filtra por esa persona antes de aplicar LIMIT 200. El gráfico carga al seleccionar estudiante y descarta respuestas tardías si se abandona la vista.
+37. Gráfica de notas: estudiante, materia y periodo quedan guardados mientras el usuario abre y guarda el formulario de registro; al volver, se rehidratan los filtros que siguen disponibles y se limpian los que ya no aplican.
+
+### Próxima ronda
+
+1. Revisar visualmente admisiones, directorio de sedes y gráfica en móvil/escritorio cuando el navegador local esté disponible.
+2. Confirmar manualmente que las búsquedas de Google Maps presenten resultados razonables para Concepción, Country y Turbaco antes de afirmar que conducen a las sedes.
+
+### Ronda 38
+
+- Los cinco teléfonos del directorio de portada, el teléfono del pie y los teléfonos de la página interna de sedes ahora son enlaces `tel:`; en móviles permiten iniciar una llamada.
+- Se conserva el botón de copiar del directorio, que sigue tomando el texto del enlace telefónico adyacente. Los enlaces usan el foco visible general del sitio.
+- Verificación estática: 6 enlaces `tel:` en portada (5 directorio y 1 pie) y 5 en la página interna; cero números no coincidentes y los 5 botones de copiar conservan el enlace telefónico como texto adyacente. `git diff --check` limpio en los archivos de esta ronda. No se pudo validar una llamada real ni revisar visualmente en navegador.
+- Pendiente: capturar el directorio en móvil/escritorio, validar que los enlaces externos de mapas abran destinos correctos y medir contraste de foco/enlaces.
+
+### Ronda 39
+
+- Revisión estática de la gráfica del Portal: conserva filtros por estudiante/materia/periodo, escala visible 0–5, valor y cantidad por materia, alternativa en tabla, estados de carga/error y aviso del límite. No se encontró un defecto de código que justificara cambiar el cálculo; el renderizado en móvil/escritorio sigue sin evidencia visual.
+- Medición WCAG de contraste de los enlaces de sedes: texto por sede sobre blanco 10.14:1–16.77:1; WhatsApp verde sobre su fondo claro 7.23:1; foco morado sobre blanco 16.14:1. Superan 4.5:1 en las combinaciones medidas. Es una comprobación de colores declarados, no inspección de todos los estados renderizados.
+- Las dos rutas de Crespo son búsquedas de Google Maps con las direcciones visibles; los tres enlaces cortos de Concepción, Country y Turbaco no fueron accesibles al verificador web. Se conservan sin sustituirlos por búsquedas que pudieran apuntar a otra ubicación.
+- Próximo paso: inspección visual real del directorio y la gráfica en escritorio y móvil; validar esos tres enlaces desde un navegador que pueda resolverlos.
+
+### Ronda 40
+
+- La materia admite hasta 80 caracteres en los formularios. La etiqueta del promedio ahora tiene `min-width: 0` y `overflow-wrap: anywhere`, para evitar que una materia larga sin espacios desborde horizontalmente la fila del gráfico en móviles o con zoom.
+- Verificación estática: el límite de 80 caracteres está en `portal/academic-fields.js` y `server/validation.js`; el estilo de ajuste existe en `portal/live.css`. No se pudo inspeccionar el resultado renderizado porque el entorno impide abrir sockets locales.
+- Pendiente: validar visualmente a 320 px, escritorio y zoom; revisar la navegación a enlaces de mapas desde navegador.
+
+### Ronda 41
+
+- Añadido el botón «Limpiar búsqueda y filtros»: solo aparece cuando hay una consulta/filtro activo, limpia todos los controles, restaura el estado inicial y devuelve el foco al campo de búsqueda.
+- Revisión estática previa: los 22 destinos del índice de búsqueda corresponden a archivos o anclas existentes. Pendiente validar interacción y foco con lector de pantalla/navegador.
+
+### Ronda 42
+
+- La página principal de admisiones ahora aclara que la secuencia es orientativa, no inicia una inscripción ni garantiza cupo, y que disponibilidad, requisitos, fechas y condiciones deben confirmarse con el colegio.
+- Se añadió una nota visible de alto contraste y ancho de lectura limitado; la hoja de estilos ya adapta el encabezado y contenido a móvil.
+- Revisión estática de los enlaces locales de criterios, trámites y útiles: 0 destinos faltantes. Pendiente comprobar el aspecto renderizado y el flujo real de WhatsApp en navegador.
+
+### Ronda 43
+
+- Retirada del menú móvil la sección «Áreas de aprendizaje», que solo contenía un `<summary>` sin enlaces y no era generada por JavaScript. El contenido académico utilizable ya está disponible bajo «Académica».
+- Eliminados los estilos de esa sección vacía; no se retiraron páginas o destinos reales.
+- Verificación estática posterior: quedan 25 enlaces en el menú móvil y todos sus destinos locales corresponden a archivos o IDs existentes; no quedan referencias a `caj-areas`.
+- Pendiente confirmar en navegador la altura, orden visual y navegación por teclado del menú después del cambio.
+
+### Ronda 44
+
+- Los resultados del buscador siguen actualizándose al escribir, pero el anuncio en `role="status"` ahora espera 400 ms de pausa para evitar repetir el conteo en cada tecla.
+- Envío del formulario, cambios de filtros, limpieza e inicio comunican el estado inmediatamente; se cancela cualquier anuncio de escritura pendiente cuando llega una acción inmediata.
+- Revisión estática: cada rama de estado del render actualiza el anuncio y la limpieza sigue devolviendo el foco al campo. Falta validar anuncios con lector de pantalla real.
+
+### Ronda 45
+
+- El tema «Académica» del buscador ahora incluye también las páginas de preescolar, primaria y bachillerato. Antes las excluía, por lo que combinar «Académica» con un nivel daba cero coincidencias aun cuando existía una página válida.
+- El filtro «Niveles» permanece disponible para quien quiera limitarse únicamente a esos tres resultados.
+- Revisión estática de lógica: ambos filtros se intersectan sobre las mismas etiquetas de nivel. Falta probar las combinaciones en navegador.
+
+### Ronda 46
+
+- En la sección de cifras, el contador «2027» estaba asociado a una meta de reconocimiento, mezclando un año aspiracional con cantidades de sedes/niveles/idiomas. Se reemplazó por «6 valores institucionales», cantidad que coincide con las seis tarjetas visibles en la misma portada.
+- La sección conserva ahora cuatro contadores de cantidades y no presenta el año objetivo como si fuera un dato estadístico.
+- Verificación estática: seis tarjetas de valores institucionales y contador actualizado a seis. Pendiente validar el conteo animado en navegador.
+
+### Ronda 47
+
+- Los cinco enlaces «Cómo llegar» y cinco contactos de WhatsApp del directorio de sedes tienen ahora nombres accesibles únicos con la sede y, en Crespo, el nivel correspondiente. Los textos visibles y destinos no cambiaron.
+- Verificación estática: 10 enlaces de acción en sedes; 10 con `aria-label` contextual. Falta revisión con lector de pantalla y navegación real.
+
+### Ronda 48
+
+- Corregida una confirmación engañosa del botón «Copiar»: la animación «✓ Copiado» ahora solo se activa tras éxito real de Clipboard API o del fallback `execCommand`; si falla, no afirma que copió.
+- La confirmación accesible del estado y la señal visual comparten el mismo resultado. Las confirmaciones rápidas repetidas también cancelan su temporizador anterior para no restaurar el texto antes de tiempo.
+- Revisión estática: `motion-extra.js` escucha el evento `phonecopied`, que solo se emite en ramas de copia exitosa de `sedes.js`. Falta verificar permiso de portapapeles en navegador real.
+
+### Ronda 49
+
+- Medido el color real del foco global (`#C8281E`): contraste 5.56:1 sobre blanco y 4.88:1–5.12:1 sobre los fondos claros de las tarjetas de sedes. No hace falta cambiar el contorno.
+- Corregidos comentarios de la paleta raíz: `--vino` y `--vino-d` son morados, `--oro` contiene un rojo y su nombre se marca como heredado, y `--noche` describe el fondo oscuro del pie. No se alteraron valores de color.
+- Verificación estática de CSS; no sustituye inspección visual del foco ni prueba de teclado en navegador.
+
+### Ronda 50
+
+- Auditoría sintáctica de enlaces externos de la portada: 25 URLs `http/https`, todas con esquema y host válidos; 12 enlaces `target="_blank"` y los 12 declaran `rel="noopener"`.
+- Esta validación no confirma que los tres enlaces cortos de Google Maps apunten a las sedes correctas; siguen pendientes de comprobación en navegador.
+
+### Ronda 51
+
+- El anuncio de estado de la gráfica ahora comunica estudiante, materia y periodo junto al conteo de notas; si no hay coincidencias, anuncia también el contexto de los filtros. Esto ayuda a confirmar qué datos alimentan el promedio después de cambiar un selector.
+- El encabezado visible reutiliza el nombre ya resuelto del estudiante. No se cambiaron consulta, acceso a datos ni cálculo de promedios.
+- Revisión estática: el mensaje usa los valores aplicados después de normalizar los filtros dependientes. Falta validar el anuncio con lector de pantalla y datos reales del Portal.
+
+### Ronda 52
+
+- El aviso del límite de notas ya no aparece automáticamente cuando existen exactamente 200 registros. La consulta autorizada y filtrada por estudiante puede obtener una fila adicional como prueba; el gráfico descarta esa fila y conserva el máximo visible de 200.
+- El aviso se muestra solo cuando esa fila 201 confirma que hay más registros y explica que el resumen puede no representarlos todos.
+- Revisión estática: el parámetro `studentId` continúa validándose y autorizándose antes de llamar `visible`; `LIMIT` es parametrizado, la consulta filtrada alcanza como máximo 201 filas y el render usa `slice(0, 200)`. Falta comprobarlo con PostgreSQL de prueba.
+
+### Ronda 53
+
+- Revisión de todos los puntos de llamada a `visible()`: solo la ruta GET de notas con `studentId` puede pedir 201 filas, tras validar el identificador y autorizar acceso; las demás rutas usan 200.
+- El aviso del módulo ahora describe con precisión que el resumen visible usa hasta 200 notas recientes del estudiante seleccionado, sin afirmar que la consulta de detección recupere solo 200.
+- Verificación estática únicamente. Sigue pendiente una prueba de integración con PostgreSQL autorizado para los escenarios de 200 y 201+ notas.
+
+### Ronda 54
+
+- El estado vacío de los módulos del Portal ahora identifica la sección: «No hay registros de tareas/asistencia/comunicados/etc. para mostrar», en lugar del mensaje genérico «Sin registros».
+- Se conserva «Crear registro» para los roles que sí tienen permiso; no se afirma que la cuenta carezca de datos fuera de su alcance.
+- Revisión estática: el mensaje deriva del nombre local del módulo; los errores de carga ya ofrecen reintento. Falta validar con datos reales y lector de pantalla.
+
+### Ronda 55
+
+- Auditoría, usuarios, asignaciones y creación de estudiante ahora descartan respuestas de red tardías cuando el administrador ya cambió de sección; errores de carga en las vistas de administración ofrecen reintento y estado vacío concreto.
+- Los formularios de edición de usuarios y registros evitan volver a dibujar la sección previa si la petición termina después de navegar a otra vista. El acceso a «Crear estudiante» queda en la lista de usuarios, incluso después de volver de un formulario.
+- Revisión estática de los tokens de vista compartidos y sus guardas. No se ejecutó suite de pruebas ni se pudo validar con navegador o PostgreSQL; las consultas y cambios de datos requieren esas verificaciones en una instancia de prueba.
+
+### Ronda 56
+
+- El gráfico de notas recibe ahora la vigencia de su pantalla: si se cambia de sección mientras carga el estudiante, descarta tanto el resultado como el error/reintento de esa consulta.
+- Los errores de botones y formularios solo actualizan el estado si el control que inició la acción aún pertenece a la interfaz; acciones de registros también comprueban que el módulo siga vigente antes de refrescar o anunciar resultados.
+- Verificación estática de las firmas y guardas, sintaxis JavaScript y espacios del diff. En esta ronda todavía no se cancelaba la red; esa mejora se implementó en la ronda 57. No se probaron interacciones en navegador.
+
+### Ronda 57
+
+- Se añadió cancelación real con `AbortController` para consultas GET al cambiar de vista; una consulta nueva de notas también cancela la petición del estudiante anterior. Las escrituras POST/PUT/DELETE no reciben la señal de vista y pueden terminar normalmente aunque el usuario navegue.
+- La carga inicial comprueba que su vista siga activa después de obtener identidad y estudiantes, y un rechazo por cancelación no se presenta como error genérico si otra carga reemplazó la inicial.
+- Verificación estática de la propagación de señales, manejo de `AbortError`, sintaxis de los módulos afectados y limpieza de diff. No se midió cancelación en navegador ni servidor; falta prueba integrada para asegurar compatibilidad con todos los navegadores objetivo y middleware de red.
+
+### Ronda 58
+
+- La carga inicial del Portal ahora descarta la respuesta de `/me` o `/students` si ya fue reemplazada por otra inicialización; su manejador de error solo dibuja el fallo cuando esa carga sigue vigente.
+- Las cancelaciones conservan `AbortError` en vez de traducirlo a “problema de conexión”, permitiendo que cada vista trate el aborto como navegación normal. Revisado que las lecturas de gestión comparten la señal de vista y que la carga del gráfico además enlaza su controlador local con la señal de vista; las mutaciones no heredan esa señal.
+- Comprobación estática: sintaxis de los módulos y `git diff --check`. No se verificó el comportamiento en navegador ni se ejecutó una prueba de integración.
+
+### Ronda 59
+
+- El envío común de formularios ahora valida antes de enviar y bloquea reentradas mientras una petición está en curso, incluso si se disparan dos eventos submit muy seguidos.
+- El formulario expone `aria-busy` durante el guardado y el botón indica «Guardando…»; en éxito o error el control se restaura y los datos ingresados permanecen disponibles si la operación falla.
+- Revisión estática: validación nativa, bloqueo local y restauración en `finally`; sintaxis de `live.js` y limpieza de diff. No se simuló una petición lenta/doble en navegador ni se probó una respuesta ambigua de red contra el backend.
+
+### Ronda 60
+
+- Cada transición de vista limpia el anuncio global anterior para que no quede visible un mensaje de carga, error o éxito de otra pantalla. La carga inicial vuelve a anunciar «Cargando tu portal…» después de limpiar; cada módulo actualiza su propio estado.
+- Al montar Notas, el anuncio global de carga se limpia y el componente conserva su propio estado accesible de selección/carga/resultados, evitando que «Cargando Notas…» quede anunciado después de terminar.
+- Revisión estática de los puntos de transición, sintaxis JavaScript y `git diff --check`. No se inspeccionó el anuncio con lector de pantalla ni en navegador.
+
+### Ronda 61
+
+- «Ver entrega» ya muestra la respuesta en la misma tarjeta de tarea, dentro de una región `role=status`, con estados de carga y vacío, botón para actualizar y un mensaje de error con reintento.
+- La consulta respeta la vigencia del módulo y la tarjeta; cambiar de sección descarta el resultado y la cancelación no se presenta como fallo. El servidor usa una restricción única por estudiante/tarea y `ON CONFLICT ... DO UPDATE`, por lo que reintentar una entrega la actualiza en vez de duplicarla.
+- Verificación estática de ruta/controlador y sintaxis. No se comprobó con sesión real ni navegador; el contenido sensible de la entrega depende de que los controles de acceso del backend se validen con usuarios de prueba.
+
+### Ronda 62
+
+- Ajustada la barra del gráfico de notas: se retiró el borde dorado que podía dibujar unos píxeles incluso para un promedio de cero y se añadió una marca vertical en 2,5, alineada con la escala visible 0–2,5–5.
+- El valor numérico, etiqueta accesible del medidor y tabla siguen siendo la fuente exacta; la marca central solo ayuda a comparar visualmente.
+- Revisión estática del selector y valores CSS, sintaxis JS de los módulos de notas y `git diff --check`. No se midió contraste renderizado ni se inspeccionó en móvil/escritorio con navegador.
+
+### Ronda 63
+
+- Las tarjetas del módulo Tareas ahora presentan la materia y fecha de entrega en etiquetas separadas, con nombres comprensibles y fecha localizada en español colombiano; se conservan detalle y fecha de publicación.
+- La fecha se interpreta como fecha de calendario UTC para evitar que el formato localizado la desplace al día anterior por la zona horaria del dispositivo. Los campos solo aparecen cuando metadata contiene valores utilizables.
+- Verificación estática de los campos aceptados por `server/validation.js`, sintaxis y `git diff --check`. Sin inspección visual en navegador; el estado de entrega se sigue consultando aparte y no se infiere de la fecha.
+
+### Ronda 64
+
+- La longitud de la barra, el número visible y el valor del medidor accesible usan ahora el mismo promedio redondeado a una décima; antes la barra se dibujaba con el valor exacto y podía no corresponder del todo con su etiqueta.
+- Reforzado el marcador de 2,5 con contorno para que se distinga mejor sobre la pista clara y sobre el tramo morado. La escala numérica y la tabla continúan disponibles como referencias exactas.
+- Verificación estática del cálculo y CSS, sintaxis de `grades-view.js`/`live.js` y `git diff --check`. No se renderizó en navegador ni se midió contraste mediante píxeles.
+
+### Ronda 65
+
+- El vacío del gráfico distingue entre administración sin perfiles creados, estudiante con cuenta no vinculada y otras cuentas sin estudiantes asignados; administración recibe un acceso directo a Usuarios para crear el primer perfil.
+- En módulos que requieren un estudiante, se oculta «Crear registro» si la selección estaría vacía y se explica cómo resolverlo. Comunicados conserva la creación sin perfil porque admite destinatario comunidad.
+- Verificación estática contra las reglas reales de `/api/students` y el formulario de comunicados; sintaxis de los módulos, y `git diff --check`. No se simuló cada rol contra PostgreSQL; confirmar asignaciones con cuentas de prueba sigue pendiente.
+
+### Ronda 66
+
+- Al abrir Usuarios desde el estado vacío, y al cambiar entre lista de usuarios, edición, creación de estudiante y asignaciones, el foco se traslada al encabezado del panel una vez que su contenido está listo. El encabezado usa `tabindex=-1`: recibe foco programático sin agregarse a la secuencia normal de Tab.
+- Se aplica también tras errores/reintentos de esos paneles, para que el foco no quede en un botón retirado del DOM.
+- Verificación estática de los destinos de foco y existencia del encabezado, sintaxis de `manage-users.js` y `git diff --check`. No se validó con teclado/lector de pantalla en navegador.
+
+### Ronda 67
+
+- El Portal ahora mueve el foco al encabezado al cambiar entre módulos, abrir Notas, ver Auditoría, entrar a formularios y recuperar errores. Los estados iniciales sin módulos o con fallo de carga también incluyen un título enfocable.
+- Los encabezados reciben `tabindex=-1` solo al enfocar por código, así no añaden paradas extra a Tab; el indicador global `:focus-visible` conserva el contorno visible.
+- La acción de gestión sigue apareciendo únicamente para administradores (comprobado en la construcción del menú y los vacíos); sus paneles conservan el foco al cambiar entre lista, formularios y asignaciones.
+- Verificación estática de llamadas/destinos de foco, sintaxis de `live.js` y `manage-users.js` y `git diff --check`. Falta validar navegación y anuncios con teclado/lector de pantalla real.
+
+### Ronda 68
+
+- Corregida una fuga pequeña de listeners en Notas: al limpiar la selección de estudiante, la función salía antes del `finally`, pero ya había registrado el listener de cancelación de la vista. Ahora solo lo registra cuando hay un estudiante válido y justo antes de iniciar la solicitud que sí garantiza su eliminación en `finally`.
+- La selección vacía sigue invalidando una carga anterior, limpiando resultados y devolviendo el estado de carga a falso.
+- Revisión estática de las salidas previas y del bloque `try/finally`, sintaxis de `grades-view.js` y `live.js`, y `git diff --check`. No se simuló una secuencia repetida de selección en navegador.
+
+### Ronda 69
+
+- La vista «Ver entrega» ahora conserva también `created_at` que devuelve el servidor y muestra «Entregada el …» en formato local `es-CO` junto al contenido. Si la fecha no se puede interpretar, mantiene el contenido sin mostrar una fecha inventada.
+- Revisado que una carga abortada al cambiar de sección no deja bloqueado un control visible: la tarjeta sale del DOM y el `finally` restaura el estado; el error recuperable mantiene el botón para reintentar.
+- Verificación estática del contrato GET de entregas, sintaxis de `live.js` y `git diff --check`. No se verificó con una entrega real ni navegador.
+
+### Ronda 70
+
+- Los botones del Portal tienen altura mínima global de 44 px; antes solo los botones de navegación garantizaban ese tamaño y varias acciones quedaban alrededor de 42 px.
+- Las acciones repetidas en listas ahora anuncian contexto en su nombre accesible: editar usuario/registros, eliminar el registro indicado, abrir la entrega o responder una tarea concreta y retirar el acceso de una persona a un perfil concreto.
+- Verificación estática de las etiquetas/contextos, sintaxis de los módulos JS y `git diff --check`. No se hizo medición visual de tamaños ni prueba con lector de pantalla/dispositivo táctil.
+
+### Ronda 71
+
+- La página de admisiones presenta los tres pasos ya existentes como un recorrido visual numerado y conectado; conserva la lista ordenada para tecnologías de asistencia y no añade requisitos ni fechas.
+- Se reforzó la nota de que disponibilidad y condiciones deben confirmarse con el colegio, y el CTA queda más fácil de alcanzar en pantallas pequeñas.
+- Revisión estática de la jerarquía CSS y del contenido fuente: pasos, cautela y enlace de contacto permanecen visibles sin JavaScript. Pendiente inspección visual real en móvil/escritorio, teclado y zoom.
+
+### Ronda 72
+
+- El gráfico de calificaciones ahora explica junto a la escala qué representa cada barra, cómo se lee el número de notas y qué cambia al filtrar por periodo. La descripción también queda asociada programáticamente a la lista gráfica para tecnologías de asistencia.
+- Auditoría estática del índice de búsqueda: los 22 destinos curados apuntan a archivos y anclajes existentes; no se hallaron enlaces rotos.
+- Verificación de sintaxis de `grades-view.js` y limpieza de cambios. Pendiente renderizar el gráfico en navegador con datos PostgreSQL de prueba y comprobarlo con lector de pantalla.
+
+### Ronda 73
+
+- La tabla de calificaciones muestra en móvil una instrucción visible para desplazarse horizontalmente; en pantallas amplias se oculta para evitar ruido. Las celdas pueden ajustar texto largo dentro de las columnas disponibles.
+- La región desplazable referencia esa instrucción con `aria-describedby` y conserva su nombre accesible, su foco por teclado y la tabla semántica.
+- Verificación de sintaxis de `grades-view.js`. Pendiente probar el gesto táctil y la lectura a 320 px en navegador real.
+
+### Ronda 74
+
+- Los cinco enlaces de ubicación del directorio ya abren una búsqueda de Google Maps construida con el nombre BHS y la dirección publicada; se quitaron tres enlaces cortos cuyo destino no se pudo comprobar.
+- El texto y el nombre accesible ahora dicen «Buscar en Google Maps», explicando que es una búsqueda y no un pin verificado. Los enlaces abren otra pestaña con `rel="noopener noreferrer"`.
+- Verificación estática: cinco búsquedas contienen direcciones presentes en las tarjetas y salen de Google Maps; ningún `maps.app.goo.gl` queda en el directorio. La herramienta web no pudo resolver los enlaces cortos previos; la precisión de resultados de búsqueda debe confirmarse manualmente en Maps. No se añadieron coordenadas ni se afirma que el resultado sea la sede.
+
+### Ronda 75
+
+- Corregida una contradicción en README: ahora distingue el sitio estático, el prototipo activo Node/PostgreSQL y la versión vieja del portal que queda como referencia. La advertencia de seguridad ya no afirma erróneamente que el portal Node guarda todo en el navegador o carece de autenticación.
+- `NOTIFICACIONES.md` ahora avisa desde el inicio que cubre el frontend Supabase antiguo; no promete que PWA/Web Push estén disponibles en el portal Node.
+- Revisión de referencias en `portal/app.html`, `portal/index.html`, `portal/live.js`, `NODE-POSTGRES.md` y documentación. No se modificaron capacidades del portal ni se corrieron pruebas.
+
+### Ronda 76
+
+- Las páginas internas de Académica, Admisiones y Nosotros ahora muestran una ruta accesible Inicio → sección → título actual. Los enlaces de nivel llevan a secciones existentes y el título actual se toma del `<h1>` de cada página.
+- La ruta se genera en el script compartido de página actual, conserva la navegación propia de cada sección y usa texto/elementos DOM para evitar inyectar HTML.
+- Comprobación estática: 16 páginas internas cargan el script compartido; sintaxis JS válida. El contrato de Notas también se cotejó con el servidor y la interfaz: autorización por estudiante, tope y avisos coinciden, por lo que no se cambió el cálculo. Pendiente inspección con teclado y móvil.
+
+### Ronda 77
+
+- El servidor Node ahora se niega a arrancar en `NODE_ENV=production` si la contraseña de `DATABASE_URL` conserva `bhs_local_only`, el valor local de ejemplo compartido también por Compose.
+- `.env.example` identifica esa credencial como local y `NODE-POSTGRES.md` pide gestionar una contraseña única desde el proveedor de secretos antes de producción. El seed ya rechazaba producción; esta validación cubre el arranque del servidor.
+- Verificación de sintaxis de `server/index.js` y revisión estática de la condición/valor coincidente. No se ejecutaron pruebas ni se intentó conectar a producción.
+
+### Ronda 78
+
+- Producción ahora exige que `APP_ORIGIN` sea un origen HTTPS exacto sin ruta ni barra final; evita aceptar una subruta que no coincide con las rutas absolutas `/api` y los recursos del portal.
+- Los archivos estáticos se resuelven desde la ubicación de `server/index.js`, no desde `process.cwd()`, y `PORT` rechaza valores no enteros o fuera del rango válido.
+- `NODE-POSTGRES.md` documenta la forma correcta detrás del proxy. `node --check server/index.js` pasó; no se iniciaron servicios ni se ejecutaron pruebas.
+
+### Ronda 79
+
+- La auditoría de posiciones confirmó que la barra móvil, el botón de WhatsApp y el asistente mantienen separación vertical con la barra del sistema. No cambié esas distancias.
+- Corregido el estado oculto de la barra: al estar fuera de pantalla por `transform`, ahora también tiene `visibility:hidden`, así sus enlaces no quedan expuestos ni enfocables mientras está oculta. Al añadir la clase `.on`, se muestra junto con la transición.
+- Se sincronizaron `css/styles.css` y el bundle servido `css/site.css`. Revisión estática de las reglas y del evento scroll que alterna `.on`; pendiente probar tabulación, lector de pantalla y móvil en navegador.
+
+### Ronda 80
+
+- Las 16 páginas internas de Académica, Admisiones y Nosotros declaran ahora `lang="es-CO"`, igual que el sitio principal y el Portal. Antes todas usaban `lang="es"`, sin indicar que el contenido y la pronunciación están dirigidos a Colombia.
+- Verificación estática: 16/16 páginas internas tienen el idioma regional y no quedan declaraciones genéricas `lang="es"` en esos directorios. La navegación por lector de pantalla aún requiere una comprobación real con tecnología de asistencia.
+
+### Ronda 81
+
+- El estado sin resultados de la búsqueda ahora describe la consulta, tema y nivel activos y aconseja cambiarlos o limpiarlos; antes mostraba sugerencias genéricas aunque los filtros elegidos fueran incompatibles.
+- El mensaje sigue en la región `role=status` existente y el botón «Limpiar búsqueda y filtros» aparece mientras haya criterios activos.
+- `node --check js/site-search.js` pasó. Pendiente probar combinaciones desde navegador y confirmar los anuncios con lector de pantalla.
+
+### Ronda 82
+
+- Los botones circulares de grados conservan su número visible, pero ahora cada nombre accesible dice qué nivel seleccionar (por ejemplo, «Seleccionar Primero»). El conjunto se anuncia como grupo «Grados de Primaria/Bachillerato/Preescolar».
+- La selección activa sigue comunicándose con `aria-pressed`; las pestañas y el control deslizante conservan sus estados/valores actuales.
+- `node --check js/main.js` pasó. Falta validar el orden y anuncio con lector de pantalla, teclado y toque en móvil.
+
+### Ronda 83
+
+- Añadido un resumen visual esquemático para orientar a las cuatro fichas de sede desde el directorio. Cada opción enlaza a una tarjeta y conserva la lista completa de direcciones, teléfonos y búsquedas en Maps debajo.
+- El texto aclara que el esquema no representa distancias ni ubicaciones exactas. No se añadieron pines, coordenadas ni datos nuevos.
+- En móvil las cuatro opciones se reorganizan en dos columnas; hay foco visible y se desactiva el movimiento hover con movimiento reducido.
+- Revisión estática de IDs y enlaces internos, reglas responsivas/reduced-motion y `git diff --check`. Pendiente comprobar visualmente contraste, zoom, foco y lectura a 320 px en navegador.
+
+### Ronda 84
+
+- Los menús «Servicios» de escritorio y móvil ya llevan Preescolar, Primaria y Bachillerato a sus páginas académicas respectivas. Antes las tres opciones saltaban al mismo selector general de portada.
+- Confirmado que los tres archivos de destino existen. Se mantiene el contenido de páginas, sin añadir información académica.
+- Verificación estática de ambos menús, existencia de destinos y `git diff --check`. Pendiente prueba de recorrido con teclado y pantalla móvil.
+
+### Ronda 85
+
+- El enlace dinámico del selector educativo ahora abre la página académica del nivel elegido. Antes «Conoce Preescolar/Primaria/Bachillerato» llevaba en todos los casos al bloque genérico de admisiones.
+- El destino se deriva de la clave de etapa ya definida en los datos del selector; las tres páginas existen y el script solo se carga en la portada.
+- `node --check js/main.js` y `git diff --check` pasaron. Pendiente comprobar el recorrido interactivo en navegador.
+
+### Ronda 86
+
+- La nota del gráfico ya explica que los promedios usan hasta 200 calificaciones «según el orden de registro del portal». Antes decía «recientes», aunque la consulta del servidor ordena por ID descendente y no por fecha.
+- Se cotejó el texto con `server/index.js`: la consulta de registros usa `ORDER BY r.id DESC` y entrega hasta 201 filas para que la interfaz detecte si supera el límite visible de 200.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron. No se cambió el orden ni el cálculo de las notas.
+
+### Ronda 87
+
+- La alternativa tabular del gráfico ahora marca cada materia como encabezado de fila (`th scope="row"`). Antes «Materia» estaba en el encabezado de columna, pero el nombre de cada fila también se generaba como celda de datos, dificultando asociar materia con periodo, nota y evaluación en un lector de pantalla.
+- Los encabezados de columna existentes siguen declarados con `scope="col"`; no se alteran datos ni filtros.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron. Pendiente verificar el anuncio de filas con lector de pantalla real.
+
+### Ronda 88
+
+- Corregida estructura HTML inválida en las páginas de proyecto educativo y sedes: había un párrafo abierto inmediatamente antes del menú institucional. Se retiró el elemento envolvente incorrecto y se conserva la navegación semántica.
+- La búsqueda encontró dos casos reales; los demás párrafos cercanos al menú sí estaban cerrados y se dejaron intactos.
+- Revisión estática confirmó que no quedan aperturas `<p><nav` en Académica, Admisiones o Nosotros; `git diff --check` pasó. Pendiente inspección del árbol accesible en navegador.
+
+### Ronda 89
+
+- El selector visual de sedes cambia a una columna en pantallas de 380 px o menos. En dos columnas, cada tarjeta quedaba demasiado estrecha para nombres como «Concepción» y el detalle del sector.
+- Entre 381 y 720 px conserva dos columnas; en pantallas mayores mantiene las cuatro opciones en línea. No cambian destinos ni información.
+- Revisión estática de cascada/responsive y `git diff --check` pasó. Falta comprobar el render real a 320, 375 y 390 px.
+
+### Ronda 90
+
+- La búsqueda del sitio ahora incluye los destinos existentes «Vida escolar» y «Galería de fotos», que antes no podían aparecer en resultados aunque eran páginas públicas.
+- Añadido el filtro temático «Vida escolar» para encontrar ambas páginas. Las descripciones reflejan que son experiencias compartidas, fotos y enlaces sociales; no se presentan como un servicio de noticias en tiempo real.
+- `node --check js/site-search.js`, verificación estática de filtro/destinos y `git diff --check` pasaron. Pendiente probar búsqueda y filtro desde navegador y lector de pantalla.
+
+### Ronda 91
+
+- Los botones de módulos del Portal ahora declaran `aria-controls="view"`, asociando cada sección seleccionable con la región dinámica que actualiza.
+- El conjunto ya tenía el nombre accesible «Secciones» en el HTML; no se duplicó. Las acciones de Usuarios, Auditoría, Mi cuenta y Salir no se etiquetaron como control del panel porque realizan flujos distintos.
+- `node --check portal/live.js` y `git diff --check` pasaron. Pendiente probar la navegación con lector de pantalla real.
+
+### Ronda 92
+
+- El menú de módulos del Portal ya no suma los márgenes globales de cada botón al espacio (`gap`) del contenedor. Esto recupera ancho útil en móvil y evita saltos de línea innecesarios entre secciones.
+- Se conserva el diseño flexible con salto de línea, el espaciado del menú y el alto táctil mínimo de 44 px; las demás acciones del Portal también quedan alineadas con el mismo espacio.
+- Verificado que `portal/app.html` carga `live.css` y que la regla está en esa hoja; `git diff --check` pasó. Pendiente inspección en móvil real.
+
+### Ronda 93
+
+- Las tareas del Portal ahora distinguen «Plazo vencido», «Entrega hoy» y la fecha futura. El cálculo usa el día actual en la zona horaria de Bogotá y parte de la fecha límite ISO que ya valida el servidor.
+- El estado se expresa con palabras y además destaca visualmente el vencido; no se depende solo del color ni se añadió un estado persistido nuevo.
+- `node --check portal/live.js` y `git diff --check` pasaron. Pendiente validar zonas horarias y casos límite con fechas reales en la interfaz.
+
+### Ronda 94
+
+- Los formularios nuevos ya no preseleccionan el primer estudiante ni el primer estado de asistencia/pagos. Ahora muestran una opción «Selecciona…» vacía y obligatoria, evitando guardar por descuido asistencia «presente» o un registro en el primer perfil.
+- Al editar, el valor existente se conserva. Los comunicados siguen teniendo «Comunidad» como destino válido sin perfil individual.
+- `node --check portal/live.js`, `node --check portal/academic-fields.js` y `git diff --check` pasaron. Pendiente comprobar el flujo completo de crear/editar con cuentas de demo.
+
+### Ronda 95
+
+- «Asignaciones de acceso» ahora inicia sin usuario ni estudiante seleccionado y requiere elegir ambos explícitamente; reduce el riesgo de vincular por accidente la primera pareja de la lista.
+- Solo se ofrecen cuentas activas con rol elegible. Si no hay una cuenta o un perfil disponible, el formulario explica la causa y deshabilita «Vincular».
+- Los valores por defecto de rol/estado y el selector opcional de cuenta para crear perfil sintético siguen sin cambios. `node --check portal/manage-users.js` y `git diff --check` pasaron.
+
+### Ronda 96
+
+- El módulo financiero del Portal ya presenta montos agrupados con formato colombiano y sufijo COP, fechas de vencimiento legibles y estados con etiquetas en español (Pendiente, Pagado, Vencido). Antes aparecían claves técnicas y valores en una línea sin jerarquía visual.
+- El estado se muestra desde el registro persistido; no se infiere «vencido» por fecha ni se altera información financiera.
+- `node --check portal/live.js` y `git diff --check` pasaron. Falta revisar la ficha visual en móvil con registros de demostración.
+
+### Ronda 97
+
+- El filtro de periodos del gráfico ahora presenta opciones «Periodo 1», «Periodo 2», etc., en vez de números aislados. Sus valores internos siguen siendo los números que usa el filtro, la consulta y la tabla.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron. Pendiente confirmar la etiqueta anunciada por lector de pantalla en navegador.
+
+### Ronda 98
+
+- La instrucción táctil y el nombre accesible de la tabla de calificaciones ahora indican que se desplace horizontalmente solo si no se ven todas las columnas. Antes afirmaban que era necesario en pantallas pequeñas aunque a ciertos anchos y niveles de zoom la tabla ya cabe.
+- La instrucción sigue visible en el breakpoint móvil y asociada al área desplazable mediante `aria-describedby`.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron. Pendiente validar a 320–700 px y con zoom alto en navegador.
+
+### Ronda 99
+
+- El área desplazable de la tabla de calificaciones ya no agrega una parada de tabulación cuando la tabla cabe en pantalla. Al abrirla, se vuelve enfocable solo si hay desbordamiento horizontal; el estado se recalcula si cambia el ancho.
+- El listener de resize se ata a la señal de la vista del Portal y se elimina cuando se abandona Notas para evitar acumulación de listeners.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron. Pendiente probar tabulación y zoom en navegador real.
+
+### Ronda 100
+
+- Asistencia ya presenta fecha localizada y etiquetas explícitas: Presente, Ausente, Llegó tarde y Falta justificada, en lugar de claves internas del registro.
+- Las fichas mantienen el texto completo y usan fondos secundarios solo como apoyo; no se distingue ningún estado únicamente por color.
+- Pendiente comprobar lector de pantalla, contraste y ancho móvil en navegador con registros representativos.
+
+### Ronda 101
+
+- La ficha de asistencia ahora se anuncia como grupo «Detalles de asistencia» para orientar al recorrer fecha y estado con lector de pantalla. Los estados válidos coinciden con las opciones del formulario en `portal/academic-fields.js`.
+- Contraste calculado de texto/fondo: Presente y Falta justificada 7,16:1; Ausente 8,99:1; Llegó tarde 8,18:1; texto neutral 13,48:1. Superan 4,5:1 para texto normal.
+- `node --check portal/live.js` pasó. Falta validar lector de pantalla y vista móvil en navegador real.
+
+### Ronda 102
+
+- El estado vacío de Usuarios ahora explica el siguiente paso: crear el primer acceso desde el botón disponible, en vez de dejar «No hay usuarios» sin orientación.
+- El estado de carga ya está marcado con `aria-busy` y el estado de error conserva una acción Reintentar; ambos fueron revisados en `portal/manage-users.js`.
+- `node --check portal/manage-users.js` pasó. Falta recorrerlo en navegador con un administrador y una lista realmente vacía.
+
+### Ronda 103
+
+- En pantallas de hasta 600 px, los módulos del Portal ahora permanecen en una sola fila desplazable horizontalmente. Esto evita que roles con muchos módulos conviertan la navegación en una pila de varias filas y empujen el contenido hacia abajo.
+- Se conserva el desplazamiento nativo, la barra indicadora, los botones de 44 px y el foco visible; el ajuste no depende de gestos ni animaciones.
+- `node --check portal/live.js` pasó y `git diff --check` no reportó errores en los archivos versionados revisados. Falta verificar el gesto táctil y teclado en navegador móvil real.
+
+### Ronda 104
+
+- El menú de módulos ya identifica la sección actual con `aria-current=page`, que describe mejor la ubicación activa que el estado de botón pulsado.
+- «Mi cuenta» y «Salir» se separaron del menú de secciones en un grupo de acciones nombrado para tecnologías de asistencia; en pantallas pequeñas se alinean a la izquierda y pueden envolver sin crear otro carrusel.
+- `node --check portal/live.js` pasó y la navegación conserva `aria-controls` hacia el contenido. Pendiente revisar orden de tabulación, lector de pantalla y disposición en navegador real.
+
+### Ronda 105 — corrección de navegación
+
+- La revisión encontró que el cambio de la ronda 104 había añadido el grupo de acciones al HTML y estilos, pero no había movido «Mi cuenta» y «Salir» desde el menú. Se conectó el JavaScript al grupo y se añadió la clase CSS que faltaba al contenedor.
+- El inicializador limpia ambos grupos antes de reconstruir la navegación, evitando duplicar acciones si se reintenta el dashboard. Los módulos siguen en el menú principal; «Mi cuenta» y «Salir» quedan en el grupo etiquetado.
+- Validado con `node --check portal/live.js` y comprobación estática de referencias HTML/JS/CSS. Falta verificar el orden y la experiencia de tabulación en navegador real.
+
+### Ronda 106
+
+- Añadida `GET /api/health` como comprobación de disponibilidad: solo responde listo tras ejecutar `SELECT 1` en PostgreSQL. No usa sesión y el error del motor se traduce al 503 genérico existente, sin filtrar detalles al cliente.
+- Documentado el endpoint como readiness check para proxy/monitor VPS en `NODE-POSTGRES.md`.
+- `node --check server/index.js` pasó y se confirmó en código que la ruta ocurre antes de autenticación. Falta validar respuesta 200/503 con PostgreSQL iniciado y detenido, respectivamente.
+
+### Ronda 107
+
+- El servidor Node ahora cierra ordenadamente ante `SIGTERM` además de `SIGINT`: deja terminar solicitudes HTTP activas y luego libera el pool PostgreSQL. El cierre es idempotente y propaga error mediante `process.exitCode` sin terminar el proceso antes de cerrar recursos.
+- Documentado el comportamiento de reinicio/despliegue en `NODE-POSTGRES.md`.
+- `node --check server/index.js` y `git diff --check` pasaron. Falta verificar el ciclo de señal con PostgreSQL y tráfico activo en entorno de integración.
+
+### Ronda 108
+
+- El cierre SIGINT/SIGTERM ahora tiene límite de 20 s. Si una solicitud activa queda colgada, el proceso cierra conexiones HTTP restantes y termina con error en vez de bloquear indefinidamente el despliegue. Si el cierre normal finaliza antes, se cancela el temporizador y PostgreSQL se cierra de forma ordenada.
+- La guía indica configurar el periodo de gracia del supervisor por encima de 20 s.
+- `node --check server/index.js` y `git diff --check` pasaron. Falta verificar terminación normal y forzada con proceso y base de integración.
+
+### Ronda 109
+
+- La página de sedes ahora organiza las ubicaciones en tarjetas y cada dirección tiene un enlace explícito de búsqueda en Google Maps. Crespo separa preescolar (#67-35) de primaria/bachillerato (#67-71); las otras sedes conservan dirección y teléfono en texto.
+- Las sedes y direcciones se contrastaron con la galería oficial: https://beverlyhillsschool.aule.co/app/pages/WBR8nCLf5lTkJy9/pages/gallery.html. Se usan búsquedas por dirección en vez de coordenadas o pines no verificados.
+- Las tarjetas pasan a una columna en móvil; los enlaces tienen nombre descriptivo, tamaño táctil mínimo de 48 px, foco visible y abren con `noopener noreferrer`. Falta revisión visual y activación real de las rutas en navegador.
+
+### Ronda 110
+
+- La revisión de Admisiones confirmó que su CTA principal funciona por WhatsApp y que los pasos no inventan fechas, tarifas ni requisitos. Añadí un segundo camino visible al directorio de sedes (`index.html#experiencias`), donde ya existen teléfonos, WhatsApp y búsquedas de ubicación para cada sede.
+- Validación de destino: el ancla `experiencias` existe en `index.html`; no se encontraron enlaces vacíos `href="#"` en `admisiones.html`.
+- La disponibilidad y requisitos siguen marcados como datos por confirmar directamente con el colegio; no se cambió contenido institucional.
+
+### Ronda 111
+
+- Auditoría estática de destinos internos en las 23 páginas HTML de raíz, `academica/`, `admisiones/` y `nosotros/`: 400 rutas y fragmentos locales comprobados, 0 destinos inexistentes. La búsqueda del sitio contiene 24 destinos y también pasó la revisión de archivos/anclas.
+- No se cambió código en esta ronda porque no se encontró una ruta rota que justifique una modificación; el hallazgo actual es evidencia de navegación consistente para continuar el backlog.
+
+### Ronda 112
+
+- Auditoría estática de las 10 imágenes de portada: todas tienen atributos `width`, `height` y `alt`, por lo que reservan espacio y conservan alternativa accesible. El póster principal ya tiene `fetchpriority=high` y variantes responsivas; las imágenes decorativas de secciones posteriores usan carga diferida.
+- No se cambió código porque los controles de dimensiones/prioridad observados ya están aplicados; falta medir CLS/LCP en móvil con Lighthouse o navegador real para comprobar el resultado en ejecución.
+
+### Ronda 113
+
+- La tabla de calificaciones ahora identifica al estudiante en el control que la expande y en el caption incluye cantidad y filtros activos (materia/periodo). Antes, al navegar directamente por varias tablas o con más de una cuenta, el caption solo decía «Detalle de las calificaciones incluidas en el resumen».
+- Se conserva la cabecera de columnas, la cabecera de fila por materia y las instrucciones asociadas al desplazamiento horizontal.
+- `node --check portal/grades-view.js` pasó. Falta validación con lector de pantalla al cambiar estudiante y filtros.
+
+### Ronda 114
+
+- Auditoría del gráfico de calificaciones confirmó equivalencia textual: cada barra muestra materia, promedio y cantidad; su nombre accesible expone el valor en escala 0–5 y la tabla desplegable aporta cada registro con encabezados de columna/fila. La ayuda describe el cálculo y el filtro por periodo.
+- El componente ya advierte «Promedios simples… No es un boletín oficial»; la documentación confirma que aún no hay ponderaciones ni cálculo de boletín. No se añadió texto redundante ni se tocó la lógica de notas.
+- Pendiente: validación práctica con lector de pantalla y revisión del gráfico a 200% de zoom en móvil.
+
+### Ronda 115
+
+- Revisado el estado sin resultados de la búsqueda: anuncia los criterios aplicados y ofrece ampliar la búsqueda o limpiar filtros. «Limpiar búsqueda y filtros» aparece solo cuando hay algo que limpiar, restablece consulta y selectores y devuelve el foco al campo. El conteo/resultados se anuncian en región `role=status`.
+- No se cambió código porque la recuperación accesible ya existe en `js/site-search.js` y `index.html`.
+
+### Ronda 116
+
+- Revisado el acceso del Portal: correo con validación nativa, contraseña enmascarada y `autocomplete` compatible con gestores, campos obligatorios y límites de longitud. El envío evita duplicados, muestra errores en región viva y restablece el botón; el servidor mantiene mensajes genéricos para credenciales incorrectas.
+- No se cambió código porque las validaciones observadas ya están implementadas en `portal/index.html`, `portal/live.js` y `server/index.js`.
+
+### Ronda 117
+
+- Verificado el contexto del gráfico: el estado vivo informa estudiante, materia/periodo activos y cantidad; los selectores conservan los valores al redibujar y al cambiar estudiante intentan mantener filtros compatibles. La escala y cada promedio también aparecen como texto y valor accesible del medidor.
+- La tabla desplegable comparte el contexto del estudiante y filtros. No se encontró una pérdida de estado que justificara cambiar lógica.
+- Falta comprobar con dos cuentas y combinaciones de filtros en navegador real.
+
+### Ronda 118
+
+- La validación de notas en el servidor ahora limita la precisión a un decimal, igual que el formulario (`step=0.1`) y el gráfico/tabla (presentación a un decimal). Antes, una petición directa podía guardar 3 o más decimales y luego mostrarlos redondeados sin avisar.
+- El límite se aplica en la API, aunque se omita el navegador. Los valores del seed ya se generan con un decimal.
+- `node --check server/validation.js` pasó y se inspeccionó el generador de datos sintéticos.
+
+### Ronda 119
+
+- Auditoría de fechas del Portal: el servidor exige formato `AAAA-MM-DD` y fecha de calendario real; la presentación conserva el día interpretando medianoche UTC; la comparación de entregas vencidas usa la fecha de Bogotá.
+- En pagos, «vencido» se presenta desde el estado guardado y no se deduce solo por fecha; esto evita alterar silenciosamente el significado financiero. No se encontró desplazamiento pendiente y no se cambió código.
+
+### Ronda 120
+
+- Auditoría de recuperación API: ante desconexión o 503, el mensaje llega a la región viva, el formulario sigue montado y el botón vuelve a habilitarse para reintentar; no se encontró persistencia de datos académicos en almacenamiento del navegador.
+- Si la sesión vence (401) dentro de la aplicación, se redirige al acceso. No se guarda un borrador sensible para evitar retener notas/pagos en el dispositivo.
+- No se cambió código porque el flujo ya conserva el formulario en fallos temporales. Para confirmar funcionamiento real falta simular indisponibilidad de PostgreSQL en entorno de prueba.
+
+### Ronda 121
+
+- Las barras del gráfico de notas ahora tienen una representación específica para Windows Forced Colors: pista con borde de texto del sistema, relleno Highlight y marca central CanvasText. Los valores numéricos siguen visibles en texto, así que no se depende del color.
+- La regla está limitada a `forced-colors: active`; la paleta visual normal no cambia. Validación estática de sintaxis CSS mediante inspección y `git diff --check`; falta activar el modo de contraste en navegador/Windows y revisar el resultado visual.
+
+### Ronda 122
+
+- Revalidada la regla de alto contraste contra la sintaxis y disponibilidad de CSS Media Queries: `forced-colors: active` es compatible en navegadores actuales; `Canvas`, `CanvasText` y `Highlight` son colores de sistema válidos. La regla se dejó con el espaciado convencional documentado.
+- Referencia consultada: MDN, `forced-colors` y `<system-color>`. No se desactiva la paleta forzada ni se usa `forced-color-adjust: none`.
+- Sigue pendiente inspección visual con el modo de alto contraste activo.
+
+### Ronda 123
+
+- La navegación horizontal móvil reservaba solo 2 px a cada lado, menos que el foco visible (contorno de 3 px con desplazamiento de 3 px); el primer/último botón podía recortarse en el borde del área desplazable. Se amplió el margen interior a 7 px y se añadieron `scroll-padding`/`scroll-margin` para dejar espacio al enfocar botones y al ajustar el scroll-snap.
+- La media query se activa también cuando zoom reduce el viewport CSS bajo 600 px. `git diff --check` pasó. Falta verificar primer/último botón con teclado a 200–400 % de zoom.
+
+### Ronda 124
+
+- La entrega de tareas ahora invalida de inmediato respuestas compuestas solo por espacios y comunica «Escribe una respuesta antes de guardar». Evita una petición que el servidor ya rechazaba; el borrador no se persiste en el navegador.
+- Si el envío falla por un problema temporal, el formulario y el texto permanecen montados y el botón se rehabilita para corregir o reintentar.
+- `node --check portal/live.js` pasó. Falta comprobar el comportamiento de validación del navegador y el reintento con API indisponible.
+
+### Ronda 125
+
+- El campo de nota ahora explicita en su etiqueta la escala 0–5 y que admite máximo un decimal, coherente con `min`, `max`, `step=0.1` y la validación de servidor. Antes se debía inferir el decimal por el control numérico.
+- La etiqueta visible también da nombre al control para lector de pantalla porque está dentro de su `label`.
+- `node --check portal/academic-fields.js` pasó. Falta probar el teclado numérico localizado en iOS/Android.
+
+### Ronda 126
+
+- Las etiquetas de contraseña inicial, cambio administrativo y cambio propio ahora expresan el rango real de 12–128 caracteres. El cambio administrativo indica además que la nueva clave es opcional al editar.
+- Se mantiene la regla existente de longitud; no se exige mezcla de símbolos, mayúsculas u otras condiciones que el backend no valida. `autocomplete=new-password` y los límites de controles permanecen.
+- `node --check portal/manage-users.js` y `node --check portal/live.js` pasaron.
+
+### Ronda 127
+
+- El estudiante ahora carga su entrega guardada antes de editarla. El formulario se precarga con la respuesta actual, diferencia «Guardar entrega» de «Guardar cambios» y muestra si existe una respuesta guardada; cancelar vuelve al control de edición. Esto evita reemplazar una entrega con un campo vacío sin mostrar el contenido actual.
+- Al guardar con éxito, el estado confirma el guardado y permite volver a editar. Si falla la carga, se conserva una acción de reintento; si falla el guardado, el formulario y el texto siguen presentes. Los otros roles conservan su lectura de entregas.
+- `node --check portal/live.js` pasó. Falta recorrer lectura, edición, cancelar y fallos de red con cuentas estudiante/docente en navegador.
+
+### Ronda 128
+
+- Revisado el aislamiento de entregas: los controladores GET/POST solo se alcanzan tras autenticar y resolver la tarea dentro del conjunto visible al usuario; ambos leen/escriben con `current.student_id` asociado a esa tarea. La tabla mantiene `UNIQUE(student_id, task_id)`, así que editar una entrega actualiza la del mismo estudiante/tarea y no crea otra para otra cuenta.
+- El endpoint rechaza POST si el rol no es `estudiante`; la edición visual usa el mismo endpoint de upsert. No se encontró cruce de respuestas y no se cambió código en esta revisión.
+- Verificación estática en `server/index.js` y `server/migrations/001.sql`; falta ejecutar una prueba de integración de dos estudiantes con registros aislados.
+
+### Ronda 129
+
+- Auditoría de fechas de entrega en tareas: el formulario exige una fecha, la API rechaza días de calendario inexistentes, la tarjeta presenta la fecha sin desfase de zona horaria y compara vencimiento contra el día de Bogotá. La interfaz distingue «Plazo vencido», «Entrega hoy» y «Entrega».
+- No se cambió código porque la ruta ya está alineada. Se permiten fechas pasadas para no impedir registrar tareas atrasadas.
+- Falta revisar estos estados con datos reales/sintéticos en zona `America/Bogota` al borde de medianoche.
+
+### Ronda 130
+
+- Revisada la ficha de sedes frente al estrechamiento del viewport que produce el zoom: las tarjetas pasan de dos columnas a una a 600 px, permiten encogerse con `min-width:0`, y cada enlace a Maps tiene mínimo 48 px, texto en varias líneas y foco visible. No se encontró una causa CSS de desbordamiento que justifique otro cambio.
+- Falta confirmar renderizado real a 320 CSS px y zoom 200–400 % en navegador.
+
+### Ronda 131
+
+- El pool PostgreSQL ahora define `statement_timeout=15 s`, `lock_timeout=5 s` e `idle_in_transaction_session_timeout=30 s`, además del timeout de conexión existente de 5 s. Así una consulta lenta, un bloqueo o una transacción abandonada no monopoliza indefinidamente el servicio.
+- Documentados los límites y la necesidad de dimensionar `max` según todas las instancias Node y el presupuesto del PostgreSQL en `NODE-POSTGRES.md`.
+- `node --check server/db.js` y `git diff --check` pasaron. Falta comprobar en PostgreSQL que los códigos de timeout se manejan limpiando la transacción y que consultas normales siguen operando.
+
+### Ronda 132
+
+- El parser de API verifica `Content-Length` temprano y cuenta bytes recibidos para cuerpos chunked; si exceden 16 KiB, deja de guardarlos y drena la solicitud antes de responder 413. Los tipos de contenido no admitidos también se descartan sin almacenarlos antes del 415.
+- `server.requestTimeout=120 s` y `headersTimeout=60 s` reemplazan el plazo genérico de cinco minutos para solicitudes/cabeceras lentas. Documentado también que el proxy del VPS debe respetar límites compatibles.
+- `node --check server/index.js` y `git diff --check` pasaron. Falta comprobar 413, 415 y timeout con solicitudes HTTP reales.
+
+### Ronda 133
+
+- El servidor ahora limita explícitamente cada bloque de cabeceras HTTP a 16 KiB y 100 campos. Antes solo se limitaba el tiempo de recepción; Node permitía su límite predeterminado de hasta 2.000 campos.
+- También quedan declarados el keep-alive de 5 s y la rotación tras 1.000 solicitudes por conexión, para hacer explícitos los ciclos de conexión que compartirá el proxy del VPS.
+- Documentados los valores en `NODE-POSTGRES.md`. `node --check server/index.js` pasó; falta inspeccionar la interacción real con el proxy elegido para el VPS.
+
+### Ronda 134
+
+- El límite de intentos de login usaba `req.socket.remoteAddress`; con el despliegue documentado detrás de un proxy local, Node veía la IP del proxy compartida por visitantes. Corregido: en producción se toma `X-Real-IP`, se valida como IPv4/IPv6 y se rechaza la solicitud si falta o no es válida. En desarrollo se sigue usando la IP de conexión directa.
+- Documentado que Nginx debe sobrescribir `X-Real-IP` con `$remote_addr`; no se confía en ese encabezado fuera de producción. El correo se normaliza igual para autenticar y contar intentos, evitando evadir el límite con variantes de espacios/mayúsculas.
+- `node --check server/index.js` pasó; falta probar con el proxy configurado y simular encabezado ausente, válido e inválido.
+
+### Ronda 135
+
+- Alineada la línea vertical del recorrido educativo con el centro de los marcadores numerados: 40 px en escritorio y 38 px en la composición móvil. Antes, la línea aparecía desplazada a la izquierda por el padding y la columna del enlace.
+- La revisión del navegador no se pudo completar: la vista previa local expiró al intentar abrirla. El ajuste es geométrico/estático; queda pendiente confirmar renderizado en tamaños reales y zoom.
+
+### Ronda 136
+
+- La portada llamaba «esquema» a la orientación de las sedes, aunque solo mostraba cuatro enlaces y no un mapa. Corregido el texto a «Esta lista agrupa las sedes por sector…» para describir lo que realmente se ve y dejar claro que no representa distancias ni coordenadas.
+- public/map/school-map.svg existe en el repositorio pero no está insertado en ninguna página; representa solo una dirección de Crespo y se marca ilustrativo. No se presentó como mapa de las cuatro sedes ni se reutilizó con coordenadas no verificadas.
+- Comprobado por búsqueda estática de referencias y markup de portada; la vista visual en navegador sigue pendiente por las restricciones de vista previa local.
+
+### Ronda 137
+
+- En tablet, los cuatro accesos de sede podían quedarse comprimidos en una fila: una tarjeta contiene palabras largas que no tienen punto natural de salto. La rejilla cambia a dos columnas hasta 960 px; bajo 720 px el bloque completo se apila y bajo 380 px las tarjetas quedan en una columna.
+- Validación de espacios con git -c core.whitespace=cr-at-eol diff --check -- css/sedes.css pasó. La vista del navegador sigue sin estar disponible para confirmar visualmente.
+
+### Ronda 138
+
+- Auditoría de orientación en páginas internas: institutional-current-page.js añade migas con Inicio → sección → título actual, expone aria-current=page y marca los enlaces coincidentes en la navegación local. Las 16 páginas institucionales de las carpetas académica, admisiones y nosotros cargan el script; sus enlaces de sección apuntan a #niveles, #nosotros y admisiones.html, destinos existentes.
+- El backlog ahora refleja que esta navegación ya está implementada para las subpáginas y no queda como tarea pendiente. Las migas se insertan con JavaScript; el encabezado conserva su enlace estático a Inicio si JavaScript no está disponible.
+- Validación estática de rutas, carga del script y landmarks; no se ejecutaron pruebas automatizadas.
+
+### Ronda 139
+
+- Auditoría del botón de copia telefónica: hay confirmación verbal de éxito en el estado role=status, etiqueta visual temporal Copiado y restauración del texto anterior. Si Clipboard API falla, intenta seleccionar el número y comunica el siguiente paso; los controles son de 44 px mínimo y el estado flotante reserva safe-area inferior. No se encontró defecto que requiera otro cambio.
+- Inspección estática de index.html, js/sedes.js, js/motion-extra.js y css/sedes.css; no se ejecutaron pruebas ni se pudo comprobar visualmente en navegador.
+
+### Ronda 140
+
+- Corregido el foco del menú móvil para enlaces de ancla en la página actual: el cajón se cierra y, en el siguiente frame, el destino recibe foco programático sin volver al botón del menú. Se añade `tabindex=-1` solo cuando el destino no tiene uno, conservando el desplazamiento nativo del enlace.
+- Escape, botón cerrar y navegación hacia otra ruta siguen devolviendo foco al botón abridor. Las anclas comprobadas (`#admisiones`, `#contacto`) existen.
+- `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/main.js` pasaron; falta verificar el comportamiento con teclado en navegador real.
+
+### Ronda 141
+
+- Los megamenús de escritorio ya exponían `aria-expanded`, pero el cierre por `mouseleave` ignoraba el foco y podía ocultar enlaces que una persona estuviera recorriendo con teclado. Ahora el menú solo se cierra al salir el puntero si el foco también está fuera; el cierre por `focusout` también espera que el puntero esté fuera.
+- node --check js/main.js y git -c core.whitespace=cr-at-eol diff --check -- js/main.js pasaron; falta recorrer tabulación con puntero dentro/fuera en navegador.
+
+### Ronda 142
+
+- Revisión estática de enlaces de index.html: 72 IDs únicos; sin fragmentos ni destinos relativos de archivo inexistentes. Los enlaces target=_blank revisados tienen rel=noopener. No se encontró enlace roto que requiriera cambio.
+- Verificación limitada a portada y destinos presentes en el repositorio; no se consultaron enlaces externos ni se ejecutaron pruebas automatizadas.
+
+### Ronda 143
+
+- Corregidas las metadescripciones repetitivas de galeria.html, noticias.html, admisiones.html y nosotros.html. Ahora describen la galería/publicaciones, experiencias que enlazan al origen, pasos orientativos y propuesta educativa según el contenido de cada página.
+- Revisión de espacios con git -c core.whitespace=cr-at-eol diff --check pasó. No se cambiaron títulos ni canonical; las URL actuales corresponden al dominio configurado en el repositorio y se reevaluarán al definir el dominio de producción del VPS.
+
+### Ronda 144
+
+- Actualizada privacidad.html frente a la arquitectura Node: la explicación separa las preferencias del sitio público (localStorage/sessionStorage), la cookie de sesión del Portal (HttpOnly, SameSite=Strict y Secure en producción) y los registros sintéticos guardados en PostgreSQL. Se quitó la instrucción equivocada de que borrar almacenamiento del navegador eliminaría cambios del portal.
+- El aviso mantiene que solo se usen datos sintéticos y que la instalación no es un servicio de producción; la verificación integral de PostgreSQL aún está pendiente. Revisión git diff --check y búsqueda de frases antiguas pasaron; no se ejecutaron pruebas.
+
+### Ronda 145
+
+- El panel de módulos no académicos dejaba solo el título si la API devolvía cero registros. Ahora presenta un estado vacío legible por módulo y ajustado al rol: ofrece crear el primer registro cuando está permitido, ayuda a administración a crear perfiles si no hay estudiantes y guía a otros roles a solicitar revisión de asignaciones/publicaciones.
+- No se incorporan registros ficticios ni acciones que el rol no tenga permitidas. node --check portal/live.js y git -c core.whitespace=cr-at-eol diff --check para portal/live.js y portal/live.css pasaron; falta verificar mensajes y acciones con cuentas de cada rol.
+
+### Ronda 146
+
+- Cuando una tarea está vencida, el sistema marca el plazo pero permite que el estudiante envíe o actualice la respuesta. Añadido un aviso visible solo al estudiante que explica este comportamiento del prototipo y recomienda consultar con su docente, sin inventar una política de aceptación o penalización.
+- node --check portal/live.js y git -c core.whitespace=cr-at-eol diff --check para portal/live.js y portal/live.css pasaron; falta recorrer el caso vencido con la cuenta de estudiante en navegador.
+
+### Ronda 147
+
+- La API de comunicados ahora devuelve, por cada usuario, si existe su confirmación persistida en receipts; al reabrir o recargar, la tarjeta muestra «Lectura confirmada» y no vuelve a ofrecer la acción completada.
+- Si guardar la confirmación falla, la interfaz avisa y rehabilita el botón para reintentar. La marca solo se muestra tras respuesta exitosa del servidor.
+- node --check server/index.js y portal/live.js, además de git -c core.whitespace=cr-at-eol diff --check para los tres archivos, pasaron; falta comprobar persistencia y aislamiento entre cuentas en PostgreSQL.
+
+### Ronda 148
+
+- Auditoría estática de navegación en las 25 páginas HTML activas: las 24 entradas del índice de búsqueda y sus fragmentos, y las referencias locales href/src/poster, resuelven a destinos existentes. Se excluyeron respaldos y se normalizaron rutas raíz y parámetros de versión; no se encontraron destinos rotos.
+- Revisión estática de imágenes y botones: cero imágenes sin atributo alt y cero botones HTML sin texto o nombre accesible explícito en las páginas activas.
+- Sin cambios de interfaz porque esta revisión no encontró un defecto concreto. Esto no certifica WCAG ni cubre controles creados dinámicamente, navegación real con teclado/lector, enlaces externos o comportamiento en navegador.
+
+### Ronda 149
+
+- En Portal BHS, el menú de módulos en móvil deja de ocultar opciones en una franja horizontal desplazable. Hasta 600 px, ahora envuelve los botones en una cuadrícula flexible visible; conserva botones de al menos 44 px, el foco visible global y aria-current para indicar la sección activa.
+- git -c core.whitespace=cr-at-eol diff --check -- portal/live.css pasó. La regla CSS cambiada mantiene llaves balanceadas; falta revisar el diseño real en navegador a 320, 375 y 600 px y con zoom.
+
+### Ronda 150
+
+- El acceso y encabezado del Portal BHS usaban el escudo PNG original de 900 × 900 px y 500.405 bytes para renderizarlo a 55 × 65 px. Se generó una variante PNG de 180 × 180 px, con transparencia preservada, de 42.548 bytes (aprox. 91,5 % menos peso), y se cambió únicamente el portal para solicitarla. El recurso original del sitio público no se modificó.
+- Inspección visual local de la variante y comprobación de dimensiones, transparencia, referencias y tamaños; falta revisar el portal en navegador con zoom alto y densidad de pantalla alta.
+
+### Ronda 151
+
+- Se reemplazaron 38 referencias del escudo de 900 × 900 px y 500.405 bytes por la variante de 360 × 360 px y 156.360 bytes en las páginas y recursos activos del sitio institucional. La descarga del archivo baja aproximadamente 68,8 % (344 KB); el tamaño 360 px mantiene más detalle para pantallas de alta densidad que la variante compacta del portal.
+- El Portal BHS nuevo conserva el PNG de 180 × 180 px y se corrigieron sus atributos width/height para que coincidan con el recurso. Los archivos originales siguen disponibles para código heredado que no se cambió.
+- Se comprobó transparencia, tamaño, vista local y resolución de las 38 referencias en 65 archivos fuente sin destinos faltantes. Falta revisar el sitio desplegado en navegadores y medir LCP/transferencia real.
+
+### Ronda 152
+
+- Verificada la imagen principal responsiva de portada: `hero-768.webp` mide 614 × 768 px y su candidato está declarado correctamente como `614w`; `hero-1440.webp` mide 1100 × 1375 px y está declarado `1100w`. La imagen ocupa el ancho del hero y `sizes="100vw"` refleja ese uso. Ambos archivos son WebP pequeños (11,9 KB y 19,5 KB).
+- No se cambió el marcado porque los candidatos y tamaños coinciden con los archivos reales. Esta revisión cubre el hero y no completa la auditoría de todas las imágenes ni una medición de rendimiento en navegador.
+
+### Ronda 153
+
+- Asignadas las variantes del escudo según el tamaño de uso: recursos de 44–80 px pasan a 180 × 180 px / 42.548 bytes; la identidad de portada y las tarjetas grandes conservan 360 × 360 px / 156.360 bytes. Se ajustaron 404, favicon, cabeceras, menú móvil, tarjetas de sedes, asistente y marca social; el fallback de las tarjetas de equipo mantiene la variante grande.
+- La variante compacta reduce cerca de 73 % la transferencia frente a la de 360 px en los usos pequeños. El navegador puede reutilizar la misma imagen en caché entre referencias de una página.
+- Auditoría estática de 65 archivos fuente: 35 referencias compactas y 3 grandes, todas resuelven; los tamaños HTML corresponden al contexto visual (el 404 declara 180 px aunque CSS lo presenta a 64 px). Falta confirmar render y transferencia en navegador real.
+
+### Ronda 154
+
+- El Portal BHS actual usa Node y no registra el service worker legado. La interfaz ya lo desregistraba, pero dejaba en Cache Storage los shells estáticos `bhs-portal-v*` de la versión anterior. Ahora, al cargar acceso o app, también elimina solo esas cachés versionadas y espera la desregistración de los registros limitados al ámbito `/portal/`.
+- El worker legado cachea recursos estáticos y evita almacenar respuestas con `Cache-Control: no-store`; no se habilitó para el backend nuevo, que necesita red para consultar PostgreSQL. La limpieza no toca cookies, sesiones ni datos del servidor.
+- `node --check portal/live.js` y revisión de espacios pasaron. Falta comprobar en navegador que se limpien los cachés versionados sin afectar otras cachés de origen.
+
+### Ronda 155
+
+- El resumen de notas ahora permite descargar como CSV las filas cargadas con los filtros actuales de estudiante, materia y periodo; la tabla y el archivo comparten orden y alcance, incluido el límite de 200 notas indicado en pantalla.
+- La acción explica que el archivo solo incluye calificaciones visibles, no es boletín oficial y debe guardarse en un lugar privado. El CSV usa UTF-8 con BOM, campos entrecomillados y escape de valores que podrían interpretarse como fórmulas en hojas de cálculo.
+- `node --check portal/grades-view.js`, balance de llaves CSS y `git -c core.whitespace=cr-at-eol diff --check` pasaron. Falta revisar descarga/lectura en navegador y hoja de cálculo real.
+
+### Ronda 156
+
+- El módulo de asistencia ahora resume en barras los conteos de registros presentes, ausentes, llegadas tarde y faltas justificadas, usando únicamente los registros que la API ya autorizó y sus estados validados.
+- Cada categoría conserva un conteo textual; una nota aclara que son cantidades comparativas, no porcentajes ni indicadores oficiales, y que la vista abarca hasta 200 registros recientes. El gráfico no depende del color para comunicar valores.
+- `node --check portal/live.js`, balance de llaves CSS y `git -c core.whitespace=cr-at-eol diff --check` pasaron. Falta revisar su lectura visual y con tecnologías de asistencia en navegador.
+
+### Ronda 157
+
+- El módulo de asistencia añade filtros por estudiante permitido y mes (`YYYY-MM`) en la interfaz. El listado y el resumen gráfico se cargan con los mismos filtros; si no hay coincidencias, se muestra el estado vacío correspondiente y se puede limpiar la selección.
+- La API valida identificador y mes, verifica acceso al estudiante con la misma regla de `/api/students` y aplica el rango mensual parametrizado en PostgreSQL antes del límite de 200 filas. Así puede consultarse un mes antiguo aunque no aparezca en los 200 registros sin filtro.
+- `node --check portal/live.js`, `node --check server/index.js`, balance de llaves CSS y `git -c core.whitespace=cr-at-eol diff --check` pasaron. Falta verificar el SQL contra PostgreSQL, probar roles con asignaciones distintas y revisar la interfaz en navegador.
+### Ronda 158
+
+- Las calificaciones ahora admiten filtros por estudiante, materia exacta y periodo. Antes, materia/periodo se filtraban en el navegador después de recibir solo las 200 filas más recientes, por lo que resultados antiguos podían quedar escondidos. La consulta PostgreSQL aplica ahora los filtros parametrizados antes del límite; conserva validación de identificador, autorización del estudiante y periodos 1–4.
+- El portal deja claro que la materia debe coincidir exactamente. Gráfico, tabla y CSV consumen el mismo conjunto devuelto por el servidor; el aviso identifica cuando hay más de 200 coincidencias. Se corrigió además el flujo de cero resultados para que informe el estado vacío aunque no se construya el gráfico.
+- `node --check` para `portal/grades-view.js`, `portal/live.js` y `server/index.js`, balance de llaves CSS y `git -c core.whitespace=cr-at-eol diff --check` pasaron. Falta probar consultas y permisos con PostgreSQL real, y revisar la interacción en navegador; no se afirma que la integración esté verificada.
+
+### Ronda 159
+
+- El resumen de sedes ahora agrupa visualmente las cuatro fichas por municipio: Cartagena de Indias y Turbaco, Bolívar. Cada tarjeta enlaza a la ficha correspondiente, incluida la ficha Crespo que explica sus dos ubicaciones. La alternativa textual aclara que el esquema no representa distancias ni ubicaciones exactas.
+- Se usaron únicamente nombres y agrupaciones ya presentes en el contenido. No se inventaron coordenadas ni se dibujó un mapa geográfico. El elemento pendiente sigue siendo confirmar ubicaciones para agregar pines o un mapa a escala.
+- Se comprobó que los cuatro destinos de la visualización existen en la portada, que sus enlaces internos resuelven, que CSS balancea llaves y que `git diff --check` no reporta errores. Falta inspección renderizada en tamaños móvil y escritorio.
+
+### Ronda 160
+
+- Inspección de la portada servida localmente en navegador a 1280 px de ancho CSS. El contenedor del esquema termina en x=1217 px y el grupo Turbaco en x=1188 px dentro del viewport; el ancho del documento (1265 px) no supera el viewport. El DOM muestra los cuatro destinos internos y el texto alternativo de que no representa distancias ni ubicaciones exactas.
+- La consola del navegador no registró errores al cargar la portada. La inspección visible confirma el grupo Cartagena y la composición de tarjetas; los límites del recorte de captura impidieron ver toda la franja a la vez, por lo que las dimensiones se contrastaron con rectángulos DOM.
+- No se verificó móvil: el navegador de esta sesión no expone control de viewport. El CSS sí declara puntos de quiebre a 720, 520 y 380 px, además de foco visible y movimiento reducido; eso no sustituye la comprobación visual en móvil.
+
+### Ronda 161
+
+- Se unificó la presentación de carga, error y estado vacío del Portal Node en las vistas de registros, calificaciones, auditoría y administración de usuarios/asignaciones. Los errores usan `role="alert"`; carga y vacío usan estados corteses anunciables. Se preservaron los textos contextuales y botones de reintento existentes.
+- Añadidos estilos compartidos para diferenciar visualmente carga, error y vacío, con contraste textual, sin depender solo del color. La tabla de calificaciones y sus filtros mantienen sus mensajes específicos; los guardados conservan confirmaciones concretas.
+- `node --check` pasó para `portal/live.js`, `portal/grades-view.js` y `portal/manage-users.js`; balance CSS y `git diff --check` también. No se simularon fallos ni se validó con cuentas o base PostgreSQL real en esta ronda.
+
+### Ronda 162
+
+- Los estados en línea de entregas de tareas ahora comparten el patrón visual y accesible del Portal: carga cortés, ausencia de entrega como estado vacío y fallos como alerta. Los errores al guardar formularios se muestran dentro del formulario y se limpian al reintentar; los errores de confirmación de lectura aparecen junto al comunicado afectado. Se quitaron mensajes globales duplicados donde ya existe un mensaje visible específico.
+- Se normalizó también el caso de cuentas sin módulos y se eliminó una rama vacía inalcanzable que quedaba después de que la vista ya retornaba al no tener filas. Así los vacíos se expresan en un solo punto por módulo.
+- `node --check` pasó en `portal/live.js`, `portal/grades-view.js` y `portal/manage-users.js`; balance de llaves CSS y `git diff --check` pasaron. No se simularon fallos de red ni se probaron entregas con una cuenta real.
+
+### Ronda 163
+
+- Cuando una llamada autenticada devuelve 401 dentro de `app.html`, el portal ahora sustituye la entrada protegida del historial y redirige al acceso con un motivo de sesión terminada. La página de ingreso muestra un aviso específico y accesible para que la persona sepa por qué debe autenticarse de nuevo; no incluye datos sensibles en la URL.
+- `node --check portal/live.js` y `git diff --check` pasaron. Se revisó estáticamente el flujo y el mensaje; no se simuló un vencimiento real de cookie ni se probó con sesiones de PostgreSQL.
+
+### Ronda 164
+
+- El Portal ahora abre en una vista Inicio en lugar de entrar automáticamente al primer módulo. Presenta las tres próximas fechas de tareas visibles, la calificación reciente más nueva que tenga materia/periodo/escala válidos, tres comunicados y el resumen gráfico de asistencia. Cada tarjeta permite saltar a su módulo; Inicio queda marcado como página actual en la navegación.
+- Los datos se solicitan solo para módulos incluidos en la respuesta autorizada de `/api/me`, y cada API conserva su control de acceso del servidor. Los vacíos son explícitos, los fallos por módulo tienen reintento y la vista indica que usa registros recientes (máximo 200 por módulo). No se calculan estadísticas institucionales ni se muestran pagos en el resumen.
+- La grilla se adapta al ancho disponible. `node --check` pasó para el frontend Portal, balance CSS y `git diff --check`; no se inició sesión real ni se probó con datos PostgreSQL en esta ronda.
+
+### Ronda 165
+
+- Se quitó la duplicación del encabezado de asistencia en Inicio: cuando hay registros, el propio resumen gráfico actúa como tarjeta y conserva su título descriptivo; los estados de error y sin datos mantienen un encabezado contextual y acceso al módulo.
+- Se alineó el margen de esa tarjeta con la grilla del dashboard para evitar separación extra respecto de las demás tarjetas.
+- `node --check portal/live.js` y `git diff --check` pasaron. No se pudo confirmar la composición visual en navegador ni con datos PostgreSQL reales en esta ronda.
+
+### Ronda 166
+
+- El gráfico de asistencia ahora cambia a dos filas por categoría en pantallas estrechas: etiqueta y conteo quedan juntos, y la barra ocupa todo el ancho debajo. Esto reduce el riesgo de que los textos largos compriman la comparación en móvil.
+- Se añadieron colores del sistema para las barras en modo de colores forzados, de modo que el contraste alto del sistema mantenga visibles el fondo y el valor.
+- La revisión estática de reglas CSS y `git diff --check` pasó. Falta verificar el resultado en un dispositivo móvil y lector de pantalla.
+
+### Ronda 167
+
+- La flecha del enlace “Explorar las cuatro sedes” ahora responde al foco de teclado igual que al puntero, con el foco visible del enlace.
+- El modo `prefers-reduced-motion` elimina el desplazamiento de las tarjetas educativas y de la flecha; se conserva la señal de foco sin movimiento.
+- Se verificó la presencia y balance de reglas CSS y se revisó el diff. Falta probar teclado y movimiento reducido en navegador.
+
+### Ronda 168
+
+- La portada ya no asegura que las inscripciones estén abiertas: el rótulo se cambió por “Información para familias”. El bloque sigue invitando a consultar admisiones 2027 y remite a confirmar directamente el proceso y sus condiciones vigentes.
+- Búsqueda del texto anterior en archivos HTML/JS y revisión de la sección modificada: no quedan otras afirmaciones de “inscripciones abiertas”. No se verificó disponibilidad real con la institución, por lo que el sitio no la promete.
+
+### Ronda 169
+
+- Se corrigió la respuesta de ubicación en las FAQ: antes decía que las cuatro sedes estaban en Cartagena; ahora distingue Crespo, Concepción y Country en Cartagena de Indias, y Turbaco en Bolívar, como ya hace el directorio de la portada.
+- Revisión del texto actualizado y del enlace a `#experiencias`; no se cambiaron direcciones ni teléfonos. Falta validar que los datos del directorio sigan vigentes con la institución.
+
+### Ronda 170
+
+- La FAQ de acceso al Portal ya refleja el login actual: identifica el prototipo y sus datos sintéticos, indica usar solo la cuenta de prueba creada por quien administra la demo, aclara que la recuperación por correo aún no está habilitada y enlaza directamente al acceso.
+- Se eliminó la instrucción previa de pedir activación a una sede, que no coincide con el flujo del prototipo. Texto contrastado con `portal/index.html`; el enlace `portal/index.html` existe.
+
+### Ronda 171
+
+- La auditoría estática revisó 24 páginas HTML activas (sin copias de respaldo): resuelven los enlaces locales, los fragmentos dentro y entre páginas, y los recursos locales; no quedan rutas rotas en ese alcance.
+- Se verificó una dependencia pendiente de salida: `README.md` identifica la URL canónica como provisional; `robots.txt` publica el sitemap en `beverlyhills-portal.vercel.app`; y Vercel añade `X-Robots-Tag: noindex, nofollow, noarchive` globalmente. No se habilitó indexación ni se sustituyó el dominio sin conocer el dominio final. Revisar canonicals, sitemap, robots y cabecera global juntos cuando se defina el dominio de publicación.
+
+### Ronda 172
+
+- El Portal heredado ahora usa `assets/logo-beverlyhills-180.png` en cabecera, credencial, instalación y boletín; el service worker precarga la misma variante. La imagen conserva la proporción y el mismo escudo que el archivo anterior, pero pesa 42 KB en vez de 489 KB (ahorro de 447 KB, cerca de 91 %). Para el uso detectado (hasta 64 px), 180×180 conserva más de 2× densidad de píxeles.
+- La comparación visual confirmó que ambos archivos muestran el mismo escudo; el recurso pequeño además se ve más nítido que el PNG de 900×900 heredado. Pendiente comprobar el panel antiguo instalado/PWA en dispositivos reales.
+
+### Ronda 173
+
+- Se propagó la corrección geográfica a la tarjeta de cifras y al texto de Open Graph de la portada, `nosotros.html`, `nosotros/sede.html` y `nosotros/historia.html`: el directorio presenta tres sedes en Cartagena de Indias y una en Turbaco, Bolívar.
+- La página interna de sedes dejó de afirmar aulas climatizadas y recursos digitales sin respaldo en el directorio; ahora invita a confirmar direcciones, teléfonos y servicios con el colegio antes de desplazarse.
+- Revisión de contenido HTML: no quedan frases que ubiquen las cuatro sedes en Cartagena. Se alinearon estos textos con el directorio publicado; la vigencia externa de sus datos aún requiere confirmación institucional.
+
+### Ronda 174
+
+- El asistente del sitio ahora describe el Portal según su login real: prototipo, datos sintéticos, cuenta de demostración creada por el administrador y sin recuperación por correo. Se quitó la promesa de activación/recuperación mediante la sede.
+- La respuesta de sedes distingue Cartagena de Indias y Turbaco, evita repetir una sola dirección de Crespo sin contexto y lleva “Ver sedes y contacto” al directorio `#experiencias`, no al pie de página.
+- Se contrastó el texto con `portal/index.html` y las ubicaciones del directorio; `node --check js/assistant-data.js` y revisión de `href`/IDs quedan como validación de esta ronda.
+
+### Ronda 175
+
+- Se eliminó un `if (topic.portal)` vacío que anidaba accidentalmente la condición siguiente; por eso los enlaces de Instagram/Facebook del tema de redes no se renderizaban. La condición social ahora es independiente.
+- Las respuestas de Portal y Sedes/Contacto ya no adjuntan el WhatsApp genérico de Crespo. El primero remite solo al acceso de prueba; el segundo usa el enlace al directorio para que la persona elija sede.
+- Validación de sintaxis con `node --check js/assistant.js`; comprobación estática de las tres ramas (`social`, `portal`, `contacto`). Falta comprobar las respuestas en navegador y confirmar los contactos con el colegio.
+
+### Ronda 176
+
+- La página pasó de “Conoce el proceso de admisiones” a “Cómo consultar sobre admisiones” para expresar que es una orientación, no un proceso oficial confirmado. El CTA de WhatsApp también nombra la consulta.
+- Se eliminó la segunda advertencia sobre disponibilidad y condiciones: la nota orientativa ya comunica que deben confirmarse con el colegio.
+- Se revisaron título, H1, CTA y advertencia final; `git diff --check` queda como validación estática de contenido.
+
+### Ronda 177
+
+- El botón principal de la sección de admisiones en portada ahora dice “Cómo consultar admisiones” y enlaza a la página con ese mismo enfoque; antes decía “Conoce admisiones”, sin anticipar que el destino ofrece una orientación.
+- Se verificó el enlace `admisiones.html`, su H1 correspondiente y el diff sin errores de espacios.
+
+### Ronda 178
+
+- La página interna “Nuestras Sedes” ahora enlaza al directorio de la portada para que la persona encuentre los contactos de WhatsApp por sede sin replicar números en dos lugares.
+- Se validó el destino `../index.html#experiencias` contra el ID de la portada y su presencia de enlaces telefónicos/WhatsApp; queda pendiente confirmar la vigencia de esos contactos.
+
+### Ronda 179
+
+- Se compararon las seis opciones del directorio WhatsApp con los teléfonos mostrados, sus enlaces `tel:` y destinos `wa.me`: Crespo Preescolar/Primaria-Bachillerato comparten el número esperado; Concepción, Country y Turbaco corresponden a sus números; el alterno de Turbaco solo aparece como llamada, etiquetado expresamente como alterno.
+- No se cambió ningún dato de contacto porque la consistencia del HTML no demuestra que los números sigan vigentes. Esa confirmación requiere una fuente institucional actual; las direcciones y los resultados de Google Maps también permanecen pendientes de inspección externa.
+- Verificación estática en `index.html` y `nosotros/sede.html`; `git diff --check` no reportó errores en los archivos revisados. Pendiente abrir el sitio en móvil/escritorio y probar marcación, WhatsApp y destinos de mapa.
+
+### Ronda 180
+
+- Se revisaron los 37 fragmentos locales de portada y el fragmento de `nosotros/sede.html`; todos encuentran un `id` correspondiente en su mismo documento.
+- Se comprobaron los destinos relativos a archivos del repositorio: 78 en portada y 13 en la página interna de sedes; todos existen. Los enlaces externos y su destino real no quedan validados por esta comprobación.
+- Validación estática con PowerShell sobre `href` e `id`; no se modificó navegación al no encontrar enlaces rotos. Próximo paso de mayor valor: inspección del Portal en ejecución y revisión de sus datos/estados, además de la vista visual del directorio en móvil y escritorio.
+
+### Ronda 181
+
+- Revisé el flujo de resumen y calificaciones del Portal: el promedio se presenta como simple, identifica escala 0–5, muestra cantidad por materia, ofrece tabla equivalente y advierte que no es boletín oficial; los límites de 200 registros también se comunican. El resumen de asistencia aclara que sus barras son conteos, no porcentajes.
+- Revisión estática de `portal/live.css`: filtros de notas pasan a una columna en móvil; tablas tienen desplazamiento horizontal; gráficos tienen alternativa para modo de colores forzados; el tablero usa columnas adaptables. No encontré un defecto visual demostrable por código para corregir a ciegas.
+- La inspección en navegador local quedó bloqueada por permisos de socket del entorno: la pestaña de vista previa devolvió `ERR_CONNECTION_TIMED_OUT` y la comprobación local informó que el acceso al socket no estaba permitido. El servidor temporal se cerró. La revisión visual solicitada por el backlog sigue pendiente.
+- Próxima ronda: abrir el sitio mediante un navegador/servidor local permitido y capturar Portal y directorio a móvil/escritorio; comparar el render con el CSS y ajustar solo con evidencia.
+
+### Ronda 182
+
+- Corregí el ciclo de asignación de cuentas de estudiante: al retirar su vínculo, la API libera `students.user_id` dentro de la misma transacción; al volver a asignar una cuenta a un perfil sin dueño, vuelve a enlazar ambos campos antes de crear el acceso.
+- La ruta bloquea usuario y perfil durante la operación, rechaza vincular una cuenta estudiante a otro perfil propio y evita reclamar un perfil que otra cuenta ya tomó. Así no queda un vínculo de propiedad obsoleto que bloquee futuras asignaciones.
+- Verificación estática: `node --check server/index.js` y `git diff --check` sin errores. No se ejecutó la integración PostgreSQL; sigue pendiente probar retiro/reasignación con la base local de demostración antes de producción.
+
+### Ronda 183
+
+- La confirmación de borrado del Portal ahora explica que eliminar una tarea borra también las entregas enviadas por estudiantes y que la acción no se puede deshacer. Otros registros también muestran que el borrado es irreversible.
+- Hallazgo verificado en `server/migrations/001.sql`: `submissions.task_id` tiene `ON DELETE CASCADE`; la acción de la interfaz llama a `DELETE /api/records/:module/:id`. El aviso queda antes de ejecutar esa solicitud.
+- Verificación estática: `node --check portal/live.js` y `git diff --check` sin errores. No se ejecutó el flujo contra PostgreSQL.
+
+### Ronda 184
+
+- El retiro de una asignación de una cuenta estudiante ahora explica que el perfil y su historial se conservan para poder reasignarlos; el directorio de asignaciones incluye el rol para mostrar esta advertencia solo al caso correspondiente.
+- El formulario de creación de perfil aclara que, si la cuenta ya tenía un perfil, debe volver a vincularse desde «Asignaciones» para conservar su historial, evitando inducir una creación duplicada tras retirar un vínculo.
+- `node --check` pasó para `server/index.js` y `portal/manage-users.js`. La comprobación de flujo con PostgreSQL sigue pendiente.
+
+### Ronda 185
+
+- Las respuestas de tareas se mostraban con `textContent` (sin interpretar HTML, conservando separación del contenido), pero el CSS colapsaba sus saltos de línea. La tarjeta ahora preserva párrafos y permite ajustar palabras o cadenas largas en pantallas estrechas.
+- Revisión de la ruta `/submit`: la consulta está ligada al estudiante del registro de tarea visible; los roles no estudiantes solo leen y la escritura requiere sesión con rol `estudiante`. No se encontró una ruta directa para consultar una tarea fuera del ámbito devuelto por `visible()`.
+- `node --check portal/live.js` pasó; revisión estática confirma `textContent`, la clase de formato y la consulta filtrada por `task_id` y `student_id`. La revisión en navegador sigue pendiente por la restricción local de sockets.
+
+### Ronda 186
+
+- `/api/me` expone a la sesión autenticada su expiración absoluta del servidor. El cliente vacía el contenido privado y vuelve al acceso tras 30 minutos sin interacción o al llegar a ese límite de ocho horas.
+- El bloqueo detecta interacción de teclado, puntero, clic, entrada y desplazamiento; al volver a una pestaña verifica el tiempo aunque los temporizadores del navegador se hayan pausado. La página informa los límites antes de consultar datos.
+- `node --check` pasó para el servidor y el cliente; revisión estática confirma que el guard inicia tras `/api/me`, se instala una sola vez y redirige al aviso de sesión vencida. No se midieron tiempos reales con sesión ni PostgreSQL en ejecución.
+
+### Ronda 187
+
+- Mientras hay actividad en el Portal, el cliente valida `/api/me` como máximo cada cinco minutos; si el servidor ya invalidó la sesión, borra el DOM privado y redirige al acceso. Esto alinea la expiración local con la inactividad que mide realmente el servidor.
+- Al volver a una pestaña se comprueba el límite local y, cuando corresponde, se verifica la sesión. El temporizador local sigue cerrando la vista a los 30 minutos sin interacción y usa la expiración absoluta que entrega PostgreSQL.
+- `node --check` pasó para `portal/live.js` y `server/index.js`. La verificación con sesión PostgreSQL y la prueba de temporizadores en navegador quedan pendientes.
+
+### Ronda 188
+
+- La revisión de formularios dinámicos confirmó que campos de datos, filtros y asignaciones quedan asociados con etiquetas HTML envolventes; no requirió cambios de accesibilidad.
+- Las asignaciones repetidas ahora son idempotentes: solo una inserción/eliminación efectiva revoca sesiones y crea auditoría. Retirar una asignación que no existe ya no libera `students.user_id` accidentalmente. La API indica `changed` en la respuesta para distinguir si hubo modificación.
+- `node --check server/index.js` pasó; revisión del bloque confirma que `rowCount` controla revocación, auditoría y liberación de identidad. La concurrencia y persistencia requieren validar con PostgreSQL.
+
+### Ronda 189
+
+- Las tarjetas de tareas ahora muestran «Entrega recibida» o «Sin entrega registrada» sin abrir cada una. El estado se calcula en la consulta desde la fila de entrega asociada al perfil de esa tarea y se incluye solo dentro del conjunto de registros que el servidor ya autorizó.
+- Al guardar una respuesta, la tarjeta actualiza su estado al instante; estudiantes con entrega existente ven de entrada la acción «Editar respuesta enviada». Las etiquetas incluyen texto, así que no dependen únicamente del color.
+- `node --check` pasó para cliente y servidor; revisión estática confirma `EXISTS` filtrado por tarea y estudiante, estado textual y actualización al guardar. Revisión visual y consulta real de PostgreSQL pendientes.
+
+### Ronda 190
+
+- El estado de entrega no es en tiempo real: las tareas se consultan al entrar a la sección y la API limita el resultado a 200 en orden descendente de registro. La pantalla ahora informa ese alcance y tiene «Actualizar tareas» para recargar datos.
+- Revisé el flujo de guardado/edición y borrado: guardar actualiza el estado local; volver a renderizar tareas (incluido el botón de actualización) recalcula el indicador desde PostgreSQL; eliminar una tarea ya advierte sobre las entregas en cascada.
+- La revisión detectó una asignación accidental de `sessionGuardStarted=false` en acciones de filtros de asistencia, introducida junto con el estado global; la retiré para que limpiar/aplicar filtros no permita instalar un segundo guard de sesión en una repetición de inicio.
+- `node --check` pasó para `portal/live.js` y `server/index.js`; comprobación estática confirma el límite 200, el botón de recarga, el filtrado de entrega por tarea/estudiante y que solo la declaración inicial establece el estado del guard.
+
+### Ronda 191
+
+- Confirmé el límite de calificaciones de extremo a extremo: la API autoriza el `studentId`, aplica materia/periodo en SQL y trae 201 filas solo para detectar exceso; la interfaz conserva las 200 de mayor ID (orden descendente) y muestra el aviso de recorte. El promedio, tabla y CSV usan ese mismo conjunto filtrado.
+- La interfaz también valida que cada fila corresponda al estudiante elegido y descarta metadatos inválidos antes de calcular. No encontré mezcla entre perfiles ni error en el cálculo que justificara cambiarlo.
+- `node --check portal/grades-view.js` y `node --check server/index.js` pasaron; la revisión de filtros se hizo por inspección estática, sin consulta real a PostgreSQL. Sigue pendiente la revisión visual del gráfico en navegador.
+
+### Ronda 192
+
+- El módulo de pagos ahora muestra en el listado y en el formulario una advertencia contextual: sus valores son sintéticos, no representan cobros/saldos/comprobantes oficiales y no procesan pagos. Antes solo se veía el aviso general del prototipo.
+- Confirmé por roles que `admin` y `tesorería` pueden registrar pagos; acudiente puede consultar los de perfiles asignados, mientras estudiante/docente no tienen el módulo financiero. El aviso aplica a cualquiera que llegue a la pantalla.
+- `node --check portal/live.js` pasó; comprobación estática confirma que la advertencia se inserta tanto en `render()` del módulo como en `editor()` y tiene texto legible con fondo diferenciado. La inspección visual del navegador sigue pendiente.
+
+### Ronda 193
+
+- El servidor valida coherencia entre estado y vencimiento de pagos con fecha de Bogotá: `vencido` requiere fecha anterior a hoy; `pendiente` no admite fecha pasada; `pagado` puede quedar marcado manualmente sin afirmar que se procesó una transacción.
+- El formulario explica esas reglas junto al selector de estado y las conecta con `aria-describedby`. Se mantiene la advertencia financiera de demostración y no se añadió pasarela ni comprobante.
+- `node --check` pasó para validación y campos dinámicos; inspección estática confirma que el servidor aplica el control y que el formulario anuncia la ayuda accesible. No se ejecutó una prueba de base de datos.
+
+### Ronda 194
+
+- El servidor ya decodificaba la ruta, rechazaba `..`, aplicaba un allowlist de archivos/extensiones y restringía recursos del portal. La inspección no encontró una ruta de traversal directa ni enlaces simbólicos en carpetas públicas.
+- Añadí resolución canónica antes de leer: el candidato debe permanecer bajo la raíz del proyecto y su ruta real debe coincidir con la ruta solicitada. Así un enlace simbólico futuro no puede hacer que un nombre permitido apunte a otro archivo.
+- `node --check server/index.js` pasó; revisión estática confirma allowlist + límite de raíz + rechazo de ruta no canónica antes de `readFile`. No se ejecutaron solicitudes HTTP porque este entorno bloquea sockets locales.
+
+### Ronda 195
+
+- El historial de pagos ahora pagina de 200 en 200 con controles anterior/siguiente y rango de filas. La lista explica el límite; pagos nuevos regresan a la primera página y al borrar la última fila de una página todavía se puede volver atrás.
+- El servidor obtiene una fila extra para detectar si sigue habiendo resultados y devuelve `{items, hasMore, offset, pageSize}`. El desplazamiento debe ser múltiplo de 200, no puede superar un millón y la consulta conserva el filtro de acceso por rol/perfil; no se envía el historial completo a la vez.
+- `node --check` pasó para `server/index.js` y `portal/live.js`; revisión estática confirma respuesta paginada, límite de filas, validación del offset y controles con estado deshabilitado en extremos. La integración con PostgreSQL y revisión visual siguen pendientes.
+
+### Ronda 196
+
+- Reemplacé la paginación financiera por `OFFSET` por cursores sobre el ID del último registro visible. Una inserción nueva al principio ya no desplaza páginas abiertas ni hace que registros se repitan u omitan por el cambio de desplazamiento.
+- El servidor valida el cursor como ID entero serial, mantiene el límite de 200 + una fila de detección y conserva el filtro de acceso por perfil/rol. El cliente guarda cursores al avanzar y retrocede por los ya visitados; crear un pago reinicia el historial a la primera página.
+- `node --check` pasó para servidor y cliente; revisión estática confirma la condición `id < cursor`, la validación del cursor y el estado de navegación. No se ejecutó PostgreSQL.
+
+### Ronda 197
+
+- La navegación por cursor también bloquea clics repetidos mientras una página carga; así un doble clic rápido no avanza dos páginas con el mismo cursor.
+- `node --check` pasó para ambos archivos. Revisión estática confirma que los botones se deshabilitan durante el cambio y se restauran si el control sigue montado. El flujo todavía requiere validación interactiva con base de datos en ejecución.
+
+### Ronda 198
+
+- El servidor ya no permite reasignar a otro estudiante una tarea que tenga entregas: informa que se cree una tarea nueva para el nuevo perfil y conserva intacto el historial existente.
+- Guardar una entrega bloquea la fila de la tarea y vuelve a verificar estudiante y acceso justo antes del `INSERT/UPDATE`. Si una reasignación concurrente cambió el perfil desde que se abrió la lista, la entrega se rechaza; la transacción serializa esta ruta con la edición del registro.
+- `node --check server/index.js` pasó; revisión estática confirma ambos `FOR UPDATE`, la consulta de existencia de entregas antes de cambiar perfil y la revalidación de acceso antes de persistir. La concurrencia necesita validación con PostgreSQL real.
+
+### Ronda 199
+
+- La sección de admisiones de portada ahora explica tres acciones concretas: consultar nivel/jornada/disponibilidad, programar una visita y confirmar información vigente con el colegio.
+- Añadí una nota visible que aclara que el recorrido es orientativo, no inicia una inscripción ni garantiza cupo; no se inventan requisitos ni condiciones.
+- La revisión estática confirmó que cada afirmación coincide con `admisiones.html`, y que los enlaces externos con `target="_blank"` del sitio incluyen `rel`; las imágenes HTML revisadas declaran `alt`. Revisión visual móvil/escritorio pendiente.
+### Ronda 200
+
+- Una auditoría del portal encontró que el gráfico de calificaciones ya está implementado: agrupa las calificaciones cargadas por materia, muestra promedio simple sobre escala 0–5, cantidad de notas y escala textual. Incluye tabla detallada equivalente y exportación CSV de las filas filtradas.
+- Confirmé en el cableado que estudiante, materia y periodo viajan al endpoint; en el servidor las consultas se limitan por perfil autorizado y filtran materia/periodo. El frontend descarta registros de otro estudiante, escalas inválidas y periodos fuera de 1–4. Esto confirma el diseño en el código; no sustituye pruebas de integración con PostgreSQL.
+- Marqué ese entregable como implementado y eliminé una definición CSS duplicada de la nota de admisiones, conservando la versión con borde y fondo más claros.
+### Ronda 201
+
+- La inspección del flujo de calificaciones confirmó que el selector recibe perfiles visibles para el rol; `GET /records/notas` exige `studentId`, verifica `access()` y aplica filtros de materia y periodo en la consulta del servidor antes de devolver registros.
+- Actualicé el backlog para reflejar que filtros y gráfico accesible ya están implementados. No marqué como completada la integración real: quedan pendientes las pruebas de aislamiento con PostgreSQL y revisión interactiva con cuentas de distintos roles.
+- `git diff --check` no reportó errores en los archivos del cambio.
+### Ronda 202
+
+- El Portal permite descargar en CSV los registros de asistencia que la cuenta ya está viendo después de aplicar filtros; el archivo incluye nombre, grado, sede, fecha y estado, sin copiar el detalle libre del registro.
+- El aviso identifica el límite de hasta 200 filas y recuerda guardar el archivo en privado. El escape de campos neutraliza valores que Excel podría interpretar como fórmulas. La API sigue siendo la fuente y el control de acceso; la exportación no acepta un conjunto de filas aportado por el cliente.
+- La exportación del boletín oficial sigue pendiente: el Portal aclara que sus calificaciones no son un boletín oficial y no se presentó este CSV como tal. Falta probar descarga con cuentas y datos reales.
+### Ronda 203
+
+- La búsqueda local ahora tolera errores de una letra en términos de 5–7 caracteres y hasta dos en términos de 8 o más; los términos cortos conservan coincidencia exacta para evitar ruido. Se mantiene la normalización de tildes y no se envía texto a servicios externos.
+- `node --check js/site-search.js` y `git diff --check` pasaron. Falta revisar pertinencia en navegador con consultas reales de familias y validar visualmente los estados de resultados.
+### Ronda 204
+
+- Los resultados exactos ahora aparecen antes de las coincidencias aproximadas. El anuncio accesible comunica cuántos resultados dependen de tolerar posibles errores de escritura, para que la familia pueda reconocer por qué aparecen.
+- `node --check js/site-search.js` y `git diff --check` pasaron. La calidad de relevancia todavía requiere observación en navegador con consultas habituales.
+### Ronda 205
+
+- Comprobé los 24 destinos del índice de búsqueda: existen todos los archivos locales y los cinco fragmentos apuntan a IDs presentes en la portada.
+- La comprobación es estática; no confirma el comportamiento del servidor al publicar ni el destino final de enlaces externos.
+### Ronda 206
+
+- La comparación aproximada del buscador ahora trata el intercambio de dos letras contiguas como un solo error, además de omisiones/sustituciones; esto cubre un error de escritura frecuente en palabras como «primaria».
+- Las coincidencias afectadas siguen identificadas en el anuncio y aparecen después de las exactas. Comprobaciones directas del algoritmo pasaron: transposición de «primaira» a «primaria», sustitución simple y rechazo de una diferencia mayor al límite; también pasaron `node --check js/site-search.js` y `git diff --check`. Falta validar relevancia en navegador.
+### Ronda 207
+
+- La consulta se separa por signos de puntuación y símbolos igual que el índice local. Ahora «¿admisiones?», «Turbaco,» y «Básica primaria.» producen términos normalizados útiles en vez de buscar puntuación literal.
+- `node --check js/site-search.js`, comprobación directa de esas tres entradas y `git diff --check` pasaron. Falta probar la interacción del formulario en navegador.
+### Ronda 208
+
+- Cada tarjeta que depende de tolerancia tipográfica ahora incluye la etiqueta visible «Coincidencia aproximada» junto a su categoría; las coincidencias exactas conservan su etiqueta normal. El texto queda dentro del enlace y está disponible también al recorrer con lector de pantalla.
+- `node --check js/site-search.js` y `git diff --check` pasaron. Falta revisar apariencia y lectura en navegador.
+### Ronda 209
+
+- El estado sin resultados del buscador ofrece ahora un enlace directo «Ver sedes y canales de contacto» hacia el directorio de la portada; el anuncio `role=status` también sugiere esa alternativa además de limpiar filtros.
+- Confirmé estáticamente que `#experiencias` existe en la portada. `node --check js/site-search.js` y `git diff --check` pasaron; falta revisar interacción con lector de pantalla en navegador.
+### Ronda 210
+
+- Corregido el caso en que una consulta con solo signos (p. ej. «??») dejaba cero términos y mostraba todas las páginas como si fueran coincidencias. Ahora pide una palabra o un filtro.
+- Si hay tema/nivel seleccionados, esos filtros siguen funcionando aunque el texto no contenga palabras buscables; el anuncio aclara que se aplicaron solo los filtros.
+- `node --check js/site-search.js` y `git diff --check` pasaron. Falta confirmar la interacción con el lector de pantalla en navegador.
+### Ronda 211
+
+- Corregido un selector CSS demasiado amplio: ocultaba todas las etiquetas dentro del formulario, incluidas Tema y Nivel. Ahora solo se oculta visualmente la etiqueta accesible del campo de búsqueda; las etiquetas de los filtros conservan su disposición visible.
+- Revisión estática de la cascada confirmó que `site-search-filters label` vuelve a definir su `display:grid` y ya no hereda posicionamiento/clipping de la regla de etiqueta oculta. Falta revisar visualmente a 320 px, escritorio y zoom.
+### Ronda 212
+
+- La regla global de foco visible ahora incluye `select` y `textarea`, además de enlaces, botones, campos y resúmenes. Los filtros Tema/Nivel del buscador y los controles de formulario reciben la misma indicación de foco de 3 px con contraste institucional.
+- `git diff --check` pasó. La confirmación visual del foco en los estados del navegador queda pendiente.
+- `git diff --check` primero detectó CRLF en líneas modificadas de `site.css`; normalicé esos finales de línea y repetí la comprobación, que quedó limpia.
+### Ronda 213
+
+- Medí contraste de los tokens declarados del buscador: etiquetas 13.66:1, texto del campo 15.87:1, borde del campo 4.44:1, texto del botón 12.65:1, foco 14.61:1 y texto descriptivo 8.94:1 en los fondos indicados por la paleta.
+- Todos superan 4.5:1 para texto pequeño; el borde también supera 3:1 como indicador no textual. Es cálculo de colores declarados sobre extremos claros del fondo, no una inspección de cada estado renderizado ni una auditoría WCAG completa.
+### Ronda 214
+
+- Concilié el backlog con la portada actual: el índice visual de admisiones ya está implementado en tres pasos, remite a la página detallada y esta ofrece contacto y aclara que el recorrido orienta, no inicia inscripción ni garantiza cupo.
+- Marqué como implementado el contenido, manteniendo pendiente explícita la revisión visual y de interacción en navegador.
+### Ronda 215
+
+- El directorio aclara ahora que horarios de atención y visitas deben confirmarse por WhatsApp en la ficha de cada sede. No publica horas estimadas ni afirma que el esquema sea un mapa exacto.
+- Revisé el contenido actual: teléfonos, direcciones, WhatsApp y consultas de Maps están presentes; faltan horas oficiales verificadas y revisar los destinos reales de mapa en navegador. `git diff --check` pasó.
+### Ronda 216
+
+- Los enlaces telefónicos de la portada ahora tienen nombres accesibles con acción y sede; se diferencia el teléfono alterno de Turbaco. El nombre también conserva el número, útil en listas de enlaces de lector de pantalla.
+- Revisión estática encontró 7 enlaces `tel:` y los 7 tienen `aria-label`; `git diff --check` pasó. No se verificó si las líneas siguen activas.
+### Ronda 217
+
+- Revalidé los 7 enlaces telefónicos después de añadir sus nombres accesibles: cada `aria-label` identifica la sede/acción e incluye el mismo número que el destino `tel:`. El alterno de Turbaco se distingue tanto en el directorio como en el cuadro de contacto rápido.
+### Ronda 218
+
+- Las FAQ de visita ahora enlazan al directorio de contactos por sede; la respuesta sobre grado/edad enlaza a niveles y orienta a pedir confirmación por WhatsApp en la sede elegida. No se afirma una equivalencia edad-grado fija.
+- Revisión estática confirma los destinos `#experiencias` y `#niveles` en la portada; `git diff --check` pasó. Las respuestas siguen funcionando como `<details>` sin JavaScript.
+### Ronda 219
+
+- Los enlaces `tel:` de las fichas de sede tienen ahora área táctil mínima de 44 px de alto, igual que los botones Copiar y los enlaces de Maps/WhatsApp; el número sigue visible y subrayado.
+- Revisión estática confirma `min-height:44px` en el enlace telefónico. `git diff --check` detectó finales CRLF en reglas añadidas previamente en esta hoja; normalicé solo esos finales y repetí la comprobación sin errores. No se midió el tamaño renderizado en navegador.
+### Ronda 220
+
+- El brillo blanco radial de los encabezados de sede podía quedar detrás del texto y componer fondos con contraste insuficiente. Reduje solo su alfa de `#39` a `#1f`; con las cuatro mezclas más claras calculadas, el contraste texto blanco/fondo es 9.02:1 Crespo, 5.27:1 Concepción, 5.07:1 Country y 5.00:1 Turbaco.
+- El cálculo usa la mezcla de alfa completa sobre el extremo más claro de cada color base, una comprobación conservadora de los tokens declarados; no sustituye medir píxeles renderizados. `git diff --check` pasó.
+### Ronda 221
+
+- Reordené la portada para que el hero con H1 preceda al recorrido educativo con H2. Antes el lector de pantalla encontraba el H2 del recorrido antes del H1 principal.
+- La revisión estática confirma la secuencia inicial H1 → H2 y conserva los IDs `inicio`, `niveles` y `experiencias`. `git diff --check` pasó; queda revisar el orden visual a móvil y escritorio.
+### Ronda 222
+
+- Tras reordenar el hero, revisé los destinos de fragmento de la portada: 74 IDs únicos y 39 referencias internas; no hay fragmentos sin destino.
+- Es una comprobación estática del HTML actual; no valida que el ancla quede visible bajo la navegación fija en todos los tamaños.
+### Ronda 223
+
+- Revisé el efecto estático del orden nuevo: el hero conserva `min-height:100svh` y las acciones que enlazan a `#inicio` permanecen en ese hero; el recorrido educativo aparece después como sección siguiente. No hay dependencias de orden detectadas en scripts.
+- No hice otro cambio visual porque la definición del hero ocupa al menos una pantalla y el orden semántico H1→H2 queda correcto. Sigue pendiente confirmarlo con renderizado real en móvil/escritorio.
+### Ronda 224
+
+- Revisión estática de los botones de portada encontró 0 controles sin texto visible y sin `aria-label`. Los botones de icono/cierre usan nombres explícitos; los botones con texto conservan su nombre visible.
+- Junto con la revisión anterior, el HTML actual tampoco contiene enlaces `href="#"` ni destinos vacíos. Esto no valida la experiencia con lector de pantalla en navegador.
+### Ronda 225
+
+- Revisé consistencia de año: las llamadas a admisiones 2027 coinciden entre portada y metadatos; los enlaces académicos de calendario/manual 2026 se refieren a documentos del año lectivo previo y no cambian el periodo de admisión.
+- Actualicé el backlog de FAQ para distinguir la interacción ya implementada (cinco elementos `<details>`, enlaces normales que funcionan sin JS) de la validación institucional pendiente del contenido.
+
+### Ronda 226
+
+- Corregí la transición del menú móvil cuando el ancho de la ventana cruza a escritorio con el panel abierto: se cierra, restaura `aria-expanded`, `aria-hidden`, `inert` y el bloqueo de scroll, y el foco pasa al primer control visible de la navegación de escritorio (con marca como alternativa).
+- La comprobación estática confirma que el breakpoint coincide con CSS (`1180px`) y que el foco no se devuelve al botón hamburguesa, que queda oculto en escritorio. `node --check js/main.js` y `git diff --check -- js/main.js MEJORAS-SITIO-BACKLOG.md` se ejecutaron; la revisión visual interactiva sigue pendiente.
+
+### Ronda 227
+
+- El límite de foco del diálogo móvil ahora escucha `focusin` en `document`; antes estaba en el propio panel y no podía detectar que un script llevara el foco hacia un elemento externo. Si el menú está abierto, el foco externo vuelve al botón Cerrar.
+- `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/main.js` pasaron. No se pudo completar renderizado interactivo: el navegador no conectó con el servidor local y bloqueó `file://` por política; queda pendiente la prueba visual real.
+
+### Ronda 228
+
+- Hice tolerante el script de sugerencias de `404.html` a rutas con porcentajes/UTF-8 mal formados: intenta decodificar la ruta y, si falla, continúa con el texto codificado. Los enlaces de navegación del 404 dejan de depender de una decodificación exitosa.
+- Verificación estática confirma que la ruta se define primero sin decodificar y que la decodificación queda protegida por `try/catch`; el HTML muestra siempre su navegación estática. No se pudo hacer comprobación renderizada por las restricciones del navegador local ya registradas.
+### Ronda 229
+
+- Quité el rebote infinito del número 404: era decorativo, repetitivo y no tenía control de pausa. La página de error conserva su jerarquía visual y el código 404 se entiende igual sin animación. Las transiciones de enlaces siguen respetando `prefers-reduced-motion`.
+- Revisión del CSS del 404 confirma que no queda animación automática; validé el script inline y `git diff --check` (reconociendo CRLF configurado) en los archivos de esta ronda. La revisión renderizada sigue pendiente por la restricción de navegador registrada.
+### Ronda 230
+
+- Añadí “Saltar al contenido” a las pantallas de ingreso y de Portal BHS. Los destinos `main#contenido` reciben foco programático (`tabindex="-1"`) y el enlace aparece al enfocarlo por teclado.
+- La revisión estática excluye respaldos y confirma que ambas páginas del Portal ahora tienen idioma, título, un encabezado principal, un `<main>` y skip link. Revisé también la declaración de foco en `portal/live.css`; queda pendiente inspección renderizada.
+### Ronda 231
+
+- Eliminé la apertura automática del diálogo de admisiones (antes aparecía a los 700 ms o inmediatamente con movimiento reducido). Conservé el contenido y añadí en el hero un control explícito “Ver invitación de admisiones”, con nombre accesible, relación al diálogo y área táctil mínima de 44 px.
+- Verifiqué estáticamente que el diálogo ya solo se abre desde ese control, que el cierre y el enlace a admisiones continúan disponibles, y que `js/main.js` compila. La vista renderizada sigue pendiente por la limitación de navegador local; no atribuyo comprobación visual a este cambio.
+### Ronda 232
+
+- Localicé los promedios de notas para español de Colombia: el gráfico, su `aria-valuetext` y la tabla ahora presentan coma decimal (p. ej., `4,5 / 5`). El CSV conserva punto decimal y valores numéricos para no cambiar su salida.
+- `node --check portal/grades-view.js` pasó; comprobé el formato `es-CO` (`4,5`) y revisé que el exportador siga usando `toFixed(1)`. La revisión visual y con lector de pantalla aún está pendiente.
+### Ronda 233
+
+- Sincronicé el botón “Limpiar materia y periodo” con el estudiante seleccionado, la materia escrita y el periodo elegido. Antes quedaba deshabilitado al empezar sin filtros y no se actualizaba al modificar campos; ahora se habilita cuando hay filtros y vuelve a deshabilitarse al limpiarlos o al no haber estudiante.
+- `node --check portal/grades-view.js` pasó. La revisión estática confirma actualización por `input`, `change`, selección de estudiante y limpieza explícita; falta validar el estado visual en navegador.
+### Ronda 234
+
+- Al cambiar el estudiante seleccionado, se limpian materia y periodo antes de guardar los nuevos filtros y consultar las notas. Esto evita reutilizar el nombre de una materia del perfil anterior y mostrar un vacío engañoso; al volver a la sección sin cambiar estudiante, las preferencias aún se conservan.
+- `node --check portal/grades-view.js` pasó. La revisión estática confirma el orden limpiar → sincronizar botón → guardar estado → consultar; falta validar la interacción con perfiles diferentes en navegador.
+### Ronda 235
+
+- Aclaré el gráfico sin filtro de periodo: muestra todos los periodos y combina las calificaciones visibles. La ayuda especifica que cada barra es media aritmética sin ponderación, con escala 0–5 y número de notas. Evita confundirla con un boletín o con un promedio ponderado.
+- `node --check portal/grades-view.js` pasó; la inspección estática confirma que el texto distingue el filtro de periodo y describe el cálculo mostrado. Falta revisión visual y contraste con datos de prueba en navegador.
+### Ronda 236
+
+- Revisé imágenes en las 25 páginas HTML actuales: todas declaran `alt`, `width` y `height`. Inspeccioné también generadores visuales del hero, mosaico, tarjetas sociales y visor; usan imágenes decorativas con `alt=""` dentro de regiones no informativas o texto alternativo descriptivo/de respaldo.
+- La búsqueda completa solo encontró usos de `assets/logo-beverlyhills.png` en documentación histórica, respaldos y archivos temporales; el sitio actual usa variantes 180/360. No quité el archivo porque los paquetes históricos/README aún lo referencian y no es posible afirmar que sea descartable desde el sitio activo.
+### Ronda 237
+
+- Separé errores de red de fallos al interpretar la respuesta JSON en el cliente API del Portal. Si `fetch` falla, el mensaje pide revisar conexión; si el servidor responde con HTML, JSON roto o cuerpo vacío, ahora pide recargar y volver a intentar más tarde. Los abortos se siguen propagando sin convertirse en errores de usuario.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. No hice prueba contra un servidor real en esta ronda.
+
+### Ronda 238
+
+- Endurecí la lectura de páginas de pagos en Portal BHS: el cliente rechaza respuestas JSON incompletas o incoherentes (lista `items`, máximo de 200 registros, `hasMore` booleano y cursor `nextBefore` válido y consistente). Si la estructura no coincide, presenta un mensaje específico y permite reintentar, en vez de mostrar una página vacía como si fuera real.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. La validación se basa en el contrato de la ruta del servidor; no se probó con API desplegada ni con navegador en esta ronda.
+### Ronda 239
+
+- Corregí la pausa persistente de movimiento en la hoja activa `css/site.css`: ahora elimina animaciones y transiciones mientras la preferencia está activa, en lugar de dejar animaciones infinitas suspendidas en mitad del ciclo. Las reglas existentes mantienen visibles los elementos que normalmente aparecen por revelado animado y dejan el desplazamiento sin suavizado.
+- `node --check js/site-quality.js` y `git -c core.whitespace=cr-at-eol diff --check -- css/site.css` pasaron. No hice revisión en navegador; falta comprobar visualmente el cambio de preferencia, menú y asistente.
+
+### Ronda 240
+
+- Intenté inspeccionar en navegador la ronda 239. La pestaña cargó una página de Divertiarte desde `127.0.0.1:5500`, no la portada BHS de este worktree; al abrir `127.0.0.1:8765` no pude confirmar la respuesta y PowerShell informó que el entorno bloqueó el acceso al socket local. Detuve el servidor estático iniciado para la comprobación. Por ello la inspección visual de la pausa sigue pendiente y este intento no cuenta como validación de BHS.
+
+### Ronda 241
+
+- Revisé las 25 páginas HTML vigentes con comprobaciones estáticas acotadas: rutas y fragmentos internos existentes (0 rotos); idioma, título, `main`, un `h1`, texto alternativo de imágenes y nombre de botones (sin faltantes detectados); enlaces `target="_blank"` con `rel="noopener"` (0 omisiones).
+- Estas comprobaciones no demuestran conformidad WCAG completa ni sustituyen lectura con tecnologías de asistencia, contraste, comportamiento real o validación en navegador. La revisión visual de la ronda 239 sigue pendiente por el problema de preview documentado en la ronda 240.
+### Ronda 242
+
+- Actualicé los cinco enlaces de ubicación del directorio: ahora abren “Cómo llegar en Google Maps” con la dirección existente como destino. El texto visible y la etiqueta accesible identifican la sede/ubicación. No añadí coordenadas ni cambié las direcciones publicadas.
+- La forma `maps/dir/?api=1&destination=...` y la codificación del destino coinciden con la documentación oficial de [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started). Comprobación estática: las cinco URLs tienen acción de rutas, `api=1` y destino no vacío; `git -c core.whitespace=cr-at-eol diff --check -- index.html` pasó. No validé los destinos en Maps ni hice revisión visual; queda por confirmar la vigencia de las direcciones.
+
+### Ronda 243
+
+- Optimicé la selección de los logos principales de portada con `srcset` de 180/360 px y `sizes` acordes a su tamaño CSS en escritorio/móvil. El origen de respaldo ahora es la variante de 180 px. Corregí las dimensiones intrínsecas declaradas para los logos de esa portada a 180×180, iguales a los PNG cuadrados, en vez de proporciones rectangulares que podían reservar un aspecto incorrecto.
+- Los logos existentes miden 180×180 (42.5 KB) y 360×360 (156.4 KB); la variante pequeña pesa aproximadamente 73 % menos. Comprobé estáticamente que las dos etiquetas responsivas apuntan a archivos cuadrados existentes, conservan lazy-load del pie, y pasé `git -c core.whitespace=cr-at-eol diff --check -- index.html`. No hay comprobación de selección real de candidato o CLS en navegador; la auditoría total de imágenes sigue abierta.
+
+### Ronda 244
+
+- Corregí medidas intrínsecas desproporcionadas en nueve imágenes de las fichas de galería/noticias/nosotros y en los cinco logos de cabecera de páginas internas. Las fotos de Stories ahora declaran su proporción vertical real; el escudo cuadrado interno reserva una caja cuadrada de 48×48 px en HTML y CSS.
+- La auditoría estática comparó proporciones declaradas con archivos PNG y WebP en las 25 páginas: 46 imágenes locales HTML revisadas y 0 desajustes al repetir la comprobación. `git -c core.whitespace=cr-at-eol diff --check` pasó en los archivos de esta ronda. No se midió CLS en ejecución y la auditoría no incluye imágenes creadas dinámicamente por JavaScript.
+
+### Ronda 245
+
+- Corregí el fallback de las cifras de portada: HTML ahora muestra 4 sedes, 3 niveles, 3 idiomas y 6 valores desde el primer render. Quité la animación que las mantenía en cero hasta que un `IntersectionObserver` las alcanzara; así fallos o desactivación de JavaScript no presentan cifras falsas y el contenido no salta de su valor real a cero.
+- Una comprobación estática confirmó los cuatro números en HTML y que no queda dependencia `data-count`/contador en esa sección; `node --check js/sedes.js` y `git -c core.whitespace=cr-at-eol diff --check -- index.html js/sedes.js` pasaron. No hice revisión visual en navegador.
+
+### Ronda 246
+
+- Añadí una región `role="status"` visualmente oculta para el selector de cuentas de Instagram. Al cambiar la selección, anuncia si se muestran imágenes de esa cuenta o si no hay imágenes en la galería y el perfil está enlazado. Se conserva `aria-pressed` en los botones y el aviso no repite las descripciones de las fotos.
+- La comprobación estática confirma la región, el mensaje por disponibilidad y la actualización junto con el cambio de cuenta. `node --check js/landing-refresh.js` y `git -c core.whitespace=cr-at-eol diff --check -- index.html js/landing-refresh.js css/site.css` pasaron. Falta validar el anuncio con lector de pantalla y comprobar la experiencia visual en navegador.
+
+### Ronda 247
+
+- Inspeccioné visualmente los activos WebP de Instagram: muestran diseños provisionales con el escudo y la leyenda “Imagen provisional”, no fotos de musicales, ferias ni vacaciones. Corregí cuatro textos alternativos en `noticias.html`, uno en `nosotros.html`, captions y alt de los seis datos en `js/media-data.js`, y el alt/caption de la imagen de respaldo del selector de grados en `js/main.js` para identificarlos como muestra pendiente.
+- `node --check js/main.js`, `node --check js/media-data.js` y `git -c core.whitespace=cr-at-eol diff --check` pasaron. Una búsqueda confirma que no quedan las cuatro descripciones de actividades que se referían a esas plantillas. Falta revisar todas las fuentes de imagen generadas dinámicamente y validar en navegador.
+
+### Ronda 248
+
+- Mejoré el estado vacío del filtro de Instagram para cuentas sin imágenes locales: su enlace al perfil ahora es una tarjeta de ancho completo con jerarquía y área táctil clara, en lugar de un bloque genérico dentro de una sola columna. Corregí también el logo cuadrado a 44×44 px en el DOM y CSS.
+- `node --check js/landing-refresh.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/landing-refresh.js css/site.css` pasaron; una comprobación estática confirma que el generador de perfil vacío comparte la clase estilizada y dimensiones cuadradas. Falta validar el estado con navegador en móvil/escritorio.
+
+### Ronda 249
+
+- Reubiqué la región de estado dinámico de Instagram fuera de `role="group"`: el grupo ahora contiene únicamente los tres botones de selección, y el anuncio accesible queda como hermano de la galería.
+- Una comprobación estructural confirmó que el grupo no contiene el live status y que existe una sola región `social-photos-status`; `git -c core.whitespace=cr-at-eol diff --check -- index.html` pasó. Falta verificar el orden de lectura con lector de pantalla real.
+
+### Ronda 250
+
+- Eliminé las fichas sintéticas “Ficha pendiente” que aparecían cuando no existían datos de equipo. Ahora solo se crean tarjetas a partir de registros reales; el estado administrativo ya existente explica que el listado sigue pendiente, y el carrusel docente permanece oculto si no hay docentes. El enlace de consulta por WhatsApp de la sede sigue disponible.
+- `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/main.js` pasaron. Una búsqueda confirma que ya no hay generadores `adminCards`/`teacherCards` de relleno; no hice prueba visual ni de lector de pantalla.
+### Ronda 251
+
+- Hice explícita junto al selector la acción inicial del resumen de calificaciones cuando hay varios estudiantes: la indicación explica que elegir uno carga promedios y notas, y queda asociada con `aria-describedby` para tecnologías de asistencia. Evita que el usuario tenga que deducir por qué el gráfico aún no aparece.
+- `node --check portal/grades-view.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/grades-view.js portal/live.css` pasaron. No hice una comprobación visual en navegador ni una prueba con lector de pantalla.
+
+### Ronda 252
+
+- Alineé el límite de 200 calificaciones y el aviso “hay más” con las notas válidas que realmente usa el gráfico y la tabla. Antes, las filas inválidas contaban para el límite antes de validar campos; podían disparar el aviso sin haber más de 200 calificaciones utilizables y desplazar una nota válida reciente fuera del resumen.
+- `node --check portal/grades-view.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/grades-view.js` pasaron. La validación fue estática; no ejecuté una consulta con registros de prueba ni una revisión visual.
+
+### Ronda 253
+
+- Añadí la migración `004_grade_constraints.sql`: PostgreSQL ahora rechazará nuevas filas de notas con materia vacía/larga, nota fuera de 0–5 o con más de un decimal, periodo fuera de 1–4 o tipos JSON incorrectos. La API conserva su validación y esta regla añade una segunda barrera si otra ruta o cliente escribe directamente en la tabla.
+- La restricción se crea `NOT VALID` para no bloquear la migración por registros históricos; PostgreSQL sí la aplica a nuevas inserciones y actualizaciones. Los registros antiguos no quedan certificados hasta auditarse y validar la restricción. Confirmé que el migrador aplica en orden archivos numéricos `.sql`, `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check -- server/migrations/004_grade_constraints.sql` pasaron. No ejecuté la migración ni comprobé la sintaxis contra una instancia PostgreSQL; falta aplicarla y revisar datos existentes antes de validarla completamente.
+
+### Ronda 254
+
+- El resumen de calificaciones ahora diferencia “no existen notas” de “hay registros guardados pero sus campos no permiten mostrarlos”. Si algunos registros están mal formados, el estado informa cuántos se omitieron y recomienda revisión administrativa; si todos están mal formados, ya no afirma que no hay calificaciones. Esto cubre datos históricos que una restricción `NOT VALID` todavía no certifica.
+- `node --check portal/grades-view.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/grades-view.js` pasaron. La comprobación fue estática; no hay una base PostgreSQL conectada para confirmar los estados con filas reales y falta la validación completa de la migración sobre registros existentes.
+
+### Ronda 255
+
+- Eliminé la contraseña por defecto de `compose.yaml`: ahora Compose exige `POSTGRES_PASSWORD` y falla si no se define, evitando levantar silenciosamente una base con la clave local de ejemplo en un entorno mal configurado. Añadí esa variable a `.env.example` para que el inicio de desarrollo siga siendo directo; está marcada solo para uso local y el servidor ya rechaza esa contraseña en producción.
+- `docker compose --env-file .env.example config --quiet` confirmó que la configuración se resuelve correctamente y `git -c core.whitespace=cr-at-eol diff --check -- compose.yaml .env.example` pasó. No levanté contenedores ni conecté a una base; hay que cambiar ambas credenciales coordinadas (`DATABASE_URL` y `POSTGRES_PASSWORD`) fuera de desarrollo.
+
+### Ronda 256
+
+- Documenté el comportamiento de contraseña persistente de PostgreSQL en Compose: cambiar `POSTGRES_PASSWORD` no actualiza el rol dentro de un volumen ya inicializado. Añadí el procedimiento de rotación coordinada con `DATABASE_URL`, aclaré que no se debe borrar el volumen para sincronizar la clave y reflejé la precaución también en el apartado VPS.
+- `git -c core.whitespace=cr-at-eol diff --check -- NODE-POSTGRES.md` pasó y revisé las instrucciones y el comando interactivo `\\password` en el texto. No roté credenciales ni inicié contenedores.
+
+### Ronda 257
+
+- Revisé las reglas de indexación de Node y Vercel y confirmé que `X-Robots-Tag: noindex` se aplica globalmente. Aunque bloquea también páginas públicas, mantuve la protección porque la auditoría previa confirma que el dominio canónico y sitemap todavía apuntan a una URL provisional; habilitar indexación ahora expondría la URL temporal en buscadores. El cambio de reglas se revirtió tras contrastarlo con ese dato. Reabrirlo cuando exista dominio definitivo, canonicals y sitemap alineados; mantener `noindex` en Portal y archivos internos.
+- `node --check server/index.js`, el parseo de `vercel.json` y `git diff --check` pasaron después de revertir el cambio. No consulté cabeceras HTTP de un despliegue real; proxies/CDN externos pueden añadir o reemplazar políticas.
+
+### Ronda 258
+
+- Revisé expiración de sesión en API y frontend. El servidor comprueba inactividad de 30 minutos y límite absoluto de 8 horas; el cliente programa el bloqueo al vencimiento, comprueba `/api/me` periódicamente y vacía el DOM antes de volver al acceso cuando detecta expiración. Cualquier respuesta `401` dentro de la aplicación también redirige al acceso y muestra el aviso de sesión terminada. No encontré una brecha reproducible que justificara cambiar ese flujo.
+- La revisión fue estática de `server/index.js`, `portal/live.js`, `portal/index.html` y `portal/app.html`; no esperé 30 minutos ni probé el vencimiento con reloj/control de sesión en navegador. La comprobación dinámica de expiración sigue pendiente dentro de la auditoría integral.
+
+### Ronda 259
+
+- Audité la sección de sedes antes de añadir datos cartográficos: el esquema agrupa las cuatro fichas por municipio, explicita que no muestra distancias ni ubicaciones exactas y dirige a cada sede; Crespo aclara que tiene dos ubicaciones. No añadí coordenadas ni pines sin una fuente verificada.
+- Un chequeo estático encontró 4 tarjetas de navegación del esquema y 5 enlaces externos de cómo llegar con `target="_blank"` y `rel="noopener noreferrer"`. `git -c core.whitespace=cr-at-eol diff --check -- index.html css/sedes.css MEJORAS-SITIO-BACKLOG.md` pasó. El chequeo no valida si las direcciones actuales están confirmadas ni si Maps conduce al punto correcto; queda pendiente contraste institucional.
+
+### Ronda 260
+
+- Corregí la ambigüedad del contacto en el pie de página: ahora distingue Crespo preescolar (Cra. 2 # 67-35) de primaria y bachillerato (Cra. 2 # 67-71), igual que la ficha detallada. Así el único domicilio que aparecía en el pie no parecía ser la dirección de todos los niveles.
+- La comparación estática confirma ambas direcciones en la ficha y el pie, y `git -c core.whitespace=cr-at-eol diff --check -- index.html` pasó. La consistencia interna no confirma que las direcciones sigan vigentes en la realidad.
+
+### Ronda 261
+
+- Reduje la CSP específica de `/portal/*`: sus dos políticas ahora limitan `connect-src` al mismo origen. La aplicación Node activa solo hace `fetch` a `/api`; Supabase y Pwned Passwords pertenecían al frontend legado y no aparecen en los módulos activos. La CSP general del sitio conserva el origen externo de imágenes porque las páginas de galería/noticias todavía cargan activos desde allí.
+- El parseo de `vercel.json` pasó y la inspección de ambas políticas de Portal confirma `connect-src 'self'`; no se encontraron referencias a Supabase/Pwned Passwords en los módulos activos. `git diff --check -- vercel.json` pasó. No comprobé la CSP aplicada por Vercel ni hice una prueba de navegación en producción.
+
+### Ronda 262
+
+- Revisé la visualización de calificaciones y sus reglas responsivas: en menos de 700 px el formulario pasa a una columna y el encabezado de cada barra apila materia y valor; las tablas tienen desplazamiento horizontal con pista y una región enfocable solo cuando requiere scroll. Las barras muestran valor y cantidad en texto, exponen un medidor accesible y tienen estilo de colores forzados. El gráfico no usa animación ni transición CSS, así que no requiere una excepción de movimiento reducido.
+- No cambié estilos porque la inspección estática no reveló una barrera concreta que corregir sin evidencia visual. La revisión no cubre rendering real, zoom del navegador ni tecnología asistiva; falta el recorrido visual accesible en navegador anotado en P0.
+
+### Ronda 263
+
+- Revisé enlaces sociales y teléfonos repetidos en portada, sección de vida escolar, directorio y pie. Los perfiles institucionales repetidos de Instagram/Facebook/TikTok conservan el mismo destino; las salidas sociales incluyen `rel="noopener noreferrer"`. Los números de WhatsApp coinciden con las fichas visibles: Crespo 573008642309, Concepción 573508087949, Country 573508087948 y Turbaco 573508087947; el número alterno Turbaco solo figura como teléfono tel:, no WhatsApp.
+- Un chequeo estático confirmó destinos y atributos en `index.html`; `git diff --check` pasó. No abrí perfiles externos ni confirmé que las cuentas o números sigan activos; esa vigencia depende de sus responsables y queda pendiente.
+
+### Ronda 264
+
+- Audité pagos en la API y el frontend. `canWrite` limita escritura a administración y tesorería; coordinación no puede crear/editar pagos; docentes y estudiantes son bloqueados del módulo financiero en lecturas API; acudientes reciben solo los registros de sus estudiantes vinculados por la consulta de acceso. La interfaz deriva módulos/acciones de `/api/me`, pero la barrera efectiva permanece en servidor.
+- Inspeccioné las reglas de `server/security.js`, `server/index.js`, el filtrado de módulos y la prueba de roles existente (sin ejecutarla). No encontré discrepancia demostrable que requiera cambiar permisos; no probé una sesión real con varios roles ni acceso directo contra PostgreSQL.
+
+### Ronda 265
+
+- Sincronicé el estado de “Limpiar filtros” de asistencia con lo que el usuario tiene seleccionado ahora, no solo con los filtros ya aplicados. Antes, tras abrir el formulario sin filtros y escoger estudiante/mes, el botón seguía deshabilitado; ahora se habilita/deshabilita al cambiar el selector o el control de mes, en teclado y controles táctiles.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. No hice prueba con selector de mes real en navegador ni verifiqué lectores de pantalla.
+
+### Ronda 266
+
+- Unifiqué la nota más reciente del dashboard con el formato del detalle: ahora muestra el decimal según `es-CO` (coma decimal) en lugar de punto. El panel ya se identifica explícitamente como reciente, conserva el periodo/estudiante y la aclaración de que no reemplaza el boletín.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. Verifiqué la expresión de formato de manera estática; no comprobé el panel en navegador ni con una nota real.
+
+### Ronda 267
+
+- Conservé el formulario y filtros de asistencia cuando falla la consulta. Antes, el bloque de error reemplazaba toda la vista y el botón de reintento obligaba a perder el contexto visual; ahora el título, filtros seleccionados, error y reintento permanecen juntos. Los estados vacíos de respuesta exitosa ya diferenciaban filtros sin coincidencias de una lista realmente vacía.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. El flujo de error se validó por lectura estática; no simulé una caída de red en navegador.
+
+### Ronda 268
+
+- Revisé callbacks de reintento de módulos, panel de inicio, bitácora, administración y calificaciones. Las acciones vuelven a cargar su función/vista y los filtros de notas/asistencia se mantienen en estado; los errores muestran título contextual y acción de reintento. No encontré un callback que mandara a una sección distinta ni una pérdida de filtro pendiente de corregir.
+- Inspección estática de `portal/live.js`, `portal/grades-view.js` y `portal/manage-users.js`; no ejecuté fallos de red simulados ni interacción en navegador. `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js portal/grades-view.js portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasó.
+
+### Ronda 269
+
+- Contrasté consulta, resumen y descarga de asistencia. El formulario guarda los filtros de estudiante/mes y los envía a la API; la vista usa las mismas filas para el resumen y la exportación CSV. El servidor limita las consultas a 200 registros y el aviso de descarga aclara ese alcance. La descarga no solicita un segundo conjunto distinto ni ignora los filtros aplicados.
+- La inspección estática de `portal/live.js` y `server/index.js`, `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js server/index.js` pasaron. No usé registros reales para cotejar el archivo generado ni validé la descarga en navegador.
+
+### Ronda 270
+
+- Revisé la carrera entre dashboard y navegación. Las consultas de las tarjetas se cancelan al cambiar de vista y `renderOverview` comprueba `request!==renderRequest || !isCurrentView(request)` después de resolverlas, antes de reemplazar el DOM o mover el foco. La primera lectura parecía indicar que faltaba esta comprobación, pero el bloque completo ya la tenía; retiré la inserción redundante y no alteré el comportamiento.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. La comprobación fue estática; no forcé demoras de red ni navegué durante solicitudes en navegador.
+
+### Ronda 271
+
+- Revisé los formularios administrativos y sus reintentos. Si falla guardar usuario/asignación/estudiante, `submit()` mantiene el formulario conectado, muestra el error dentro del mismo formulario y vuelve a habilitar “Guardar”; las pantallas de carga (`Usuarios`, `Asignaciones`, `Crear estudiante`) tienen un reintento ligado a la función actual. No encontré un flujo que borre entradas sin guardar o reintente una sección equivocada.
+- `node --check portal/live.js`, `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js portal/manage-users.js` pasaron. Fue una revisión estática; no simulé errores del API con formularios llenos en navegador.
+
+### Ronda 272
+
+- Verifiqué autorización server-side de usuarios, asignaciones y bitácora: lectura y mutaciones de esos endpoints requieren rol `admin`; no dependen de que la interfaz esconda los botones. La lista de estudiantes aplica alcance por relación para docente/acudiente/estudiante y permite el directorio completo solo a los roles institucionales usados por el portal. No encontré una ruta de administración expuesta a una cuenta común.
+- `node --check server/index.js`, `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- server/index.js portal/live.js` pasaron. La revisión fue estática, sin intentar llamadas con sesiones de cada rol ni inspeccionar una base poblada.
+
+### Ronda 273
+
+- Añadí `005_module_metadata_constraints.sql` como segunda barrera para nuevas filas de asistencia, tareas y pagos: limita los estados a valores conocidos, exige materia de 1–80 caracteres, monto COP entero hasta 1.000.000.000 y campos de fecha con formato calendario `YYYY-MM-DD`. Las validaciones de Node siguen siendo la autoridad para comprobar que la fecha exista en el calendario y reglas temporales como vencimientos.
+- Las tres restricciones son `NOT VALID`: permiten instalarse aunque haya metadatos históricos incompletos, pero las escrituras nuevas y actualizaciones deben cumplirlas. `node --check server/setup.js`, la revisión del orden de migraciones y `git diff --check` pasaron. No ejecuté el SQL en PostgreSQL ni inspeccioné datos históricos; falta aplicarla y revisar cuándo validar las filas previas.
+
+### Ronda 274
+
+- Añadí junto al campo de monto de pagos una ayuda visible y accesible: especifica pesos enteros sin centavos y el límite de mil millones que valida el servidor. `aria-describedby` enlaza el monto con la explicación; se mantiene el mensaje de estado manual y vencimiento en Bogotá.
+- `node --check portal/academic-fields.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/academic-fields.js` pasaron. Revisé que la validación de Node y el máximo HTML coincidan; no probé el formulario en navegador.
+
+### Ronda 275
+
+- Hice transparente el resumen de asistencia cuando hay filas con estado vacío o desconocido. El gráfico ahora indica cuántos registros con estado reconocido cuenta y cuántos omitió; si todos carecen de un estado válido, muestra un estado informativo en vez de desaparecer sin explicación. Las barras siguen comparando cantidades, con etiquetas y conteos numéricos, sin insinuar porcentajes.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. La comprobación fue estática; no construí registros de cada estado ni comprobé el resultado visualmente en navegador.
+
+### Ronda 276
+
+- Mejoré la recuperación ante errores parciales del dashboard: las tarjetas de tareas, comunicados y asistencia ahora mantienen un enlace directo a su módulo cuando falla la carga del resumen, además del botón que reintenta el dashboard completo. Las demás tarjetas y datos siguen visibles mientras una consulta falla.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron; revisé estáticamente que los tres errores conservan su enlace de módulo. No simulé fallas parciales de API ni probé la navegación en navegador.
+
+### Ronda 277
+
+- Aclaré en la introducción del dashboard cómo se seleccionan los registros resumidos: hasta 200 por sección, según el orden de registro del portal. Evita que “recientes” se interprete como fecha de vencimiento, periodo o promedio oficial; cada tarjeta conserva su contexto.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js` pasaron. La aclaración se contrastó con el orden `ORDER BY r.id DESC` del servidor; no revisé el texto en navegador.
+
+### Ronda 278
+
+- Ajusté el subtítulo de la ficha Crespo para anunciar claramente las dos ubicaciones: una para preescolar y otra para primaria/bachillerato. Las subsecciones conservan sus direcciones, destinos de Google Maps y mensajes distintos de WhatsApp; el modal repite las dos opciones con el teléfono compartido.
+- La comparación estática encontró las mismas direcciones y nivel en cada CTA; `git -c core.whitespace=cr-at-eol diff --check -- index.html` pasó. No confirmé la vigencia externa de las direcciones/teléfono ni revisé la ficha renderizada en navegador.
+
+### Ronda 279
+
+- La página de admisiones llevaba todas las consultas a un WhatsApp de Crespo, aunque el directorio del sitio distingue Crespo por nivel y ofrece números de Concepción, Country y Turbaco. Añadí opciones de WhatsApp por sede (y por nivel en Crespo), con mensajes que identifican el motivo y sin prometer cupo ni condiciones.
+- Contrasté los cinco destinos con el directorio ya publicado en index.html; el CSS permite tarjetas responsivas con foco visible. git diff --check para admisiones.html, css/site-quality.css y MEJORAS-SITIO-BACKLOG.md pasó. No confirmé vigencia de números externos ni validé el resultado renderizado en navegador; esa confirmación sigue pendiente.
+
+### Ronda 280
+
+- Revisión estática del recorrido educativo: la sección tiene un único encabezado principal para la ruta, una lista ordenada con nombre accesible y enlaces válidos a preescolar, primaria, bachillerato y sedes. Las reglas existentes cambian a una columna en móvil, marcan foco de teclado y respetan movimiento reducido; no apareció un defecto de código demostrable para corregir con esta evidencia.
+- Intenté inspeccionar la portada en Brave con el servidor local activo en 127.0.0.1:8765; el navegador aislado no pudo alcanzar localhost y mostró timeout. Por eso no afirmo que el render se haya visto: queda pendiente obtener inspección visual real en navegador.
+
+### Ronda 281
+
+- Revisé destinos de búsqueda y referencias ARIA/fragmentos de las páginas. Los 24 destinos del buscador existen; en las 25 páginas HTML servibles no hallé IDs duplicados ni referencias ARIA o anclas internas rotas. Un archivo de respaldo excluido del deploy sí tiene una ancla antigua inválida, pero .vercelignore ya excluye la carpeta y vercel.json redirige sus rutas; no se necesita exponer ni tocar ese respaldo.
+- El chequeo estático de referencias terminó sin hallazgos en páginas desplegables. No hice cambios de código en esta ronda. Este control no sustituye un recorrido con teclado/lector de pantalla ni la inspección visual responsive, aún pendiente en P0.
+
+### Ronda 282
+
+- Revisé de extremo a extremo el flujo de resumen de calificaciones: el filtro de estudiante/materia/periodo se envía al servidor, la gráfica solo usa filas válidas dentro de escala 0–5, indica escala, valor, cantidad y carácter no ponderado, y la tabla/CSV usan las mismas filas cargadas. El estado sin resultados identifica el contexto filtrado y los errores ofrecen reintento; el tope de 200 se anuncia por separado. No hallé discrepancia demostrable que justificara cambiar código en esta revisión.
+- Comprobación por lectura de portal/grades-view.js y el cableado en portal/live.js; no ejecuté llamadas contra registros reales ni validé la gráfica en navegador. Se mantienen pendientes datos reales de PostgreSQL y la inspección renderizada accesible anotadas en P3/P0.
+
+### Ronda 283
+
+- Aclaré la navegación del historial de pagos: “Página anterior/siguiente” ya no sugiere una cronología ambigua; sus nombres accesibles explican que la página anterior contiene registros más recientes y la siguiente, más antiguos. El estado de cada página informa cantidad y direcciones disponibles sin inventar un total que la API no consulta. La nota explica el orden por registro, del más reciente al más antiguo.
+- Al paginar, el DOM se reemplaza y el botón original desaparece; ahora el foco pasa al estado accesible de la página recién cargada para que teclado/lector de pantalla no pierda el contexto. node --check portal/live.js pasó y la revisión estática confirmó mensajes y retorno de foco. No ejecuté el flujo contra PostgreSQL ni comprobé visualmente en navegador.
+
+### Ronda 284
+
+- Corregí la pérdida inesperada de foco al abrir entregas: estudiante y personal ahora recuperan el botón de acción después de un error si el navegador dejó el foco en el documento. Al cargar la respuesta del estudiante, el foco pasa al campo solo si seguía en el botón que inició la acción; si la persona navegó a otro control mientras esperaba, no se le roba el foco.
+- node --check portal/live.js y git diff --check pasaron; la revisión estática confirmó las dos ramas y las condiciones de retorno de foco. No forcé errores de red ni lo comprobé con lector de pantalla en navegador.
+
+### Ronda 285
+
+- Hice explícito el alcance de listas con límite de 200 filas: tareas advierte que pueden quedar registros fuera; asistencia explica que un filtro con más de 200 deja datos fuera del resumen y CSV y propone ajustar sede/mes o pedir una consulta mayor; comunicados y observaciones avisan que no tienen paginación y orientan a administración. No afirmé cantidades totales que la consulta no obtiene.
+- node --check portal/live.js y git diff --check pasaron. La inspección estática confirmó que los avisos se muestran en sus módulos. La paginación de tareas/comunicados/observaciones y la consulta de asistencia por encima de 200 siguen siendo una limitación funcional registrada para otra ronda; no probé con una base poblada.
+
+### Ronda 286
+
+- Implementé paginación real por cursor para tareas, asistencia, comunicados y observaciones. El servidor busca 201 filas por ID descendente, devuelve máximo 200 y un cursor `nextBefore`; la API mantiene su respuesta antigua en arreglo salvo que el cliente solicite explícitamente `paged=1`. La autorización por rol/perfil sigue en la misma consulta.
+- Portal BHS muestra páginas anterior/siguiente y anuncia la cantidad y si quedan registros en cada dirección. Conserva filtros de estudiante/mes para asistencia, reinicia la página cuando cambian esos filtros, y mantiene navegación desde una página vacía. Añadí y verifiqué validación de la forma del cursor/respuesta; notas y pagos conservan sus flujos separados.
+- `node --check server/index.js`, `node --check portal/live.js`, comprobación estática de contrato/filtros/estados vacíos, `git diff --check` y `npm test` pasaron (8 correctas; la integración se omitió por no haber PostgreSQL local ni BHS_TEST_ORIGIN). Falta recorrer varias páginas con datos en PostgreSQL real y comprobar foco/render en navegador.
+
+### Ronda 287
+
+- La paginación expuso una regresión funcional: acciones de registros ubicados después de la primera página (entrega, confirmar lectura, editar o borrar) buscaban el ID dentro de la lista truncada de 200 y respondían como si el registro no existiera. Añadí una ruta de lectura puntual por ID, limitada a una fila, en la misma consulta SQL parametrizada y conservando los filtros de módulo y acceso al estudiante. Las listas y su paginación no cambian.
+- `node --check server/index.js`, `node --check portal/live.js`, comprobación estática del filtro SQL/rol y `npm test` pasaron: 8 pruebas correctas, 1 integración omitida porque no hay entorno PostgreSQL local configurado. No verifiqué la acción de una cuenta real con un registro creado después de los primeros 200; queda pendiente en integración.
+
+### Ronda 288
+
+- Contrasté el cursor con la consulta y el esquema: `ORDER BY r.id DESC` conserva el orden estable y la migración `002` ya crea el índice `records_module_id` para módulo/ID descendente. No se necesita agregar otro índice para esta página por cursor.
+- La verificación contra PostgreSQL no se pudo ejecutar en este entorno: no hay `DATABASE_URL`, `.env`, `BHS_TEST_ORIGIN` ni herramientas PostgreSQL; Docker tampoco puede conectar con su daemon. No inicié ni modifiqué una base de datos. La integración con una instancia local aislada sigue pendiente; continúo con mejoras de código independientes.
+
+### Ronda 289
+
+- Reduje el riesgo de desplazamiento horizontal en Portal BHS con nombres de cuenta o títulos largos: el contenedor del encabezado puede encogerse, nombre/títulos/estados pueden partir palabras largas y los botones se ajustan al ancho disponible. Esto protege la lectura a zoom alto y en móvil sin ocultar texto.
+- El CSS contiene las reglas objetivo y `git diff --check -- portal/live.css` pasó. La revisión identifica textos de cuenta aceptados de hasta 120 caracteres y controles con títulos dinámicos; no pude hacer inspección visual a anchos móviles porque el navegador local no alcanza este workspace.
+
+### Ronda 290
+
+- Hice que el aviso de desplazamiento horizontal de calificaciones dependa del desbordamiento real de la tabla, no solo de que el viewport mida 700 px o menos. Así aparece también con ventana dividida o contenedor estrecho en escritorio; al desaparecer el desbordamiento, se oculta y el área deja de entrar al recorrido de Tab. Al abrir la tabla se vuelve a calcular y al cerrarla se restablece el estado.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron; la revisión estática confirmó que aviso y foco comparten el cálculo de overflow. No comprobé lectores de pantalla ni la vista renderizada en navegador.
+
+### Ronda 291
+
+- Revisé el recorrido de admisiones entre portada y página de detalle. La portada dirige al proceso orientativo y la página deja elegir cinco destinos de WhatsApp (Crespo por nivel, Concepción, Country y Turbaco); los cinco números ya aparecen en el directorio publicado. Los enlaces externos abren en nueva pestaña con `noopener noreferrer`, y ambas páginas indican que cupo/condiciones deben confirmarse con el colegio. No encontré contradicción ni repetición engañosa que requiriera cambio.
+- Un chequeo estático confirmó 5/5 destinos existentes y seguros, enlace portada→detalle y aviso de no garantía; `git diff --check` pasó. No confirmé que los números sigan activos ni revisé el flujo visual en navegador.
+
+### Ronda 292
+
+- Ordené ambos paginadores con el estado primero en el DOM y los botones después. En pantallas de hasta 520 px, el estado ocupa una fila completa y anterior/siguiente quedan como dos controles de ancho equilibrado; se mantiene el mínimo táctil de 44 px de la regla global y el texto largo puede envolver. Esto evita que el indicador se inserte entre los botones al quebrar líneas.
+- `node --check portal/live.js`, verificación estática de orden/columnas y `git diff --check` pasaron. No confirmé la apariencia en navegador ni con zoom físico.
+
+### Ronda 293
+
+- Audité la legibilidad textual de las dos gráficas del portal para texto ampliado: calificaciones muestran escala, valor y número de notas junto a la barra y exponen el valor del medidor a tecnología asistiva; asistencia presenta nombre de estado y conteo, mientras el área coloreada es decorativa. La asistencia ya cambia su composición por debajo de 520 px y mantiene los conteos como texto. No encontré dependencia del color o cifra dentro de una barra que requiriera corrección CSS.
+- Verificación estática de marcado/clases y enlaces accesibles pasó. No ejecuté lector de pantalla ni vi el resultado renderizado con ampliación en navegador.
+
+### Ronda 294
+
+- Corregí el acceso desde las tarjetas del resumen del portal: abrir Tareas, Notas, Comunicados o Asistencia ahora pasa por el mismo cambio de sección que el menú. Antes, al entrar desde el resumen, las vistas paginadas podían conservar el cursor de otro módulo y mostrar una página vacía o equivocada.
+- Centralicé el cambio de sección para que ambos caminos reinicien la paginación/cursor del módulo elegido y mantengan `aria-current` sincronizado. `node --check portal/live.js`, revisión estática de los dos puntos de entrada y `git diff --check` pasaron. No verifiqué con base de datos poblada ni en navegador.
+
+### Ronda 295
+
+- Amplié la revisión estática de accesibilidad a las 47 páginas HTML detectadas fuera de respaldos y directorios generados: todas tienen exactamente un landmark `<main>`, al menos un `<h1>`, `<title>` y atributo de idioma en `<html>`. Tampoco encontré imágenes HTML estáticas sin atributo `alt`.
+- Es un filtro estructural, no certificación WCAG: no evalúa si cada texto alternativo es pertinente, el orden real de encabezados, contraste, controles creados por JavaScript, lector de pantalla o renderizado. No hice cambios de interfaz; quedan pendientes esas verificaciones y la inspección visual con navegador.
+
+### Ronda 296
+
+- Revisé el esquema del directorio antes de añadir otro gráfico: ya organiza las cuatro fichas por municipio y enlaza las cuatro tarjetas a destinos existentes; las fichas tienen cinco enlaces de indicaciones en Maps y cinco contactos de WhatsApp. Comprobación estática: 4/4 anclas de sede válidas, 4 fichas, 5 rutas, 7 enlaces `tel:` y 5 WhatsApp. Mantengo el esquema declarado como organizativo, sin asignar coordenadas o distancias no verificadas.
+- Intenté completar la revisión visual en Brave. No hay servidor local activo; el navegador muestra `ERR_CONNECTION_REFUSED` y el entorno rechazó abrir el socket del servidor estático local. Por eso no cambié CSS sin evidencia de render y sigue pendiente la inspección móvil/escritorio cuando el preview sea accesible.
+
+### Ronda 297
+
+- Corregí la cabecera de Vercel que enviaba `X-Robots-Tag: noindex, nofollow, noarchive` a todo el sitio. Eso podía sacar de los buscadores las páginas públicas de la institución. El bloqueo de indexación ahora se mantiene solo en `/portal/*`; las respuestas de extensiones internas conservan su regla `noindex`.
+- `vercel.json` se parseó correctamente y una comprobación de alcance confirmó que la regla global no contiene `X-Robots-Tag`, que el portal sí conserva `noindex` y que archivos internos mantienen su cabecera. `git diff --check` pasó. La plataforma desplegada no se pudo consultar desde este entorno; falta confirmar cabeceras después del próximo deploy.
+
+### Ronda 298
+
+- Corregí el aislamiento del menú móvil: el fondo del diálogo modal ahora queda `inert` mientras el cajón está abierto, incluido el encabezado que contiene el botón hamburguesa. El cierre restaura el estado `inert` original antes de devolver el foco al botón o al destino elegido. Antes, una excepción mantenía todo el encabezado expuesto al recorrido del lector de pantalla.
+- El control queda centralizado junto a abrir/cerrar en `main.js`; eliminé el `MutationObserver` que aplicaba la excepción incompleta desde `site-quality.js`. `node --check` pasó en ambos archivos y la revisión estática confirma `aria-modal`, el foco al cierre y la restauración del fondo. Falta probar teclado/lector de pantalla en navegador.
+
+### Ronda 299
+
+- La revisión del orden real de scripts detectó un caso no cubierto por la ronda anterior: el widget del asistente se adjunta dinámicamente al `<body>` después de cargar `main.js`, así que la lista estática de hermanos del menú no lo aislaba. Ahora se consultan los hermanos al abrir y cerrar, y se conserva el estado `inert` original de cada elemento en un `WeakMap`; también se restaura correctamente si el elemento apareció después.
+- `node --check js/main.js` y `git diff --check` con CRLF pasaron. La inspección estática confirmó que el asistente se monta después del script principal y que la lista de hermanos se recalcula en cada transición. Falta comprobar el menú abierto con tecnologías asistivas en navegador.
+
+### Ronda 300
+
+- Corregí el estado actual de navegación de cuentas administrativas: Usuarios y Auditoría ahora participan en el mismo sincronizador de `aria-current` que los módulos, en lugar de dejar seleccionado visualmente otro módulo. Mi cuenta también queda marcada mientras está abierta y se desmarca al cambiar a otra vista.
+- Las tres acciones siguen siendo botones y apuntan al contenido con `aria-controls`; el estado actual se anuncia en un único control de navegación/cuenta según la vista activa. `node --check portal/live.js` y `git diff --check` con CRLF pasaron. No hay una sesión administrativa real disponible para comprobar el árbol accesible en navegador.
+
+### Ronda 301
+
+- Corregí el aviso del límite de calificaciones: el servidor trae 201 filas como sentinel para detectar más de 200, pero el frontend antes basaba el aviso en el conteo posterior a descartar formatos inválidos. Una fila inválida podía ocultarlo aunque existieran registros fuera de la consulta. Ahora se detecta con el tamaño original de la respuesta y el texto explica que gráfica, tabla y CSV incluyen hasta 200 calificaciones válidas.
+- `node --check portal/grades-view.js` y `git diff --check` pasaron. Revisión estática: `server/index.js` usa límite 201 para calificaciones filtradas y la tabla/CSV/gráfica consumen el mismo arreglo `notes`. Falta verificar la condición con PostgreSQL poblado, incluido el caso de nota inválida entre las 201 filas.
+
+### Ronda 302
+
+- Afiné el alcance anunciado por el resumen gráfico de asistencia. En el dashboard aclara que usa los registros más recientes disponibles; dentro del módulo dice explícitamente que resume solo la página visible y los filtros aplicados, también al navegar a páginas antiguas. La explicación de las barras aclara que comparan conteos dentro de la lista y que no son porcentajes.
+- El CSV conserva la misma página y filtros que el resumen de asistencia; la nota de exportación ya limitaba su alcance a los registros visibles. `node --check portal/live.js` y `git diff --check` con CRLF pasaron. No hay base poblada ni navegador accesible para probar un recorrido real entre páginas.
+
+### Ronda 303
+
+- Corregí el marcado generado por el selector de niveles: las pestañas son botones y antes incluían un `<h3>` como hijo, contenido no permitido dentro de `<button>`. El nombre visual ahora es un `<span class="opc-title">`; actualicé estilos del sitio, la hoja fuente y las reglas responsive para conservar tipografía, color seleccionado y tamaños por breakpoint.
+- `node --check js/main.js` y `git diff --check` con CRLF pasaron. Una revisión estática confirmó que la plantilla de pestaña ya no genera encabezados dentro de botones y que los selectores CSS apuntan al nuevo título. Falta la inspección visual en navegador.
+
+### Ronda 304
+
+- Añadí al encabezado del asistente el botón visible «Cerrar asistente», con nombre accesible explícito, y lo conecté a la misma rutina de cierre usada por Escape. El CSS ya contenía estilos base y posicionamiento responsive para `.da-close`, pero el componente no generaba el control.
+- `node --check js/assistant.js` y `git diff --check` pasaron. La revisión estática confirma que el control aparece dentro del diálogo y llama a `close`, que devuelve el foco al botón flotante. Falta validar el aspecto y el foco en navegador móvil/escritorio.
+
+### Ronda 305
+
+- Revisé los estados de búsqueda local: muestra orientación inicial, exige dos caracteres, describe consultas sin palabras, comunica cero resultados con una salida a sedes/contacto, informa aproximaciones y anuncia el total. Al limpiar, restablece consulta/filtros y devuelve el foco al campo; no requiere estado de carga ni error de red porque usa un índice JavaScript local.
+- Validación estática: `node --check js/site-search.js`, 24/24 destinos existentes, 9/9 temas conectados a reglas y 3/3 niveles con páginas asociadas. No encontré una inconsistencia de código que ameritara cambiar los estados; la búsqueda todavía requiere JavaScript y el propio `<noscript>` ofrece orientación al menú y accesos rápidos. No ejecuté lector de pantalla ni inspección visual.
+
+### Ronda 306
+
+- Unifiqué la comprobación de movimiento reducido de `main.js`: ahora consulta la preferencia del sistema en tiempo real y también respeta el control manual «Pausar animaciones» (`motion-paused`) antes de iniciar transiciones Web Animations API, animaciones del equipo y contadores. El texto rotativo del hero también comprueba ambas preferencias en cada ciclo, por lo que responde si cambian durante la visita.
+- `node --check js/main.js` pasó y la búsqueda estática confirma que ya no quedan comprobaciones basadas en una captura inicial de `prefers-reduced-motion`. Falta probar cambios de preferencia y el control manual en navegador con animaciones en curso; la inspección visual no estuvo disponible en esta sesión.
+
+### Ronda 307
+
+- Audité la salida vigente de gráficos académicos del Portal BHS antes de proponer una nueva animación: cada materia muestra promedio y cantidad de notas en texto, explica escala y cálculo, y ofrece tabla equivalente con encabezados y descripción del contexto. La barra tiene nombre y valor accesibles; `portal/live.css` también contempla colores forzados. No añadí movimiento porque las páginas Node actuales no cargan `portal/portal-motion.js` y la hoja activa `portal/live.css` no define animaciones; copiar controles al portal sería trabajo sin efecto en la interfaz actual.
+- Evidencia revisada: `portal/grades-view.js`, `portal/live.css`, `portal/index.html`, `portal/app.html` y el cierre de `portal/live.js` (que retira el service worker legado del portal). Es una auditoría estática, no una prueba con lector de pantalla ni datos reales; la validación visual en navegador sigue pendiente.
+
+### Ronda 308
+
+- Añadí en las páginas públicas internas un control persistente «Pausar animaciones / Reanudar animaciones», con estado `aria-pressed`, preferencia compartida `bhs-motion` y estado desactivado cuando el sistema fuerza movimiento reducido. La portada conserva su control en el pie. Al pausar, se finalizan animaciones Web Animations finitas, se detienen animaciones/transiciones CSS y se muestran los elementos de entrada que podrían quedar ocultos.
+- Cambios en `js/motion-plus.js` y `css/motion-plus.css`. `node --check js/motion-plus.js` y `git diff --check` pasaron. La revisión estática confirmó que el selector existe solo en páginas no iniciales y que su estado se deriva de la preferencia manual y del sistema. Falta validar visualmente en móvil/escritorio y probar preferencias del sistema, almacenamiento bloqueado y foco de teclado en navegador.
+
+### Ronda 309
+
+- Corregí una diferencia entre la preferencia del sistema y la pausa manual en la portada. Si el sistema iniciaba con movimiento reducido, `site-quality.js` guardaba también esa condición en la variable manual; al desactivar después la preferencia del dispositivo, las animaciones podían seguir pausadas. Ahora la variable manual solo refleja `bhs-motion`, mientras el estado efectivo combina ambos valores al aplicar el control. El texto identifica cuando la reducción viene del dispositivo.
+- `node --check js/site-quality.js` y `git diff --check` pasaron. La inspección estática confirma que al cambiar `prefers-reduced-motion` se vuelve a calcular el estado efectivo sin escribir la preferencia manual. Falta simular el cambio del sistema en navegador y comprobar cómo se adapta la etiqueta dentro del pie en pantallas pequeñas.
+
+### Ronda 310
+
+- Cerré otra excepción de movimiento en `landing-refresh.js`: las apariciones de tarjetas de la galería y el desplazamiento del carrusel ahora consultan la preferencia actual del dispositivo y la pausa manual compartida. Si están pausados, las tarjetas quedan estáticas y el carrusel usa desplazamiento `auto` en vez de suave.
+- `node --check js/landing-refresh.js` y `git diff --check` pasaron; la búsqueda confirma que el archivo ya no usa una lectura puntual de `prefers-reduced-motion` para estas interacciones. Falta validar en navegador el cambio de preferencia mientras una tarjeta está visible y el desplazamiento del carrusel con teclado.
+
+### Ronda 311
+
+- Corregí el contacto del asistente: antes todas las consultas no relacionadas con el Portal se enviaban al WhatsApp de Crespo, pese a que el directorio ofrece números diferentes por sede y el número genérico estaba marcado como pendiente de confirmación. Ahora el asistente abre el selector oficial de contactos del sitio y la familia elige la sede; se quitó la dependencia del número genérico del archivo de datos.
+- `node --check js/assistant.js`, `node --check js/assistant-data.js` y `git diff --check` pasaron. La revisión estática confirma que el enlace alternativo conserva navegación a sedes cuando no existe el selector y que no quedan referencias `config.whatsapp`. Falta probar en navegador la transición entre los dos diálogos y el cierre con teclado.
+
+### Ronda 312
+
+- Alineé el asistente con el control global de movimiento reducido. Su apertura/cierre por Web Animations API, scroll automático de conversación y breve espera de respuesta ahora consultan en el momento tanto `prefers-reduced-motion` como la pausa manual (`motion-paused`). El scroll sin movimiento usa `auto` por compatibilidad.
+- `node --check js/assistant.js` y `git diff --check` pasaron. La búsqueda estática confirma que las decisiones de animación y desplazamiento ya usan una función dinámica compartida dentro del componente, no una lectura inicial. Falta probar el asistente abierto al cambiar la preferencia del sistema y accionar «Elegir sede» con teclado en navegador.
+
+### Ronda 313
+
+- Mejoré el foco tras los enlaces internos del asistente: el navegador primero ejecuta el salto nativo del enlace y actualiza la URL; en el siguiente frame se cierra el panel y se enfoca la sección de destino. Así no se marca `inert` el enlace antes de su acción predeterminada. Si el selector de WhatsApp no estuviera disponible, su enlace alternativo también lleva y enfoca sedes; el flujo normal mueve el foco al botón del directorio antes de abrir el diálogo nativo.
+- `node --check js/assistant.js` y `git diff --check` pasaron. La revisión de IDs confirma que `admisiones`, `niveles` y `experiencias` existen en `index.html` y están identificados por encabezados. Falta verificar con teclado y lector de pantalla que el anuncio de la sección sea claro tras el cierre animado.
+
+### Ronda 314
+
+- Ajusté el orden de activación de los enlaces internos del asistente: ya no se marca `inert` el panel en el mismo evento que activa el ancla. El navegador actualiza primero el hash y hace el desplazamiento nativo; en el siguiente frame se cierra el panel y se enfoca el destino sin provocar un segundo salto. El mismo flujo se usa para el enlace alternativo a sedes.
+- `node --check js/assistant.js` y `git diff --check` pasaron. Verificación estática: los destinos existen; el manejador no cancela el evento nativo ni cambia manualmente la URL. Falta verificar en navegador el desplazamiento con movimiento reducido y el lector de pantalla.
+
+### Ronda 315
+
+- Conservé el tema elegido al pasar del asistente al directorio de WhatsApp. Admisiones 2027, niveles y redes generan un borrador contextual; al escoger una sede, el directorio añade también su nombre y mantiene el número propio de esa sede. Abrir WhatsApp directamente restablece los mensajes originales del directorio. El texto queda editable en WhatsApp y no incluye datos personales.
+- Cambios en `js/assistant-data.js`, `js/assistant.js` y `js/sedes.js`. `node --check` en los tres archivos y `git diff --check` pasaron. Falta probar que cada opción conserva teléfono correcto y mensaje en navegador y móvil; no se envía nada hasta que la persona lo confirme en WhatsApp.
+
+### Ronda 316
+
+- Cerré la revisión estática del puente entre asistente y directorio: ambos usan el evento `bhs:open-whatsapp-directory`, las tres respuestas con contacto aportan mensaje contextual, el directorio enlaza solo números ya presentes en sus fichas, y cada apertura restablece primero los href originales. Añadí una guarda para no llamar `showModal()` sobre un diálogo que ya esté abierto.
+- `node --check js/assistant.js`, `node --check js/assistant-data.js`, `node --check js/sedes.js` y `git diff --check` pasaron. Revisé que el botón y el diálogo existen en `index.html`; esta comprobación no sustituye probar teléfono/mensaje en WhatsApp ni el comportamiento de foco en navegador.
+
+### Ronda 317
+
+- Cerré tres carreras de movimiento reducido: el contador de portada ahora consulta la pausa en cada frame y termina en su valor final; el rebote de salida de tarjetas no se vuelve a iniciar si se pausó entre pulsar y soltar; el destello de un encabezado vuelve a consultar la preferencia después de su espera de 450 ms antes de animar.
+- `node --check js/main.js`, `node --check js/motion-plus.js` y `git diff --check` pasaron. La búsqueda de animaciones pendientes confirmó que las demás transiciones públicas consultan `calm()` al iniciarse o se cancelan/finalizan al cambiar la preferencia. Falta probar visualmente la pausa mientras el contador y el temporizador del destello están activos.
+
+### Ronda 318
+
+- El barrido de scripts cargados en páginas públicas encontró un mensaje flotante del asistente que se programaba para aparecer 12 segundos después y no volvía a comprobar la pausa. Ahora el callback cancela el saludo cuando está activa la preferencia de movimiento reducido o la pausa manual. Confirmé que los scripts de animación antiguos del portal no los cargan las páginas Node actuales (`portal/index.html` y `portal/app.html`); no cambié esa ruta legado.
+- `node --check js/motion-extra.js` y `git diff --check` pasaron. Falta validar en navegador el tiempo de aparición, el cierre manual y las preferencias en vivo; el barrido estático no sustituye esa prueba.
+
+### Ronda 319
+
+- El selector de niveles generaba las pestañas y solo después añadía sus IDs, relación `aria-controls` y estado de tabulación roving al activar el primer nivel. Ahora cada pestaña sale con su vínculo al panel `#ficha`, ID estable y `tabindex` inicial correcto desde el marcado generado; la selección posterior solo actualiza estado y foco.
+- `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/main.js MEJORAS-SITIO-BACKLOG.md` pasaron. Sin esa configuración Git interpreta los finales CRLF preexistentes del archivo como espacios finales. La inspección estática confirma que `#ficha` declara `role="tabpanel"` y `aria-labelledby` se actualiza al ID seleccionado. Falta comprobar el árbol de accesibilidad y navegación por flechas con lector de pantalla en navegador.
+
+### Ronda 320
+
+- Los filtros de búsqueda ya tenían etiquetas individuales, pero el contenedor anunciaba «Filtros de búsqueda» con `aria-label` sin un rol que diera semántica a esa agrupación. Ahora usa `role="group"` para que las tecnologías de asistencia puedan identificar el conjunto Tema/Nivel.
+- Revisé los enlaces locales y fragmentos declarados en las páginas HTML activas (excluí la carpeta archivada `_backup_pre_animaciones`); no encontré archivos ni IDs de destino inexistentes. La raíz `/` de la página 404 se resolvió como la ruta de inicio. Esta comprobación estática no valida respuestas del servidor, enlaces externos ni navegación real con lector de pantalla.
+
+### Ronda 321
+
+- Los enlaces del esquema de sedes desplazaban la vista hasta cada tarjeta, pero el destino (`article`) no recibía foco. Las cuatro fichas ahora usan `tabindex="-1"` para admitir enfoque programático sin añadir paradas al orden normal de Tab; el CSS muestra un contorno de foco visible al llegar desde teclado.
+- Verificación estática: los cuatro `href="#sede-*"` coinciden con IDs que ahora pueden recibir foco y mantienen `scroll-margin-top`. `git -c core.whitespace=cr-at-eol diff --check` pasó para `index.html`, `css/sedes.css` y este registro. Falta probar comportamiento nativo del navegador y lector de pantalla.
+
+### Ronda 322
+
+- El aviso de teléfono copiado permanecía fijado y podía cruzarse con los accesos flotantes de WhatsApp y del asistente en móvil. Ahora se limpia a los 4,5 segundos (reiniciando el temporizador en cada resultado), se oculta visualmente cuando está vacío y en anchos móviles queda por encima de ambos controles respetando el área segura del dispositivo. El mensaje de error de copia también usa el mismo ciclo temporal y sigue anunciado como `role="status"`.
+- `node --check js/sedes.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/sedes.js css/sedes.css MEJORAS-SITIO-BACKLOG.md` pasaron. Falta probar la superposición y el anuncio de estado en Safari iOS/Chrome Android reales.
+
+### Ronda 323
+
+- El resumen «Próximas fechas de tareas» aceptaba cualquier cadena con forma `AAAA-MM-DD`; una fecha imposible (por ejemplo, 30 de febrero) podía ser normalizada por JavaScript y mostrarse como otro día. Añadí validación ISO con comprobación de ida y vuelta para las próximas tareas y la etiqueta de entrega vencida; el formateador muestra «Fecha no disponible» cuando recibe un valor inválido.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasaron. La revisión estática confirma que el resumen filtra con `isValidIsoDate`; falta comprobar casos límite en ejecución con datos de demostración y de producción.
+
+### Ronda 324
+
+- Apliqué la misma validación de fecha a la exportación CSV de asistencia. Antes podía escribir literalmente una fecha con forma ISO pero imposible (como `2026-02-30`) recibida en metadata; ahora esa celda queda vacía si no representa una fecha real. La descarga sigue exportando el resto de campos válidos del registro.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasaron. La búsqueda estática confirma que el CSV usa `isValidIsoDate`; falta probar generación/lectura del CSV con datos sintéticos.
+
+### Ronda 325
+
+- Confirmé que el backend ya rechaza fechas de calendario inválidas al crear o editar asistencia, tareas y pagos. En datos históricos malformados, las tarjetas de pagos y asistencia podían ocultar la fecha sin explicarlo; ahora muestran «Fecha no disponible» en vez de omitirla, gracias al mismo formateador validado del dashboard.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasaron. La validación de backend se comprobó en `server/validation.js`; falta probar cómo se ven los avisos con un registro histórico inválido en navegador.
+
+### Ronda 326
+
+- Añadí nombres accesibles a los formularios de filtros de calificaciones y asistencia («Filtros de calificaciones» y «Filtros de asistencia»). Al navegar entre formularios con tecnología de asistencia, ahora se entiende el propósito del formulario además del nombre individual de cada campo.
+- `node --check portal/grades-view.js`, `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/grades-view.js portal/live.js MEJORAS-SITIO-BACKLOG.md` pasaron. La inspección estática confirma ambos `aria-label`; falta comprobar cómo los anuncian lectores de pantalla reales.
+
+### Ronda 327
+
+- El filtro mensual de asistencia del servidor compara el texto de fecha para seleccionar el mes. Aunque la API impide guardar fechas imposibles nuevas, un registro histórico como `2026-02-30` podía entrar en los resultados de febrero y alterar el resumen. La interfaz ahora lo excluye cuando se aplica mes y anuncia cuántos registros con fecha inválida omitió; el cursor de paginación sigue usando la página original del servidor para no saltar registros válidos.
+- `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasaron. La inspección estática confirma que el filtrado ocurre después de verificar el cursor y antes de resumen/exportación; falta validar con datos históricos de prueba y paginación real.
+
+### Ronda 328
+
+- Las cinco acciones del directorio decían «Cómo llegar» y abrían rutas de Google Maps aunque las direcciones no están confirmadas como ubicaciones exactas. Ahora abren una búsqueda de dirección, se llaman «Buscar dirección en Google Maps» y el texto del directorio aclara que son referencias sin coordenadas verificadas; pide revisar el resultado y confirmar la ubicación antes de desplazarse. No añadí pines ni coordenadas.
+- La estructura `maps/search/?api=1&query=...` sigue la documentación oficial de [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started). Revisión estática: 5/5 enlaces usan acción `search`, `api=1`, `query` no vacío y `target="_blank" rel="noopener noreferrer"`; falta confirmar cada dirección en Maps y validar el destino real con el colegio.
+
+### Ronda 329
+
+- Renombré la clase CSS `sede-directions` a `sede-map-search` en los cinco enlaces de la portada, ya que ahora abren búsquedas de direcciones y no rutas de navegación. El selector visual se mantiene asociado a esas acciones y coincide con su función actual.
+- Revisión estática: 5 enlaces usan `sede-map-search`, no quedan usos activos de `sede-directions` en HTML/CSS y `git -c core.whitespace=cr-at-eol diff --check -- index.html css/sedes.css MEJORAS-SITIO-BACKLOG.md` pasó.
+
+### Ronda 330
+
+- Contrasté las cinco direcciones de búsqueda de portada con el directorio público del sitio institucional actual: Crespo (preescolar y primaria/bachillerato), Concepción, Country y Turbaco coinciden. El texto ahora indica que las direcciones corresponden a ese directorio, pero que los enlaces buscan el texto y no fijan coordenadas.
+- Fuente consultada: [directorio público de Beverly Hills School](https://beverlyhillsschool.aule.co/app/pages/WBR8nCLf5lTkJy9/pages/gallery.html). La herramienta web no pudo abrir los enlaces cortos de Google Maps que publica esa página; por ello no afirmo que el resultado/pin de Maps sea preciso ni que horarios y vigencia estén confirmados. `git -c core.whitespace=cr-at-eol diff --check -- index.html MEJORAS-SITIO-BACKLOG.md` pasó.
+
+### Ronda 331
+
+- La página interna `nosotros/sede.html` ya advertía que se debe confirmar la vigencia de los datos, pero no explicaba que sus enlaces de Maps son búsquedas de texto. Añadí que no garantizan un pin exacto, para que esta limitación también aparezca al entrar por esa página y no solo por la portada.
+- Revisión estática: la página usa cinco enlaces `maps/search`, no rutas `/dir`; `git -c core.whitespace=cr-at-eol diff --check -- nosotros/sede.html MEJORAS-SITIO-BACKLOG.md` pasó. Sigue sin comprobarse el pin devuelto por Maps ni la vigencia de direcciones/horarios.
+
+### Ronda 332
+
+- El selector de niveles de la portada usa pestañas con navegación por flechas e Inicio/Fin. Añadí una instrucción breve visible y la asocié con `aria-describedby`, para que tanto visitantes como lectores de pantalla conozcan esas teclas sin tener que descubrirlas por ensayo.
+- Revisión estática: el texto describe las teclas que maneja `js/main.js`; el identificador `niveles-ayuda` es único y el tablist lo referencia. `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- index.html css/styles.css MEJORAS-SITIO-BACKLOG.md` pasaron. Falta validarlo visualmente en tamaños móvil/escritorio y probar teclas con lector de pantalla.
+
+### Ronda 333
+
+- Revisé las reglas responsive del selector: desde 960 px las etapas se distribuyen en dos columnas; en móvil se reducen los círculos a 76 px y en pantallas de hasta 380 px baja el tamaño del título. La ayuda añadida en la ronda anterior queda antes del selector y asociada al tablist, por lo que permanece disponible en todas esas anchuras.
+- Intenté inspeccionar el sitio en Brave, pero `localhost:8765` devuelve `ERR_CONNECTION_REFUSED`; el entorno impide abrir un socket local (`Intento de acceso a un socket no permitido`). Detuve el servidor de vista previa. No pude verificar el renderizado real ni el árbol de accesibilidad en navegador; no concluyo que la vista visual pasó.
+
+### Ronda 334
+
+- La auditoría de metadatos encontró cuatro páginas internas de Nosotros (equipo, historia, proyecto y sedes) sin descripción ni canonical y, a diferencia de las maquetas académicas/admisiones, sin marca `noindex`. Como contienen datos institucionales pendientes de confirmación y no están en el sitemap, añadí `noindex` para evitar que buscadores las presenten como fichas oficiales mientras se verifican; los enlaces siguen siendo rastreables. Siguen accesibles desde la navegación del sitio.
+- Repetí la revisión sobre las 25 páginas HTML activas, resolviendo rutas desde la raíz de despliegue y comprobando fragmentos contra IDs del destino; no quedan enlaces locales o anclas rotas. Las páginas indexables actuales tienen un título, una descripción y un canonical cada una; no encontré IDs duplicados. El primer resultado del comprobador fue un falso positivo por el `href` de recomendación que `404.html` construye en JavaScript; el análisis actualizado lo excluye expresamente. `git -c core.whitespace=cr-at-eol diff --check -- nosotros/equipo.html nosotros/historia.html nosotros/proyecto.html nosotros/sede.html MEJORAS-SITIO-BACKLOG.md` pasó. No comprobé metadatos en HTTP ni resultados reales de buscadores porque no hay servidor local accesible.
+
+### Ronda 335
+
+- En la gestión del Portal, las cuentas y la lista de asignaciones mostraban los códigos internos de rol (`acudiente`, `coordinacion`, `tesoreria`) directamente. Ahora se presentan nombres en español —Acudiente, Coordinación, Tesorería, etc.— mientras los valores enviados a la API siguen siendo los códigos esperados. También reemplacé «estudiante sintético» por «perfil de estudiante», que describe mejor la acción para quien administra el prototipo.
+- Revisión estática: lista, selector de rol y selector de usuario usan las etiquetas humanas; las opciones conservan los valores originales del backend. `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasaron. No pude confirmar el formulario renderizado con una sesión Portal conectada a PostgreSQL.
+
+### Ronda 336
+
+- El cambio de contraseña elimina todas las sesiones del usuario y devuelve al formulario de ingreso. Añadí una nota visible que explica que habrá que autenticarse de nuevo y la relacioné con el campo de nueva contraseña mediante `aria-describedby`.
+- Revisión estática: el aviso está en el formulario enviado, el ID existe una sola vez y el servidor efectivamente elimina las sesiones tras cambiar el hash; `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasaron. Falta confirmar el anuncio de lector de pantalla y el flujo completo con sesión válida y PostgreSQL.
+
+### Ronda 337
+
+- En el formulario de edición de cuentas aclaré dos efectos que antes solo se descubrían al guardar: el servidor impide cambiar el rol mientras haya perfiles de estudiante asignados, y desactivar bloquea el ingreso/revoca las sesiones pero conserva los vínculos para una futura reactivación. Cada ayuda queda asociada a su selector con `aria-describedby`.
+- Revisión estática: el backend aplica el conflicto por rol en la transacción y revoca sesiones en cada actualización; ambos avisos solo se muestran al editar una cuenta y sus IDs son únicos en la vista. `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasaron. Falta comprobar la explicación y los estados con una cuenta realmente asignada en PostgreSQL.
+
+### Ronda 338
+
+- Revisé retirar y reasignar un perfil: el backend elimina solo la fila de acceso, conserva el perfil y los registros, y libera `students.user_id` cuando se trata de una cuenta estudiante. Si el administrador abre Asignaciones antes de crear el primer perfil, ahora ve un acceso directo «Crear perfil de estudiante» en el mismo estado vacío, sin volver al menú de usuarios.
+- Revisión estática: la acción solo aparece cuando no hay perfiles; la función de creación vuelve a la pantalla de usuarios al terminar y el enlace de asignaciones existente sirve para vincular después. `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasaron. No probé escrituras ni reasignaciones en PostgreSQL.
+
+### Ronda 339
+
+- Si se enviaba por error la misma asignación dos veces, PostgreSQL la mantenía única (`ON CONFLICT DO NOTHING`) y la API respondía `changed:false`, pero la interfaz siempre decía «Asignación guardada». Ahora el mensaje distingue el alta real del vínculo ya existente, para no reportar como cambio una operación idempotente sin efecto.
+- Revisión estática: la interfaz usa el booleano `changed` que devuelve la ruta y mantiene el mensaje de éxito cuando se crea un acceso; `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasaron. No hice una escritura duplicada de prueba contra PostgreSQL.
+
+### Ronda 340
+
+- Los cambios de asignación revocan todas las sesiones de la cuenta afectada para que los permisos nuevos se vuelvan a cargar. Ahora la confirmación de retiro explica que el perfil y sus registros se conservan, pero que la cuenta debe iniciar sesión de nuevo; tras vincular o retirar, el mensaje confirma si hubo cambio y las sesiones fueron cerradas.
+- Revisión estática: ambas rutas devuelven `changed`; el frontend solo afirma revocación cuando hubo modificación real y el DELETE efectivamente elimina las sesiones del usuario. `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasaron. No ejecuté cambios contra PostgreSQL.
+
+### Ronda 341
+
+- La lista administrativa y el selector de asignaciones consumen `GET /api/users`, pero el endpoint recortaba silenciosamente la respuesta a 200 cuentas. Para una instalación escolar que supere ese número, parte de la nómina no podía encontrarse ni asignarse desde la interfaz. Eliminé el límite fijo; el endpoint sigue restringido al rol administrador y conserva el orden estable por ID. Si el volumen crece mucho más, convendrá cambiar a búsqueda y paginación en servidor.
+- Revisión estática: `GET /api/users` no acepta parámetros ni filtros arbitrarios, mantiene el `LIMIT` quitado solo en esa consulta y la autorización admin permanece antes del query. `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check -- server/index.js MEJORAS-SITIO-BACKLOG.md` pasaron. No medí latencia con una base poblada ni consulté una lista real.
+
+### Ronda 342
+
+- Añadí búsqueda inmediata en la lista de asignaciones por nombre de la cuenta o del estudiante, sin distinguir mayúsculas ni tildes. El texto de resultados anuncia coincidencias o ausencia de ellas; se usa `textContent` para que una búsqueda nunca se interprete como HTML. Los botones de retiro conservan el nombre de cuenta y perfil en su etiqueta accesible.
+- Revisión estática: la búsqueda filtra solo los vínculos ya recibidos, no altera permisos ni escrituras y conserva controles al cambiar texto; `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasaron. Sigue sin probarse visualmente con una lista real o lector de pantalla.
+
+### Ronda 343
+
+- Los formularios de asignación tenían selectores de longitud completa para todas las cuentas y estudiantes, lo que se vuelve incómodo al crecer la matrícula. Añadí búsqueda antes de cada selector nativo: cuenta por nombre/rol/correo y estudiante por nombre/grado/sede/ID. Las opciones se filtran conservando selección por ID, se limpia una selección si deja de coincidir, y se anuncia el número de opciones encontradas. Reutilicé la misma búsqueda en la asignación opcional al crear un perfil.
+- Revisión estática: las etiquetas y campos son controles HTML nativos; el filtro cambia solo visibilidad de opciones, no los valores enviados ni las reglas de API. `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasaron. Debe comprobarse en navegador la compatibilidad de `option.hidden`, teclado, lector de pantalla y listas grandes.
+
+### Ronda 344
+
+- Al revisar el filtro con la asignación opcional de perfil, detecté que la opción activa «Sin cuenta» podía ocultarse al buscar una cuenta. Ahora las opciones sin valor se conservan visibles; la búsqueda sigue limpiando una cuenta seleccionada que ya no coincide y el estado indica cuando «Sin cuenta» sigue disponible. `hidden` es el [atributo global estándar de HTML](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/hidden); esto no sustituye una prueba del control nativo en cada navegador.
+- `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js MEJORAS-SITIO-BACKLOG.md` pasaron. Falta comprobar en navegador que el menú nativo actualiza las opciones ocultas como se espera y que el lector de pantalla anuncia el estado.
+
+### Ronda 345
+
+- Revalidé el selector y el entorno para preparar una prueba real: `node --check portal/manage-users.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/manage-users.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasaron; la revisión del código confirma filtrado de opciones, limpieza de selección oculta y estado `role="status"`/`aria-live="polite"`.
+- No fue posible abrir la aplicación conectada a PostgreSQL en este equipo: no existe `.env`, no está instalado `psql` y, aunque existe el CLI de Docker, el daemon no responde. No inicié servicios ni modifiqué datos. La compatibilidad visual y la interacción con lector de pantalla siguen sin verificarse.
+
+### Ronda 346
+
+- Al navegar desde el esquema de sedes a una ficha, el foco del destino ya era programable, pero el esquema no indicaba cuál ficha estaba abierta. Ahora los enlaces reciben `aria-current="location"` al coincidir con el fragmento actual y una marca visual de borde/doble contorno; la sincronización también se ejecuta si la página carga directamente con `#sede-*` y al cambiar el hash. Los enlaces siguen siendo anclas nativas, así que funcionan sin JavaScript.
+- Revisión estática: cada uno de los cuatro destinos del esquema coincide con un `id` de tarjeta; el sincronizador solo inspecciona esos cuatro enlaces y elimina los estados anteriores al navegar a otro fragmento. `node --check js/sedes.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/sedes.js css/sedes.css MEJORAS-SITIO-BACKLOG.md` pasaron. Falta probar foco, ancla, estado actual y contraste en navegador/lector de pantalla.
+
+### Ronda 347
+
+- Los botones «Copiar» de teléfono dependían de JavaScript, pero aparecían también cuando JavaScript no cargaba. Ahora permanecen ocultos hasta que `js/sedes.js` registra el manejador de copia; el enlace `tel:` y el número visible siguen disponibles. Esto evita ofrecer una acción inerte y conserva la llamada o copia manual como alternativas.
+- Revisión estática: `node --check js/sedes.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/sedes.js css/sedes.css MEJORAS-SITIO-BACKLOG.md` pasan. Los cinco controles HTML tienen `data-copy-phone` y el estado habilitador se añade después del manejador. Falta validar el comportamiento visual en navegador con JavaScript desactivado y activado.
+
+### Ronda 348
+
+- El selector de etapas de la portada se genera con JavaScript; con scripts desactivados quedaban vacíos el selector, la ficha y la escena. Añadí dentro de `<noscript>` una explicación y enlaces HTML directos a preescolar, primaria y bachillerato, ocultando en ese escenario los contenedores interactivos vacíos. Los enlaces tienen altura táctil mínima de 44 px y foco visible.
+- Revisión estática: existen las tres rutas enlazadas; `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- index.html css/site.css MEJORAS-SITIO-BACKLOG.md` pasan. No se probó visualmente con scripting desactivado en navegador.
+
+### Ronda 349
+
+- El carrusel de docentes anunciaba la posición como «1–3 / 8», una notación poco clara fuera de contexto. Ahora muestra «Docentes 1–3 de 8» y `aria-atomic="true"` pide anunciar el mensaje completo cuando cambia al desplazarse o cambiar de sede. No se modifican las tarjetas ni el orden.
+- Revisión estática: `node --check js/landing-refresh.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/landing-refresh.js index.html MEJORAS-SITIO-BACKLOG.md` pasan. No validé el anuncio con lector de pantalla ni el comportamiento real del scroll.
+
+### Ronda 350
+
+- En la portada móvil, CSS ocultaba el menú principal y mostraba el botón hamburguesa aunque ese botón requiere JavaScript. Sin scripts, el cajón seguía oculto y no había navegación superior utilizable. Añadí dentro de `<noscript>` una barra alternativa con accesos a Inicio, niveles, equipo, admisiones, sedes, vida escolar, Académica y Portal BHS, y oculté el botón hamburguesa que no podría abrir el cajón; en escritorio la barra no aparece porque el menú principal sí queda visible.
+- Revisión estática: se confirmaron los seis destinos internos (`inicio`, `niveles`, `equipo`, `admisiones`, `experiencias`, `vida`) y las dos rutas de páginas; `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- index.html css/site.css MEJORAS-SITIO-BACKLOG.md` pasan. Falta inspección visual real con ancho móvil y JavaScript desactivado.
+
+### Ronda 351
+
+- El control «Pausar fotos» quedaba habilitado y decía que iba a pausar el mosaico cuando ya aplicaba `prefers-reduced-motion` o la pausa global del sitio. Ahora observa los cambios de preferencia del dispositivo y de la clase global: refleja `aria-pressed`, mantiene el mosaico detenido, y comunica por qué no se puede accionar desde ese botón; cuando no hay una pausa global, el control individual sigue alternando Pausar/Reanudar fotos.
+- Revisión estática: `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/main.js MEJORAS-SITIO-BACKLOG.md` pasan. No simulé el cambio de preferencia ni probé la comunicación con lector de pantalla.
+
+### Ronda 352
+
+- El resumen visual de asistencia comparaba cuatro conteos con longitudes relativas, pero no mostraba sus extremos de escala. Ahora presenta marcas visibles de 0 y del mayor conteo actual, y el texto confirma que todas las barras comparten esa escala y representan registros, no porcentajes. El límite se calcula a partir de los mismos datos visibles, sin inventar cifras ni transformar el conteo en tasa.
+- Revisión estática inicial: `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasan. En la ronda 354 se corrigió el extremo derecho, que quedaba alineado con los conteos y no con la barra; falta validación visual y con lector de pantalla.
+
+### Ronda 353
+
+- Si falla una escritura en un formulario del Portal, el error aparecía dentro del formulario como alerta, pero el foco permanecía en el botón «Guardando…» y podía perderse la orientación visual/por teclado. Ahora la alerta se vuelve enfocable y recibe el foco al capturarse un error de servidor, además de mantener el anuncio `role="alert"`. La validación nativa previa sigue enfocando por sí misma el campo inválido.
+- Revisión estática: `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasan. No forcé una respuesta de error en el Portal ni comprobé el anuncio con tecnologías de asistencia.
+
+### Ronda 354
+
+- En la escala de asistencia, la marca del máximo quedaba en la tercera columna (debajo de los conteos) aunque las barras terminan en la segunda. Superpuse las dos marcas en la columna de la barra y alineé la del máximo a su borde derecho; en móvil ambas usan la columna que ocupa el carril. Así el extremo de la escala y la longitud de las barras tienen la misma referencia.
+- Revisión estática: `git -c core.whitespace=cr-at-eol diff --check -- portal/live.css MEJORAS-SITIO-BACKLOG.md` pasa. Confirmé que las dos marcas comparten columna y fila, y que el breakpoint móvil las asigna a la columna única del carril; no está verificado por captura de pantalla real.
+
+### Ronda 355
+
+- El botón de la galería cambiaba de texto a «Reanudar fotos» pero mantenía dibujado el icono de pausa. Ahora muestra el icono de reproducción solo cuando la pausa individual está activa y el botón puede reanudar; con pausas globales o del dispositivo conserva el icono de pausa y el estado explicativo. El SVG se marcó decorativo porque el texto del botón comunica la acción y el estado.
+- Revisión estática: `node --check js/main.js` y `git -c core.whitespace=cr-at-eol diff --check -- js/main.js index.html MEJORAS-SITIO-BACKLOG.md` pasan. No inspeccioné el render en navegador.
+
+### Ronda 356
+
+- Revisé el respaldo sin JavaScript contra la política CSP de la portada: `style-src-elem 'self'` permite hojas locales, pero bloquea los `<style>` inline que se habían añadido dentro del cuerpo de `<noscript>`. Por eso esos estilos no podían ocultar los contenedores vacíos ni el botón hamburguesa. Los moví a `css/no-script.css`, cargada desde un `<noscript><link>` válido en el `<head>` y permitida por CSP; quité las reglas duplicadas de la hoja principal. Así los enlaces alternativos y el selector limpio pueden operar bajo la política configurada.
+- Revisión estática: las directivas CSP autorizan CSS propio, la hoja condicional existe, las dos etiquetas `<noscript>` del cuerpo ya no incluyen estilos inline y `git -c core.whitespace=cr-at-eol diff --check -- index.html css/site.css css/no-script.css MEJORAS-SITIO-BACKLOG.md` pasa. No pude validar en navegador realmente sin JavaScript.
+
+### Ronda 357
+
+- La barra móvil sin JavaScript tenía un enlace genérico «Académica» que llevaba a preescolar. Lo reemplacé por tres destinos explícitos —Preescolar, Primaria y Bachillerato— para que cada familia pueda abrir directamente la etapa que busca.
+- Revisión estática: las tres páginas existen; los destinos internos de la barra (`inicio`, `niveles`, `equipo`, `admisiones`, `experiencias`, `vida`) tienen margen de scroll para el encabezado fijo; `git -c core.whitespace=cr-at-eol diff --check -- index.html MEJORAS-SITIO-BACKLOG.md` pasa. Falta ver el comportamiento en un teléfono sin JavaScript.
+
+### Ronda 358
+
+- Cambié la lista visual del resumen de asistencia por una lista de definiciones HTML: cada estado (`dt`) queda asociado semánticamente a su conteo (`dd`), mientras el carril permanece decorativo para lectores de pantalla. La barra conserva su alternativa textual completa y el orden de lectura estado → cantidad.
+- Revisión estática: `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasan; el render construye `dl > div > dt + carril + dd` para cada estado. Falta validar lectura con tecnologías de asistencia y la composición móvil en navegador.
+
+### Ronda 359
+
+- En los filtros de calificaciones, «Aplicar filtros» y «Limpiar materia y periodo» tenían idéntico tratamiento visual. Asigné una clase al botón principal violeta y un estilo secundario claro con borde al de limpieza; ambos conservan altura táctil mínima de 44 px y el estado deshabilitado nativo.
+- Revisión estática: `node --check portal/grades-view.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/grades-view.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasan. El estilo secundario usa texto #34334a y borde #555273 sobre blanco; no comprobé visualmente el ancho móvil.
+
+### Ronda 360
+
+- La navegación del Portal en pantallas de hasta 600 px usaba flex con base mínima de 140 px, que terminaba en una columna a anchos pequeños y ocupaba muchas filas cuando una cuenta tenía varios módulos. La cambié a una cuadrícula de dos columnas con anchos mínimos cero; las etiquetas largas pueden envolver y cada botón conserva una altura táctil base de 44 px. No cambia el orden ni la selección de módulos.
+- Revisión estática: `git -c core.whitespace=cr-at-eol diff --check -- portal/live.css MEJORAS-SITIO-BACKLOG.md` pasa; el breakpoint aplica dos columnas y permite que el texto envuelva. Falta comprobar con viewport estrecho y zoom real.
+
+### Ronda 361
+
+- Con la cuadrícula móvil de dos columnas, etiquetas largas como «Observaciones» podían acercarse al ancho interior de cada botón en pantallas estrechas. Reduje solo la tipografía de los botones de navegación a 15 px y fijé interlineado de 1,3 en ese breakpoint; siguen siendo de ancho completo y mantienen la altura mínima global de 44 px.
+- Revisión estática: `git -c core.whitespace=cr-at-eol diff --check -- portal/live.css MEJORAS-SITIO-BACKLOG.md` pasa. El límite real depende de fuente, plataforma y zoom; falta inspección visual a 320 px.
+
+### Ronda 362
+
+- Los mensajes globales de guardado/error del Portal se insertan antes de `#view`. Tras una lista larga, los usuarios podían desplazarse y perder de vista la confirmación o el error. Ahora `#status` queda pegado al borde superior mientras contiene texto, con fondo opaco, límite de ancho y salto de palabras; al vaciarse no conserva la tarjeta. Su anuncio sigue siendo `role="status"` cortés, no una alerta interruptiva.
+- Revisión estática: `git -c core.whitespace=cr-at-eol diff --check -- portal/live.css MEJORAS-SITIO-BACKLOG.md` pasa. No verifiqué solapamiento ni comportamiento sticky con scroll real en móvil/escritorio.
+
+### Ronda 363
+
+- Al revisar el estado fijo encontré que el párrafo vacío aún retenía `min-height:28px` y márgenes, pese a no mostrar la tarjeta. Añadí una regla `:empty` que elimina altura, márgenes, padding y borde solo cuando no tiene texto; no usa `display:none`, de modo que el nodo de estado permanece en el DOM con su región viva.
+- Revisión estática: `git -c core.whitespace=cr-at-eol diff --check -- portal/live.css MEJORAS-SITIO-BACKLOG.md` pasa; la regla vacía no coincide cuando `msg()` inserta un texto y la regla sticky sigue activa para estados no vacíos. No validé anuncios ni layout shift visualmente.
+
+### Ronda 364
+
+- La confirmación de descarga de asistencia solo decía que el CSV se había descargado, sin indicar cuántos registros exportó ni si se aplicaron filtros. Ahora el mensaje de estado anuncia el número exacto de filas visibles y resume los filtros de mes y estudiante, además del recordatorio de privacidad. El nombre del archivo no revela identidad estudiantil.
+- Revisión estática: `node --check portal/live.js` y `git -c core.whitespace=cr-at-eol diff --check -- portal/live.js MEJORAS-SITIO-BACKLOG.md` pasan. No comprobé descarga real, lector de pantalla ni anuncio del mensaje en navegador.
+
+### Ronda 365
+
+- La confirmación de exportación académica solo daba el total, aunque el archivo depende de estudiante, materia y periodo elegidos. Ahora el estado anuncia el total y el alcance de esos filtros, y conserva que el CSV no es un boletín oficial y contiene información que debe guardarse en privado. No agrega nombres al archivo descargado.
+- Revisión estática: `node --check portal/grades-view.js` pasa. No comprobé la interacción ni el anuncio con tecnologías de asistencia en navegador.
+
+### Ronda 366
+
+- Se detectó un filtro de estudiante que podía quedar obsoleto tras cambiar las asignaciones. La primera normalización ocurría al construir el formulario, después de enviar la consulta; por eso no garantizaba que la página ya cargada coincidiera con «Todos». Se corrigió en la ronda 367, limpiando el filtro antes de crear la consulta y reiniciando su cursor.
+
+
+### Ronda 367
+
+- La normalización del filtro obsoleto ahora ocurre al inicio de `render()`, antes de crear la petición de asistencia. Si el estudiante ya no está asignado o queda un único perfil y desaparece el selector, se limpia el filtro y se reinicia la paginación; consulta, formulario y exportación quedan en el mismo alcance.
+- Revisión estática: `node --check portal/live.js` pasa. Falta reproducir la reasignación de estudiantes con el backend activo.
+
+### Ronda 368
+
+- Revisé por cálculo de luminancia algunos pares de texto/fondo de `portal/live.css`: botón y enlace principal 12.65:1, texto auxiliar #56566b sobre blanco 7.15:1, texto principal #24213f sobre el fondo de página #f4f3fa 13.96:1 y foco #c8281e sobre blanco 5.56:1. No requirieron cambios.
+- El alcance es solo estos colores en sus fondos indicados: no prueba todos los componentes, estados hover/disabled, transparencias, contraste no textual, temas del sistema ni lectura con tecnología de asistencia. WCAG 2.2 AA sigue pendiente de revisión completa.
+
+### Ronda 369
+
+- El dashboard buscaba tareas con fecha futura dentro de las 200 tareas más recientes, por lo que podía omitir entregas próximas de tareas más antiguas. Añadí `GET /api/dashboard/tasks`, que devuelve las tres fechas futuras más cercanas con un filtro SQL de visibilidad según asignación/rol; tesorería recibe denegación explícita. El inicio usa este endpoint para su tarjeta de próximas tareas. Compartí `todayInBogota()` desde la validación para comparar fechas en la zona horaria configurada para el prototipo.
+- Revisión estática: `node --check server/index.js`, `node --check server/validation.js` y `node --check portal/live.js` pasan. No consulté PostgreSQL ni probé los permisos por rol en runtime; hace falta ejecutar migraciones y validar el endpoint integrado.
+
+### Ronda 370
+
+- Ajusté los estados de la tarjeta de tareas para que ya no digan «recientes»: el endpoint busca fechas futuras de cualquier tarea visible y el vacío ahora aclara que no hay fechas futuras en las secciones disponibles para esa cuenta. También cambié la protección del endpoint de una denegación específica a una lista permitida explícita de roles académicos; un rol nuevo no obtiene acceso por defecto.
+- Revisión estática: `node --check server/index.js` y `node --check portal/live.js` pasan. La política SQL y la lista de roles requieren validación integrada por rol al conectar PostgreSQL.
+
+### Ronda 371
+
+- La auditoría HTML encontró páginas sin meta description, pero todas las afectadas están marcadas `noindex` (contenido de demostración pendiente, Portal o 404). No agregué metadatos que pudieran dar apariencia de contenido oficial. La segunda pasada no encontró páginas indexables sin descripción.
+- En la misma revisión estática del HTML publicado no aparecieron imágenes sin atributo `alt`, IDs duplicados, botones vacíos, enlaces `href="#"` ni enlaces `_blank` sin `noopener noreferrer`. Esto no verifica nombres accesibles calculados por JavaScript, contraste completo, interacción por teclado ni lector de pantalla.
+
+### Ronda 372
+
+- Las restricciones de metadata de tareas están declaradas `NOT VALID`, así que datos históricos podrían contener fechas que parecen ISO pero no existen en el calendario. La consulta de próximas tareas ahora filtra formato, días máximos por mes y años bisiestos antes de ordenar y aplicar `LIMIT 3`; una fecha imposible ya no puede desplazar una fecha válida.
+- Revisión estática: `node --check server/index.js`, `node --check server/validation.js` y `node --check portal/live.js` pasan. No ejecuté la expresión SQL contra PostgreSQL, por lo que falta validarla con la base levantada y datos heredados de prueba.
+
+### Ronda 373
+
+- Tras crear un perfil desde Usuarios, la pantalla administrativa regresaba a la lista de cuentas pero el arreglo global `students` seguía con la respuesta anterior. Ahora la gestión refresca ese arreglo con `GET /students` y confirma el alta solo cuando la lista también quedó actualizada. Si falla el refresco, informa que el perfil se creó y pide recargar antes de crear registros para él.
+- Revisión estática: `node --check portal/manage-users.js` y `node --check portal/live.js` pasan. No probé la operación con PostgreSQL conectado.
+
+### Ronda 374
+
+- Corregí el texto del dashboard que decía que todas las tarjetas usaban las 200 filas recientes: notas, asistencia y comunicados usan esa ventana; tareas muestra las tres próximas fechas futuras en los registros permitidos. Cambié «Calificación más reciente» por «Calificación reciente válida» para no prometer que un dato inválido posterior queda incluido.
+- Revisión estática: `node --check portal/live.js` pasa. La consulta y el alcance descritos dependen de la validación de PostgreSQL pendiente.
+
+### Ronda 375
+
+- El resumen del dashboard convertía un `period` booleano (`true`) al número 1, mientras que la gráfica de calificaciones lo rechaza por tipo. Agregué la misma comprobación de valor numérico finito antes de aceptar el periodo; una fila histórica de formato inválido ya no puede aparecer en el resumen como Periodo 1.
+- Revisión estática: `node --check portal/live.js` pasa. No probé filas históricas en PostgreSQL.
+
+### Ronda 376
+
+- El recorrido por etapas usaba una columna `1fr` con tamaño mínimo intrínseco automático. La cambié a `minmax(0,1fr)` en escritorio y móvil, y permití que la descripción se parta ante palabras largas, para reducir desbordamientos cuando el contenido cambia o se amplía el texto.
+- Revisión estática: comprobé que ambas grillas usan un mínimo flexible y que la regla permite ajustar el texto. Falta inspección visual a 320 px, zoom alto y navegador real.
+
+### Ronda 377
+
+- Si el texto del buscador tenía un carácter, los resultados se vaciaban y el mensaje solo pedía escribir más, aunque el usuario quisiera buscar con filtros de tema/nivel. Ahora el estado explica que también puede borrar el texto y conservar esos filtros.
+- Revisión estática: `node --check js/site-search.js` pasa. No revisé interacción visual ni anuncios en navegador.
+
+### Ronda 378
+
+- Revisé todos los `href` internos del HTML publicado: los archivos destino y fragmentos apuntan a destinos existentes. El recorrido de admisiones tiene rutas internas válidas y sus consultas por sede abren enlaces directos de WhatsApp; la página aclara que el flujo es orientativo y no inscribe ni garantiza cupo.
+- El rastreo no comprueba enlaces externos en la red ni rutas construidas por JavaScript; tampoco confirma que teléfonos o disponibilidad estén vigentes.
+
+### Ronda 379
+
+- Contrasté los 24 destinos del índice del buscador local con los IDs de `index.html` y los archivos presentes. No encontré rutas o fragmentos inexistentes, por lo que no cambié el índice.
+- La verificación no ejecuta el buscador en navegador ni prueba si destinos externos responden; solo comprueba coincidencia estática entre href y archivos/IDs locales.
+
+### Ronda 380
+
+- Revisé el cambio de sección con teclado/lector de pantalla en el código: el botón de la sección activa mantiene `aria-current="page"`, el contenedor de contenido conserva nombre accesible y al terminar cada carga se enfoca su encabezado `h2` con `tabindex="-1"`. La ruta de error también enfoca el encabezado. No encontré desajuste estático entre módulo seleccionado y sección anunciada.
+- Esta revisión no simula tecnologías de asistencia ni confirma el orden de foco en navegador móvil; la comprobación interactiva sigue pendiente.
+
+### Ronda 381
+
+- Revisé las señales de estado de asistencia y pagos: las etiquetas visuales incluyen texto explícito («Estado · Presente/Ausente…», «Pendiente/Pagado/Vencido»), así que el significado no depende del color. Los gráficos de asistencia ocultan los carriles decorativos a lectores de pantalla y mantienen etiquetas y conteos; la gráfica de notas ofrece valores `meter` textuales. Hay reglas de alto contraste para los carriles.
+- No encontré una dependencia exclusiva del color en estas vistas. La inspección de código no sustituye una prueba en escala de grises, modo de colores forzados y tecnologías de asistencia.
+
+### Ronda 382
+
+- El esquema de sedes ya se apila en una columna por debajo de 720 px y vuelve las tarjetas a una columna por debajo de 380 px. Añadí `min-width: 0` a las áreas de descripción/enlaces y ajuste de quiebre a los nombres de sede, para que contenido largo no imponga su ancho mínimo a la cuadrícula.
+- Revisión estática: comprobé las reglas y breakpoints en `css/sedes.css`. Falta inspección visual con nombres largos, viewport de 320 px y zoom real.
+
+### Ronda 383
+
+- Revisé estáticamente prioridad y carga de imágenes de portada y galería. La imagen principal del hero tiene `fetchpriority="high"`; los recursos secundarios de portada y las tarjetas de galería declaran `loading="lazy"`, dimensiones y `decoding="async"` donde corresponde. No encontré una imagen secundaria marcada como prioritaria ni una corrección clara sin datos de red.
+- Esta revisión no mide bytes transferidos, LCP, caché ni disponibilidad de la fuente externa de galería; requiere análisis en navegador/red y entorno publicado.
+
+### Ronda 384
+
+- El servidor Node aplicaba `X-Robots-Tag: noindex` y `Cache-Control: no-store` a todas las rutas, bloqueando indexación y caché también para páginas públicas. Además, su CSP omitía el host externo aprobado para imágenes de la galería. Ahora distingue rutas públicas, `/portal/` y `/api/`: el sitio público conserva una CSP que permite ese host y usa caché corta de 5 minutos; Portal/API permanecen `no-store` y noindex. Añadí directivas `worker-src`, manifest y protección de Trusted Types según el despliegue previsto.
+- Revisión estática: `node --check server/index.js` pasa y confirmé las ramas de CSP, indexación y caché en el código. No inicié HTTP ni probé encabezados desde un navegador/servidor desplegado.
+
+### Ronda 385
+
+- El servidor estático solo debe publicar archivos visuales y código necesarios para las páginas. No encontré ninguna referencia del sitio Node a archivos JSON estáticos o manifiestos web; retiré esas extensiones de la lista MIME permitida para evitar que un archivo de datos colocado por accidente en `assets/`, `js/` o `public/` quedara expuesto. La API JSON sigue respondiendo por sus rutas explícitas.
+- La lista de rutas también rechaza `..`, resuelve el path bajo la raíz, valida `realpath` para impedir symlinks y limita `/portal/` a archivos concretos. Revisión estática: `node --check server/index.js` pasa; el comportamiento HTTP requiere validación en servidor activo.
+
+### Ronda 386
+
+- Revisé los caminos de éxito y error tras separar las cabeceras en la ronda 384. Las rutas `/api/` reciben `private, no-store` antes de generar JSON; `portal/` usa el mismo control; el fallback HTML de login mantiene `no-store` explícito. La respuesta API no reemplaza las cabeceras ya fijadas al establecer solo su `Content-Type`.
+- No encontré un camino de autenticación que pueda cachear datos de sesión. Esta es una revisión de flujo/código; no confirma el comportamiento de proxy inverso, navegador ni CDN.
+
+### Ronda 387
+
+- Revisé la revocación de acceso: cada petición vuelve a comprobar que la cuenta esté activa y que la sesión no haya vencido; cambiar rol o desactivar la cuenta elimina las sesiones en la misma transacción; cambiar asignaciones elimina las sesiones cuando sí hubo cambio; el cambio de contraseña también cierra todas las sesiones del usuario. Las lecturas de registros y perfiles vuelven a filtrar por asignaciones actuales.
+- No encontré una sesión persistente evidente en el flujo revisado. La inspección es estática y no cubre carreras de peticiones concurrentes ni una prueba real de revocación en PostgreSQL.
+
+### Ronda 388
+
+- Encontré un fallo en el descubrimiento de migraciones: `server/setup.js` solo aceptaba nombres con formato `NNN.sql`, por lo que omitía silenciosamente `004_grade_constraints.sql` y `005_module_metadata_constraints.sql`. Ahora acepta sufijos descriptivos numerados y ordena las migraciones por su prefijo numérico; estas restricciones ya podrán registrarse y aplicarse al ejecutar el setup.
+- Revisión estática: `node --check server/setup.js` pasa y los cinco nombres actuales cumplen el patrón de descubrimiento. No ejecuté el setup contra PostgreSQL; falta verificar el registro `schema_migrations` y la aplicación de las restricciones en una base real, especialmente para datos existentes.
+
+### Ronda 389
+
+- Las reglas SQL previas para asistencia, tareas y pagos comprobaban forma `AAAA-MM-DD`, pero podían aceptar fechas inexistentes como 31 de febrero si los datos entraban por fuera de la validación Node. Añadí la migración `006_metadata_calendar_dates.sql`: protege escrituras futuras con reglas de días por mes y años bisiestos; conserva `NOT VALID` para no bloquear despliegues con registros heredados que aún requieren saneamiento.
+- Revisión estática: `node --check server/setup.js` pasa y confirmé que el nombre 006 coincide con el patrón de descubrimiento. No ejecuté ni validé la sintaxis de estas restricciones en PostgreSQL; antes de desplegar se debe aplicar en una copia de la base y revisar filas antiguas antes de validar las restricciones históricas.
+
+### Ronda 390
+
+- Revisé de nuevo el SQL de la migración 006: cada `CASE` convierte día/mes/año solo después de validar la forma de fecha, limita febrero según la regla gregoriana de años bisiestos y deja el resto de meses en 30 o 31 días. Confirmé que el runner aplica SQL y registra el nombre dentro de la misma transacción, así que un error no deja el ledger marcado como aplicado.
+- No encontré una inconsistencia estática que requiriera otro cambio. `node --check server/setup.js` pasa y los tres constraints son `NOT VALID`. PostgreSQL aún no está verificado: `psql` no está instalado en el entorno y esta revisión no ejecutó contenedor ni migración; se requiere validación en una base de staging antes de despliegue.
+
+### Ronda 391
+
+- La activación de las restricciones hacía fallar el seed de demostración: insertaba tareas, asistencias y pagos con metadata vacía. Ahora crea fechas de hoy/mañana en la zona Bogotá y metadata sintética que satisface las reglas de cada módulo; los pagos siguen marcados explícitamente como ejemplos sin validez académica.
+- Revisión estática: `node --check server/setup.js` pasa. No ejecuté `db:seed` ni consultas SQL, porque PostgreSQL no está disponible en el entorno; falta comprobar la carga en una base desechable con migraciones aplicadas.
+
+### Ronda 392
+
+- El modo `db:seed` verificaba entorno de producción y contraseña después de ejecutar las migraciones; un seed que debía rechazarse podía cambiar el esquema antes de fallar. Moví ambos prechecks al inicio del flujo, antes de adquirir una conexión o aplicar SQL. El modo normal `db:migrate` conserva su ejecución habitual.
+- Revisión estática: `node --check server/setup.js` pasa y el orden del código sitúa las guardas antes de `db.connect()`. No ejecuté comandos contra PostgreSQL; falta validar `db:seed` con base desechable y confirmar operacionalmente que el precheck en producción no abre conexión.
+
+### Ronda 393
+
+- La protección de base vacía del seed miraba solo `users`; una base parcial con estudiantes u otros registros podía pasar y las asignaciones demo por ID podían apuntar a perfiles preexistentes. Ahora revisa todas las tablas de aplicación y aborta si encuentra filas. Además, toma un advisory lock exclusivo para serializar dos seeds simultáneos antes de esa revisión. También confirmé estáticamente que el runner serializa migraciones con advisory lock y registra cada archivo aplicado dentro de la misma transacción, lo que permite recuperar 004–006 omitidas por versiones anteriores sin volver a crear constraints ya registrados.
+- Revisión estática: `node --check server/setup.js` pasa. No ejecuté PostgreSQL, así que el query de preflight y el seed siguen pendientes de validar en una base desechable; tampoco probé dos instancias concurrentes.
+
+### Ronda 394
+
+- En el esquema de sedes, la advertencia de que no representa distancias ni ubicaciones exactas estaba antes del landmark de navegación, pero no vinculada a él. Ahora el landmark del directorio referencia esa descripción con `aria-describedby`, de modo que quien navegue directamente entre landmarks también reciba el alcance del esquema y la advertencia de verificación de direcciones.
+- Revisión estática: comprobé que `aria-describedby` apunta al ID único de la descripción existente y que los enlaces internos siguen apuntando a fichas presentes. No hice una prueba real con lector de pantalla ni inspección de navegador móvil.
+
+### Ronda 395
+
+- Editar una entrega actualizaba `created_at`, por lo que se perdía la hora de recepción original. La migración `007_submission_update_time.sql` agrega `updated_at` y copia `created_at` a filas existentes; el endpoint conserva la primera entrega y avanza solo la fecha de edición al guardar cambios. La consulta de personal muestra ambas fechas cuando hubo una edición posterior.
+- Revisión estática: `node --check server/index.js` y `node --check portal/live.js` pasan; el runner descubre el nombre de migración 007. No probé migración ni envío en PostgreSQL; sigue pendiente validarlo en una base desechable y confirmar el texto en navegador.
+
+### Ronda 396
+
+- La API verificaba que las entregas correspondieran a tareas y al perfil actual, pero el esquema SQL solo exigía que `task_id` existiera en `records`. Un script u otra ruta de escritura podía asociar una entrega a un comunicado o a un estudiante diferente. La migración `008_submission_task_integrity.sql` agrega una clave compuesta de referencia y una marca de módulo fija a `tareas`; las nuevas filas quedan protegidas por PostgreSQL. Constraints `NOT VALID` preservan registros heredados para revisión sin borrarlos.
+- Revisión estática: `node --check server/index.js` pasa y el nombre 008 coincide con el descubridor del setup. No validé la clave foránea ni compatibilidad con datos preexistentes en PostgreSQL; falta aplicarla en staging y revisar inconsistencias heredadas.
+
+### Ronda 397
+
+- Añadí en calificaciones una vista imprimible de las filas visibles para el estudiante, materia y periodo seleccionados. El documento se identifica como resumen de consulta no oficial, incluye escala, filtros y hora de generación, advierte si el conjunto supera 200 filas o si se omitieron datos inválidos, y no imprime la interfaz ni controles del Portal. La tabla mantiene encabezados accesibles y los registros provienen de la respuesta ya autorizada por la API.
+- Revisión estática: `node --check portal/grades-view.js` pasa y comprobé que el reporte se construye solo con notas cargadas/validadas. La integración existente cubre algunos límites de rol, pero no las entregas ni todos los cruces de perfil; no ejecuté pruebas. No hice previsualización en navegador ni probé impresoras/PDF móvil; tampoco sustituye un boletín institucional.
+
+### Ronda 398
+
+- Compose ya publica PostgreSQL solo en loopback (`127.0.0.1:5432`), pero la documentación pedía respaldos/restauraciones sin procedimiento. Añadí pasos PowerShell para crear dump custom, copiarlo al host, calcular su hash y restaurarlo a una base de ensayo nueva; la guía advierte que el volumen no es respaldo y pide copias cifradas fuera del VPS. Excluí `backups/` y `*.dump` de Git para reducir el riesgo de subir datos personales.
+- Revisión estática: confirmé el binding de loopback, los pasos y controles de salida por comando, y que las reglas de `.gitignore` cubren esos artefactos. No ejecuté dump ni restauración; el flujo debe probarse con PostgreSQL de staging y acordar RPO/RTO antes de producción.
+
+### Ronda 399
+
+- El endpoint `/api/health` verificaba solo `SELECT 1`, así que podía anunciar disponibilidad aunque faltaran tablas o restricciones añadidas por migraciones nuevas. Ahora carga los nombres migratorios presentes en esta versión y responde `503` hasta confirmar que todos aparecen en `schema_migrations`, además de comprobar la conexión. Actualicé la guía de Node para usarlo como señal de readiness y recordar ejecutar `db:migrate` antes de desplegar.
+- Revisión estática: `node --check server/index.js` pasa; el endpoint no requiere autenticación y la API mantiene `private, no-store`. No probé las respuestas HTTP ni una base con migraciones atrasadas porque PostgreSQL de staging no está disponible.
+
+### Ronda 400
+
+- Sin JavaScript, la búsqueda mostraba controles que no podían filtrar y un texto de estado que parecía invitar a usarlos. Ahora esos controles/estado se ocultan solo en el modo sin scripts y aparece un directorio estático, agrupable con lectura y enlaces directos a niveles, admisiones, sedes, ayuda y Portal. Los títulos siguen marcando páginas de muestra o pendientes de confirmación.
+- Revisión estática: validé IDs de fragmento y destinos de archivo de los enlaces nuevos. No hice prueba con scripts desactivados en un navegador ni evaluación con lector de pantalla.
+
+### Ronda 401
+
+- Revisé las gráficas actuales del Portal: asistencia etiqueta cada estado con su conteo, explica la escala compartida y los carriles decorativos están ocultos a lectores de pantalla; calificaciones anuncian el valor textual, escala 0–5, cantidad, e incluyen una tabla equivalente. Hay reglas de colores forzados y estos componentes no dependen de animación para comunicar datos. No encontré discrepancias estáticas que justificaran modificar los gráficos.
+- La revisión del CSS confirma que filtros/tabla se apilan o permiten desplazamiento horizontal en pantallas angostas. No inspeccioné renderizado de navegador, contraste medido ni salida de lector/alto contraste real; faltan esas comprobaciones manuales.
+
+### Ronda 402
+
+- El buscador describía las páginas de vida escolar y galería como contenido de experiencias/fotos institucionales, pero las miniaturas locales están marcadas provisionalmente. Actualicé sus descripciones: noticias aclara que es muestra y la galería diferencia las miniaturas provisionales del enlace al repositorio oficial de fotos.
+- Revisión estática: `node --check js/site-search.js` pasa; confirmé en `noticias.html` y `galeria.html` que las miniaturas llevan alt provisional y que `galeria.html` ofrece el enlace oficial citado. No inspeccioné el resultado visual en navegador.
+
+### Ronda 403
+
+- Las miniaturas locales WebP de `noticias.html` y la primera galería de `galeria.html` ya usan `loading="lazy"` y variantes responsivas, pero no `decoding="async"`. Añadí el atributo a las 12 referencias locales. Las fotos institucionales remotas ya declaraban decodificación asíncrona y no se modificaron.
+- Revisión estática: comprobé que todas las imágenes locales diferidas de esas páginas declaran `decoding="async"`, y que las imágenes remotas existentes conservan su atributo, texto alternativo y host CSP. No medí tiempos de render ni bytes en navegador; la mejora reduce la posibilidad de que la decodificación de estas imágenes bloquee el renderizado, pero su efecto real debe medirse en el sitio servido.
+
+### Ronda 404
+
+- La auditoría estática de imágenes en HTML encontró cuatro logos pequeños de portada con `loading="lazy"` pero sin `decoding="async"`. Añadí la decodificación asíncrona para uniformar el comportamiento de los recursos diferidos. La revisión también confirma que la portada no tiene un formulario para recibir mensajes: actualmente publica teléfono, correo y enlaces a WhatsApp; no se anuncia un envío que el servidor no procese.
+- Revisión estática: el parser HTML encontró cero imágenes sin `alt` o dimensiones, y cero imágenes diferidas sin decodificación asíncrona en el repositorio revisado. En `index.html` confirmé cuatro logos con ambos atributos y que las rutas de contacto son enlaces. No probé representación ni clics en navegador; el correo/WhatsApp dependen de las aplicaciones y canales externos del visitante.
+
+### Ronda 405
+
+- Ejecuté la suite automatizada existente del servidor: 8 pruebas unitarias pasan y 1 prueba integral se omite porque no se definió `BHS_TEST_ORIGIN`. Esta prueba integral cubre inicio de sesión entre cuentas, persistencia, CSRF, revocación y archivos privados; todavía no hay evidencia de esos flujos funcionando en runtime.
+- Comprobé el entorno: Node v26.13.1 y la dependencia `pg` están instalados; Docker Desktop se intentó iniciar, pero su engine local continúa inaccesible. Compose exige configurar `.env` antes de arrancar, y ese archivo está excluido de Git. La validación PostgreSQL sigue pendiente; no inicié seed ni toqué datos.
+- Próximo paso de backend: con Docker Engine disponible, iniciar PostgreSQL local, aplicar migraciones/seed sintético, arrancar Node y ejecutar la prueba integral exclusivamente contra esa base de demostración.
+
+### Ronda 406
+
+- En los cuatro paneles de error del resumen del Portal, los controles de recuperación compartían el mismo nombre accesible «Reintentar resumen». Añadí nombres accesibles específicos para tareas, calificaciones, comunicados y asistencia; el texto visible y la acción de actualizar el resumen se mantienen.
+- Revisión estática: confirmé un `aria-label` contextual por cada panel, que el texto visible sigue siendo «Reintentar resumen» y que `node --check portal/live.js` pasa. No hice prueba con lector de pantalla ni simulé fallos del API en navegador.
+
+### Ronda 407
+
+- La gráfica de calificaciones mostraba promedios simples por materia, pero la tabla disponible debajo detallaba notas individuales y no repetía directamente los valores graficados. Añadí una tabla equivalente con promedio, cantidad de calificaciones y contexto de estudiante/filtros; también se incluye en el resumen imprimible junto al detalle de notas. La versión interactiva conserva controles de desplazamiento accesibles si la tabla desborda en móvil.
+- Revisión estática: `node --check portal/grades-view.js` y `git diff --check` del archivo pasan; confirmé que los mismos promedios agregados alimentan gráfico y tabla, y que el reporte imprime la tabla resumen. Falta revisar el render y la impresión en navegador, especialmente a ancho móvil y con tecnologías de asistencia.
+
+### Ronda 408
+
+- La escritura de calificaciones y el constraint PostgreSQL exigen como máximo una cifra decimal, pero la lectura histórica del Portal no revisaba esa precisión. Ahora las filas heredadas que incumplen el mismo formato se cuentan entre los registros inválidos y no influyen en gráficas, tabla, CSV ni reporte impreso; se conserva el aviso para pedir revisión a administración. El promedio visible se calcula con décimas enteras, evita acumulación de precisión binaria y el gráfico aclara que redondea a una décima.
+- Revisión: `node --check portal/grades-view.js` y `git diff --check` del archivo pasan. Verifiqué manualmente casos representativos de redondeo (4,1/4,2; 0/5; 2,2/2,3), con resultados 4,2; 2,5; 2,3. No consulté filas reales de PostgreSQL ni probé la presentación en navegador.
+
+### Ronda 409
+
+- El resumen de asistencia solo excluía fechas inválidas al usar el filtro mensual. Sin filtro, filas heredadas con fecha inexistente o estado desconocido podían afectar las barras y llegar al CSV; además, el CSV podía incluir texto de fecha malformado. Ahora el dashboard y la sección cuentan únicamente filas con fecha calendario válida y estado reconocido. La lista conserva las filas inválidas visibles para revisión/corrección; se advierte cuántas se excluyeron y no se ofrece un CSV vacío si no queda ninguna fila válida. El exportador también aplica un filtro defensivo.
+- Revisión: `node --check portal/live.js` y `git diff --check` pasan. Comprobé estáticamente los cuatro estados admitidos, validación de fecha, filtrado del dashboard/lista y protección del CSV. No hay base PostgreSQL disponible para confirmar registros heredados ni revisé el resultado en navegador.
+
+### Ronda 410
+
+- Revisión estática de uso móvil y teclado: el Portal tiene enlace para saltar al contenido, destino principal enfocable, navegación que pasa a dos columnas hasta 600 px con controles de al menos 44 px, marca `aria-current` para la sección activa, paginación con estados anunciados/enfocables y nombre contextual, tablas largas con región y foco horizontal solo cuando hay desbordamiento. No encontré una corrección adicional respaldada por el código en este recorrido.
+- La inspección visual real quedó pendiente: el servidor local no pudo abrir el socket por permisos del entorno y la política de Browser Use rechazó `file://` (solo admite `http:`/`https:`). No intenté una ruta alterna para eludir esa política. Se requiere un entorno de vista previa HTTP autorizado para validar render móvil y tablas en navegador.
+
+### Ronda 411
+
+- Audité la concurrencia de filtros de calificaciones al cambiar de estudiante o aplicar materia/periodo. El componente aborta la solicitud anterior, asigna un identificador incremental, captura los filtros antes de esperar al API y descarta resultados/error de solicitudes obsoletas o de otra vista. No encontré una ruta en que una respuesta tardía reemplace los filtros actuales; no hice un cambio innecesario.
+- Revisión estática: `node --check portal/grades-view.js`, `git diff --check` del archivo y cinco comprobaciones de los resguardos descritos pasan. No simulé latencias en navegador ni probé la API contra PostgreSQL; el servidor local y el entorno visual siguen pendientes.
+
+### Ronda 412
+
+- Añadí protección de cambios no guardados a formularios de registros, usuarios, estudiantes, asignaciones, contraseña y respuestas de tareas. Cambiar de sección, cerrar sesión, usar «Volver/Cancelar» o salir del documento confirma el descarte; si el envío está en curso se impide navegar. Un guardado exitoso limpia la marca antes de actualizar la vista y un error conserva el aviso. Los filtros/búsquedas que no guardan cambios no disparan la protección.
+- Revisión estática: `node --check portal/live.js`, `node --check portal/manage-users.js`, `git diff --check` y siete comprobaciones de instrumentación/orden de navegación pasan. No pude probar confirmaciones del navegador ni latencia del API en UI; esa revisión requiere un preview HTTP permitido y PostgreSQL para los flujos completos.
+
+### Ronda 413
+
+- Revisé el ciclo de vida de la protección de formularios tras implementarla: los formularios mutables se marcan al cambiar campos con nombre, la navegación no altera la sección hasta pasar la confirmación, un envío bloquea la salida, el éxito limpia el estado solo después de responder el API y el fallo vuelve a marcar el formulario como pendiente. Los filtros/búsquedas sin campos de mutación no levantan el aviso. No encontré un marcado prematuro que requiriera corrección.
+- Revisión estática: `node --check portal/live.js`, `node --check portal/manage-users.js`, `git diff --check` y seis comprobaciones de orden/estado pasan. La confirmación nativa, el unload y respuestas fallidas/satisfactorias aún requieren validación en navegador contra un servidor permitido.
+
+### Ronda 414
+
+- Audité referencias a años y eventos en páginas HTML activas. Las menciones de matrículas 2027 orientan a confirmar disponibilidad/condiciones con la sede; calendario y manual 2026 están rotulados como ficticios/de demostración y `noindex`, sin fechas de eventos oficiales. Encontré avisos del 1 y 2 de diciembre en `portal/portal.js`, pero la entrada actual `portal/index.html` carga `live.js`; README identifica aquel bundle como referencia antigua, así que esas fechas no pertenecen al Portal Node activo. No modifiqué fechas ni datos oficiales sin fuente vigente.
+- Revisión estática: confirmé scripts de la pantalla de acceso, advertencias de páginas académicas y referencias del README. El recorrido no verifica disponibilidad de matrículas ni vigencia de canales institucionales; esas condiciones se muestran como pendientes de confirmación.
+
+### Ronda 415
+
+- Revisé el límite de datos de `GET /api/students` y la consulta filtrada de notas: administración, coordinación y tesorería reciben el listado institucional según las reglas actuales; docentes, estudiantes y acudientes dependen de `student_access`. La API vuelve a comprobar autorización por estudiante antes de consultar notas, y las consultas generales filtran registros por asignación en SQL. La exportación CSV del portal trabaja sobre filas autorizadas que ya entrega la API.
+- No encontré en esta inspección estática una exposición adicional que justifique cambiar el alcance de roles: limitar solo el selector de estudiantes sin cambiar la operación financiera/académica podría romper los usos previstos. La regla comercial ya exige pruebas automatizadas de acceso cruzado antes de datos reales. No hay PostgreSQL de staging disponible para demostrar aislamiento en ejecución; queda bloqueante y no se considera verificado por esta revisión.
+- Comprobación: lectura de `server/index.js`, `portal/live.js` y `portal/grades-view.js`; `git diff --check` en esos archivos no reportó errores. No ejecuté pruebas ni consultas contra PostgreSQL en esta ronda.
+
+### Ronda 416
+
+- El arranque de producción rechazaba la contraseña local de PostgreSQL y exigía HTTPS para la app, pero aceptaba una `DATABASE_URL` remota sin TLS. `server/db.js` ahora exige `sslmode=verify-full` si el host de la base no es `localhost`, `127.0.0.0/8` o `::1`; las conexiones locales del mismo VPS siguen permitidas para instalaciones sin TLS en loopback. La guía VPS explica el requisito y el límite.
+- Validación: `node --check server/db.js` pasa; inspeccioné los tres archivos editados y no encontré espacios finales. No abrí conexión PostgreSQL ni validé un certificado de proveedor; probar hosts TLS/no TLS y certificados en staging sigue pendiente.
+
+### Ronda 417
+
+- Revalidé el control con la versión fijada en `package-lock.json`: `pg-connection-string` 2.14.1 convierte `sslmode=verify-full` en TLS con verificación normal de CA y nombre, y advierte sobre los modos menos explícitos. La guía coincide con el parser instalado.
+- Comprobación dirigida de arranque en `NODE_ENV=production`: remoto sin `sslmode` rechazado; remoto con `sslmode=verify-full` aceptado; `127.0.0.1` aceptado. No se abrió una conexión de red, por lo que no verifica la cadena de certificados ni el servicio PostgreSQL real. `node --check server/db.js` también pasa.
+
+### Ronda 418
+
+- La comprobación de HTTPS, cookies `Secure` y TLS de base dependía de que `NODE_ENV` fuese exactamente `production`; ausente o mal escrito dejaba al proceso en una modalidad con menos controles. El módulo de base ahora solo permite los valores explícitos `development` y `production`; `.env.example` ya declara `development`, y la guía explica el requisito.
+- Validación dirigida del arranque: variable ausente y valor `prod` rechazados; `development` con base local aceptado; los casos de producción remota TLS/no TLS y loopback siguen las comprobaciones de la ronda 417. `node --check server/db.js` pasa. No se abrió conexión a PostgreSQL.
+
+### Ronda 419
+
+- Audité instalación: `seed` ya se rechaza en producción y exige tablas de aplicación vacías, sin borrarlas. Encontré que un argumento desconocido de `server/setup.js` caía implícitamente en modo migración; ahora el CLI acepta solo `migrate` (predeterminado) o `seed`, y rechaza argumentos extra antes de adquirir una conexión. `NODE-POSTGRES.md` documenta los modos.
+- Validación: `node --check server/setup.js` pasa. Ejecución del CLI con modo desconocido devolvió error antes de conectar; no apliqué migraciones ni seed a ninguna base.
+
+### Ronda 420
+
+- Verifiqué que `server/index.js` procesa `SIGINT`/`SIGTERM`, deja cerrar solicitudes activas hasta 20 segundos, fuerza las conexiones restantes al vencer ese plazo y termina el pool PostgreSQL. La guía pedía que el timeout del supervisor fuera mayor, pero no daba un valor de referencia; añadí `TimeoutStopSec=25s` para systemd y la regla equivalente para Compose.
+- Revisión estática de código y guía; no inicié el servidor ni envié señales en esta ronda. El cierre durante una solicitud real todavía requiere una prueba en staging.
+
+### Ronda 421
+
+- Las fallas inesperadas de API respondían al cliente «Revisa PostgreSQL y las migraciones», revelando detalles de infraestructura sin ayudar al visitante a resolver el problema. Ahora el mensaje público es neutral y orienta a intentarlo más tarde; el servidor conserva en el log el código técnico del error para diagnóstico sin imprimir SQL, parámetros ni contraseñas.
+- Validación estática: `node --check server/index.js` pasa y busqué que la respuesta genérica ya no mencione PostgreSQL/migraciones. No provoqué una falla HTTP real ni revisé logs de un VPS.
+
+### Ronda 422
+
+- El encabezado del portal identifica los registros como sintéticos, pero al descargar un CSV la persona puede separarlo de esa interfaz. Renombré las exportaciones de calificaciones y asistencia como `consulta-no-oficial-*` y aclaré junto a la descarga que son consultas, no documentos institucionales oficiales; la asistencia mantiene además su aviso de privacidad. No añadí una fila de aviso a los CSV para preservar el esquema tabular.
+- Validación estática: `node --check portal/live.js`, `node --check portal/grades-view.js` pasan y confirmé ambas etiquetas de archivo y los avisos. No descargué ni abrí los archivos en navegador.
+
+### Ronda 423
+
+- Reaudité el componente de calificaciones después de los cambios de exportación: el servidor entrega la consulta filtrada; el frontend valida estudiante, nota, precisión y periodo una vez, y usa las mismas filas válidas para gráfico, promedios de tabla, detalle, CSV e impresión. Las barras exponen su escala y valores, y la tabla equivalente conserva el conteo por materia. No encontré una divergencia que justificara cambiar el cálculo.
+- Revisión estática de `portal/grades-view.js` y su carga en `portal/live.js`. Sigue pendiente ver el gráfico en un navegador a tamaños móvil/escritorio y probar lector de pantalla con datos cargados; esta inspección no demuestra la experiencia renderizada.
+
+### Ronda 424
+
+- Revisé los estilos de la gráfica: en anchos hasta 700 px los filtros pasan a una columna, las barras apilan materia/valor y la tabla conserva sus columnas con desplazamiento horizontal; los puntos 0/2,5/5 están rotulados. No hay transición de barra que requiera una excepción de movimiento reducido y existe una adaptación para colores forzados. La inspección estática no mide contraste computado ni confirma el layout renderizado.
+- No hice cambios de CSS sin evidencia de una barrera. Pendiente preview de navegador para contraste real, zoom y lectura de la tabla en móvil.
+
+### Ronda 425
+
+- En la portada, la navegación principal usa botones de categoría que requieren JavaScript, y el CSS de respaldo solo hacía visible el menú alternativo sin scripts por debajo de 1180 px. En escritorio ancho esos botones no abrían destinos. Ahora la navegación alternativa aparece en todos los anchos y el botón hamburguesa inoperante se oculta; el buscador conserva su directorio estático sin JavaScript.
+- Comprobación: `node --check js/site-search.js` pasa y los seis destinos internos de la navegación alternativa (`inicio`, `niveles`, `equipo`, `admisiones`, `experiencias`, `vida`) existen en `index.html`. No hice render en navegador sin JavaScript; falta revisión visual.
+
+### Ronda 426
+
+- Amplié la navegación sin JavaScript con preguntas frecuentes, contacto/PQRSDF, trámites de admisión y privacidad, que faltaban frente a rutas clave de ayuda. Se mantienen las rutas de niveles, sedes, vida escolar y Portal.
+- Comprobación estática con un script sobre el bloque `<noscript>`: los 14 destinos internos tienen ancla existente o archivo presente; `node --check js/site-search.js` pasa. No inspeccioné el bloque renderizado en navegador sin JavaScript.
+
+### Ronda 427
+
+- Reaudité el resumen de asistencia: su encabezado dice «visible», el texto especifica los registros válidos y el límite de la página actual, advierte los inválidos excluidos y aclara explícitamente que las barras son conteos, no porcentajes de asistencia. Cada categoría muestra el conteo numérico y la escala común va de cero al mayor conteo; el gráfico no presenta un total institucional.
+- No encontré una discrepancia entre el alcance del dato y su explicación que requiriera ajustar copy o fórmula. Lectura estática de `attendanceSummary` y su llamada desde el módulo de asistencia; la interacción renderizada y tecnología de asistencia quedan por comprobar en navegador.
+
+### Ronda 428
+
+- En modo sin JavaScript, la navegación alternativa ya estaba visible, pero la navegación normal del encabezado aún dejaba botones de categoría enfocados que no podían abrir sus paneles. Ahora el CSS de `<noscript>` oculta esa navegación no funcional y el botón hamburguesa; permanecen la marca, los enlaces directos de encabezado y el directorio alternativo con foco visible.
+- Comprobación estática del CSS: el respaldo es visible sin depender de un breakpoint y las reglas ocultan la navegación de categorías inoperante. `node --check js/site-search.js` pasa. No hice una prueba de tabulación real ni render de navegador sin scripts.
+
+### Ronda 429
+
+- En el dashboard, las consultas de notas/asistencia/comunicados traen hasta 200 filas por `id` descendente (orden de registro), no por la fecha de asistencia dentro de metadata. El texto decía «recientes», lo que podía sonar a fechas de asistencia recientes. Aclaré en el resumen y en la tarjeta que el recorte depende de cuándo se ingresó al portal y no necesariamente refleja las fechas más recientes de asistencia.
+- Comprobación: confirmé el `ORDER BY r.id DESC` en la consulta compartida y que el texto afecta solo el alcance del dashboard/resumen genérico. `node --check portal/live.js` pasa. No cambié el orden de datos ni consulté una base real.
+
+### Ronda 430
+
+- La barra fija móvil incorpora el área segura inferior del dispositivo (`env(safe-area-inset-bottom)`), pero el espacio final del documento era fijo en 84 px. En teléfonos con área segura alta, el pie podía quedar debajo de la barra y ser difícil de alcanzar/desplazar hasta. El `padding-bottom` de móvil ahora suma la misma área segura al espacio de desplazamiento.
+- Comprobación estática: confirmé que la barra usa `8px + env(safe-area-inset-bottom)` además de sus enlaces de al menos 52 px y que el body ahora suma esa área segura al espacio final. No hice render táctil en un teléfono real.
+
+### Ronda 431
+
+- Para texto ampliado/zoom, los elementos de la barra fija móvil podían conservar el ancho mínimo intrínseco de sus rótulos; el espacio del documento también asumía una sola línea. Ahora los enlaces permiten encoger la celda y partir palabras, centran texto envuelto, el body reserva 104 px más el área segura para desplazamiento y los SVG decorativos se ocultan explícitamente a tecnologías de asistencia.
+- Comprobación estática: verifiqué las reglas CSS y los tres iconos semánticos del bloque. No rendericé a 200/400 % ni comprobé la altura con lectores de pantalla en dispositivo real.
+
+### Ronda 432
+
+- Audité la barra fija con `prefers-reduced-motion` y el control general de pausa: la barra se muestra/oculta mediante clases y no requiere completar una animación para cambiar su visibilidad. Ambas preferencias desactivan la transición; el enlace sigue apareciendo inmediatamente al cruzar el umbral de scroll, y los botones conservan su comportamiento. No encontré una regresión que necesitara un override adicional.
+- Comprobación estática de `js/main.js` y reglas CSS; no ejecuté una sesión de navegador con movimiento reducido ni manipulé las preferencias del sistema.
+
+### Ronda 433
+
+- El sitio no tenía una adaptación `forced-colors` para la barra fija. Añadí fondo y borde con colores del sistema, enlaces subrayados con `LinkText`, una acción principal `Highlight` y un foco visible en `Highlight`; así su estado no depende solo de la paleta BHS en alto contraste.
+- Comprobación estática: confirmé que la regla está acotada a `@media (forced-colors: active)`, cubre superficie, enlaces, acción principal y foco; los bloques CSS quedan balanceados. No verifiqué visualmente en Windows High Contrast/forced-colors.
+
+### Ronda 434
+
+- El menú móvil tenía foco visible, pero usaba directamente el morado BHS y no definía el modo `forced-colors`. Añadí colores de sistema para superficie, enlaces, botón de cierre, acceso al Portal, acción de admisiones y foco; los enlaces también quedan subrayados para no depender del color.
+- Comprobación estática: el bloque de alto contraste incluye colores de sistema y cubre los controles del menú; el CSS quedó balanceado. No validé su aspecto visual con Windows High Contrast.
+
+### Ronda 435
+
+- Reaudité el ciclo del menú móvil: al abrir, el fondo se hace `inert` y se enfoca el cierre; Tab y Shift+Tab se mantienen dentro del diálogo; Escape/cierre restauran el foco al disparador y recuperan el estado `inert` previo. Si la ventana cruza a escritorio, el menú se cierra y mueve el foco a navegación visible; un enlace a ancla de la misma página enfoca el destino y permite continuar.
+- No encontré un cambio adicional justificado por la lógica estática. No probé lector de pantalla, eventos reales de redimensionado ni el diálogo en navegador.
+
+### Ronda 436
+
+- Audité el directorio de sedes: las cuatro tarjetas del esquema apuntan a IDs presentes; cada ficha tiene una o más búsquedas de Google Maps cuyo nombre accesible dice que busca la dirección publicada y cuya consulta contiene Beverly Hills School. Crespo tiene dos búsquedas para las dos ubicaciones. El encabezado del esquema advierte que no fija coordenadas ni distancias y pide confirmar ubicación/horario.
+- Comprobación estática con script sobre `index.html`: 4/4 destinos y 5 enlaces de búsqueda en las fichas (Crespo 2; Concepción, Country y Turbaco 1 cada una). No abrí Google Maps ni verifiqué en fuente externa la vigencia de direcciones o resultados.
+
+### Ronda 437
+
+- En el selector de sedes, el estado actual se marcaba con fondo/sombra y un borde de dos píxeles; en colores forzados podía perder contraste frente a las otras tarjetas. Añadí enlaces subrayados con colores del sistema, estado `aria-current="location"` con borde doble `Highlight`, y foco de teclado con `Highlight`; los números decorativos conservan contraste del sistema.
+- Comprobación estática del bloque CSS y del estado `aria-current` que actualiza `js/sedes.js`. No verifiqué en navegador Windows High Contrast.
+
+### Ronda 438
+
+- Añadí estilos de impresión para el directorio: las fichas pasan a una columna, evitan partirse entre páginas cuando sea posible, eliminan fondos/sombras que consumen tinta y conservan títulos, teléfonos y direcciones. Se ocultan los enlaces de búsqueda de Maps, WhatsApp y el botón de copiar, que no son útiles en papel; el resumen visual de enlaces se omite para evitar duplicar la lista.
+- Comprobación estática: confirmé que `index.html` carga `css/sedes.css`, que el bloque `@media print` incluye las reglas de presentación y que las llaves CSS están balanceadas. No hice vista previa real de impresión; la paginación depende del navegador y del tamaño de papel.
+
+### Ronda 439
+
+- Los tres niveles del hero eran etiquetas decorativas con una animación flotante constante y un `aria-label` puesto sobre un `div`, sin navegación directa. Ahora son enlaces dentro de un `nav` con nombre accesible que llevan a preescolar, primaria y bachillerato. Quité el movimiento repetitivo y dejé estados hover/foco visibles y objetivos táctiles de 44 px; móvil conserva el ajuste compacto.
+- También retiré la animación de entrada escalonada que el JS aún buscaba sobre los antiguos `span`: podía dejar enlaces invisibles durante el retraso inicial aunque fueran enfocables. Comprobación estática con Node: el bloque contiene los tres enlaces a archivos existentes, está dentro de una navegación nombrada, el CSS define foco visible y el JS no anima ni referencia selectores obsoletos de etapas. No hice prueba visual ni navegación con lector de pantalla.
+
+### Ronda 440
+
+- Revisé el selector interactivo de niveles: las pestañas ya gestionan selección, panel asociado, estado activo, foco y flechas/Home/End; también existe una alternativa `<noscript>` con enlaces directos. Hice explícita la orientación horizontal del tablist para que la expectativa de navegación por flechas quede declarada en ARIA y coincida con el comportamiento implementado.
+- Comprobación estática: el HTML declara `aria-orientation="horizontal"`; `js/main.js` implementa flechas izquierda/derecha, Inicio/Fin, `aria-selected`, `tabindex`, `aria-controls` y etiqueta el panel activo. Las tres rutas de nivel aparecen en la alternativa sin JS. Falta probarlo en navegador y tecnología de asistencia.
+
+### Ronda 441
+
+- En el selector de grados, el grado activo se distinguía principalmente por el color de fondo vino. Añadí un borde doble `Highlight` en colores forzados, colores de control del sistema para inactivos, foco `Highlight` y escala/acento del range con color del sistema para que la selección y el teclado sigan visibles en alto contraste.
+- Comprobación estática: las reglas están limitadas a `@media (forced-colors: active)` y cubren controles, estado `aria-pressed`, foco, etiqueta y range. No validé visualmente con Windows High Contrast.
+
+### Ronda 442
+
+- El recorrido educativo visual no tenía estilos de impresión: fondos, conectores y adornos podían gastar tinta o competir con el texto. Añadí presentación de una columna con alto contraste, sin adornos/conectores/flechas, conservando título, descripción y nombre de cada etapa. Cada tarjeta evita partirse entre páginas cuando el motor de impresión lo permite.
+- Comprobación estática: `index.html` carga `css/overview-visuals.css`, las tres etapas tienen títulos y descripciones, y el archivo contiene reglas `@media print` para el resumen y sus elementos. No generé vista previa de impresión.
+
+### Ronda 443
+
+- La ficha impresa conserva el número visible como texto del enlace `tel:`. Detecté que la navegación fija, barra móvil, chat/WhatsApp flotantes y aviso temporal de «copiado» aún podían superponerse al papel; ahora se ocultan dentro del modo de impresión de la portada junto con los CTAs de Maps/WhatsApp, manteniendo los teléfonos y direcciones en las tarjetas.
+- Comprobación estática: confirmé que las cuatro clases de controles flotantes existen en la portada y que cada teléfono se muestra como texto legible dentro de un enlace `tel:`. No hice una vista previa de impresión real.
+
+### Ronda 444
+
+- El login decía que recuperación por correo y archivos adjuntos no estaban habilitados, mezclando un límite ajeno con una respuesta poco accionable. Ahora aclara que el correo automático no existe en la demo y que se debe pedir al administrador de la demo que asigne una nueva clave; esta alternativa coincide con el formulario administrativo existente. El campo de contraseña referencia la explicación con `aria-describedby`.
+- Comprobación estática: confirmé que `portal/index.html` contiene la descripción accesible referenciada, mantiene POST a `/api/auth/login`, y el administrador tiene edición de usuario con clave nueva opcional. No existe ni se simula envío de correo.
+
+### Ronda 445
+
+- Las exportaciones de notas y asistencia usan CSV estándar separado por comas y UTF-8 con BOM, pero las notas de descarga no explicaban qué hacer si la hoja de cálculo local no separaba las columnas automáticamente. Añadí esa instrucción junto al aviso de alcance/privacidad de cada archivo; mantuve el formato estándar y no agregué una fila no estándar de control.
+- Comprobación estática: ambas notas anuncian separador Coma, siguen asociadas a su botón de descarga y `csvCell`/escape de asistencia conserva comillas y prefijo de protección para valores que podrían evaluarse como fórmulas. No abrí los archivos descargados en Excel o LibreOffice.
+
+### Ronda 446
+
+- Auditoría estática de navegación de la portada: revisé todos los `href` internos, resolví rutas relativas, archivos y fragmentos HTML, y busqué IDs duplicados. Los 158 enlaces locales apuntan a un destino existente y no encontré IDs duplicados; no fue necesario cambiar rutas.
+- Alcance: esta verificación cubre `index.html` y sus destinos directos, no todos los enlaces del sitio ni respuestas HTTP del despliegue.
+
+### Ronda 447
+
+- Revisé años y textos de calendario/cronograma contra la portada y la página de admisiones. El calendario 2026 se marca al inicio como maqueta de contenido ficticio, dice que no fija fechas oficiales y no está indexable; el cronograma identifica sus actividades como ejemplos pendientes de confirmación. Admisiones 2027 pide confirmar requisitos, fechas, tarifas y disponibilidad con el colegio; no publica fechas específicas ni garantiza cupo.
+- No cambié contenido porque la advertencia es explícita y coherente entre páginas; no hay evidencia en el repositorio para sustituir los años o publicar fechas institucionales. Esta revisión no confirma externamente el año vigente de admisiones.
+
+### Ronda 448
+
+- En modo sin JavaScript, el selector interactivo y el panel se ocultan y aparece una lista de enlaces directos, pero quedaba visible la ayuda que instruía usar flechas, Inicio y Fin en las pestañas inexistentes. Ahora se oculta solo esa instrucción contextual, evitando contradicción con el respaldo de enlaces.
+- Comprobación estática: el CSS de `<noscript>` oculta selector, ficha, escena y su ayuda; el `<noscript>` de niveles conserva enlaces a las tres páginas académicas. No hice prueba de navegador con scripts desactivados.
+
+### Ronda 449
+
+- La hoja sin scripts dejaba oculto por defecto casi todo el contenido marcado `.rv`, ya que la clase esperaba que `main.js` añadiera `.in`. En ese modo también quedaban controles sin acción (abrir un diálogo, cambiar sede del equipo, filtrar redes y pausar un mosaico vacío) y columnas dinámicas vacías. Ahora el contenido `.rv` se muestra; se ocultan solo los controles/contenedores dinámicos sin función y se ofrecen enlaces estáticos al proyecto educativo y al estado del directorio del equipo. La galería conserva su enlace a la página completa y los links estáticos a Instagram permanecen visibles.
+- Comprobación estática con Node: las reglas del respaldo están presentes, los destinos a proyecto/equipo existen, el ancla `#valores` existe y las rutas a admisiones, galería y redes permanecen disponibles; CSS balanceado y `node --check js/main.js` pasan. No se renderizó la portada con JavaScript desactivado en navegador.
+
+### Ronda 450
+
+- En el resumen del portal, una tarea próxima no indicaba a qué estudiante correspondía. Para acudientes con varios perfiles asignados esto dificultaba identificar la entrega. La consulta conserva el filtro de autorización existente y ahora devuelve el ID del perfil ya visible; la interfaz muestra su nombre desde la lista autorizada de estudiantes, o indica «Toda la comunidad» para una tarea general. Si el perfil no aparece en la lista del usuario, no revela su nombre.
+- Comprobación estática: `node --check` pasó para `portal/live.js` y `server/index.js`; confirmé que el `SELECT` incluye `student_id` y que la vista resuelve nombres solo desde `students`, con etiquetas para comunidad y perfil asociado no visible. Pendiente validar visualmente la tarjeta con cuentas sintéticas de acudiente, estudiante y coordinación en navegador conectado a PostgreSQL.
+
+### Ronda 451
+
+- Separé dos alcances que estaban mezclados en el backlog: el sitio ya tiene un índice visual de sedes agrupado por municipio, con cuatro enlaces a fichas y una alternativa con direcciones/búsquedas externas; eso no equivale a un mapa geográfico con coordenadas. No añadí pines ni distancias sin ubicaciones verificadas.
+- Comprobación estática con Node: 4 enlaces del índice, 4 destinos existentes y distintos, 5 enlaces de búsqueda en Maps; el texto advierte que el esquema no representa distancias ni ubicaciones exactas. No abrí Maps ni verifiqué vigencia de direcciones o resultados.
+
+### Ronda 452
+
+- El botón para cerrar el asistente tenía dimensiones de 38 × 38 px, por debajo de la meta táctil de 44 px usada en el resto de controles principales. Añadí mínimos de 44 × 44 px; la regla móvil de posición y espacio reservado del encabezado deja sitio para el control ampliado.
+- Comprobación estática: la regla final de `.da-close` fija ambos mínimos en 44 px y la hoja móvil mantiene un espacio de 48 px a la derecha del encabezado. No hice prueba táctil real ni captura de navegador.
+
+### Ronda 453
+
+- Confirmé que los archivos WebP del hero coinciden con los anchos declarados en `srcset` (614 × 768 y 1100 × 1375) y pesan 11,910 y 19,496 bytes. La frase que explica los niveles, ubicación y énfasis del colegio se ocultaba bajo 600 px; ahora permanece visible con tamaño compacto y ancho limitado para apoyar la comprensión móvil.
+- Comprobación estática: inspección de dimensiones intrínsecas WebP y coincidencia con `srcset`; la regla móvil `.hero .lead` ya no la oculta y define 15 px/1.5. No medí carga real ni validé el pliegue visual en navegador; el impacto de altura depende del dispositivo.
+
+### Ronda 454
+
+- La revisión en navegador a 320 × 640 px encontró que el contenido del hero ocupaba 828 px y dejaba el CTA de matrículas cortado en la primera pantalla. Añadí una compactación condicionada a móviles estrechos y bajos: reduce espacio superior, escala del título y separaciones, manteniendo la frase descriptiva, los tres niveles y las tres acciones.
+- Verificación en navegador con viewport temporal: a 320 × 640 el hero mide 624 px y las tres acciones terminan a 596 px; a 390 × 844 las tres terminan a 750 px. Los botones flotantes quedan a la derecha y no intersectan horizontalmente las acciones; el documento no presenta desbordamiento horizontal. En 1280 × 800 la comprobación geométrica encuentra las acciones dentro del hero y sin overflow, pero la captura del panel disponible no permite una inspección visual completa de escritorio. Restauré el viewport normal al terminar.
+
+### Ronda 455
+
+- En el menú de escritorio, `mouseenter` abría la categoría y el siguiente clic del ratón alternaba el estado a cerrado, lo que hacía desaparecer el submenú al activar su propio botón. El clic de puntero ahora conserva abierto un menú ya desplegado por hover; la activación de teclado/tecnología asistiva sigue alternando y Escape sigue cerrando.
+- Comprobación: `node --check js/main.js` pasó. En navegador ancho, el clic de puntero dejó abierto el submenú (`aria-expanded=true`); Escape lo cerró (`false`) y, tras la transición, la visibilidad pasó a `hidden`. Enter también lo abrió y Escape lo cerró. Se restableció el viewport normal.
+### Ronda 456
+
+- El Portal Node no cargaba el control de movimiento reducido que usa el sitio público. Añadí un control propio al grupo de acciones de cuenta tras hidratar la sesión (el primer intento se borraba al reconstruir ese grupo): recuerda la preferencia `bhs-motion`, anuncia su estado con `aria-pressed` y respeta cambios del sistema; cuando `prefers-reduced-motion` está activo, deshabilita reanudación y muestra el motivo. La pausa aplica a animaciones, transiciones y desplazamiento suave; `[hidden]` se conserva como oculto para que la pausa no revele campos de formularios.
+- Comprobación estática: `node --check portal/live.js` y `git diff --check -- portal/live.js portal/live.css MEJORAS-SITIO-BACKLOG.md` pasan; el constructor de acciones autenticadas incluye el control y las secciones no reemplazan ese contenedor. Pendiente prueba visual y con lector de pantalla.
+### Ronda 457
+
+- Revisión enfocada de accesibilidad de formularios del Portal Node: el login usa etiquetas nativas envolventes; el helper compartido asocia cada campo con su etiqueta, define límites/autocompletado y los selectores dinámicos se insertan dentro de etiquetas; filtros de notas/asistencia y estados usan nombres visibles o ARIA. Los controles de formulario establecen foco visible en `portal/live.css`. No encontré un campo activo sin nombre accesible que justificara una edición a ciegas.
+- Alcance limitado: auditoría estática de `portal/live.js`, `portal/grades-view.js`, `portal/academic-fields.js`, `portal/manage-users.js`, `portal/index.html` y estilos. No certifica WCAG AA ni cubre manualmente cada rol, navegador, estado dinámico, lector de pantalla o página pública; sigue pendiente la auditoría integral del sitio.
+### Ronda 458
+
+- Al pulsar Escape con el foco dentro de un megamenú de escritorio, el menú se cerraba pero no devolvía el foco al botón que lo abrió; podía perderse sobre un enlace que acababa de ocultarse. Ahora guarda el menú que contiene el foco, cierra los menús desplegados y devuelve el foco a ese activador. Si el foco estaba fuera, no lo roba; el cajón móvil conserva su gestión propia de restauración.
+- Comprobación estática: `node --check js/main.js` pasa y el manejador solo restaura el foco cuando el elemento activo pertenecía al menú. La inspección en navegador quedó pendiente: el navegador devolvió timeout y el entorno no permitió abrir el socket local temporal.
+### Ronda 459
+
+- Auditoría estática del menú de portada: sus botones de categoría declaran `aria-expanded` y `aria-controls`; los 15 destinos `aria-controls` del HTML existen y no hay IDs duplicados. El indicador de categoría cambia al estado abierto mediante la rotación del chevrón y no se basa solo en ese icono, porque el botón expone `aria-expanded`.
+- No apareció otro defecto de marcado concreto para corregir. La revisión visual y de lector de pantalla sigue pendiente junto con la comprobación de foco al salir con Escape.
+### Ronda 460
+
+- El diálogo de invitación de admisiones limitaba el contenido con `overflow:hidden`. En pantallas de poca altura, orientación horizontal o zoom elevado, el cuerpo podía superar la altura máxima y dejar partes —incluidos enlaces o el botón de cierre— fuera del área alcanzable por scroll. Ahora usa scroll vertical contenido (`overflow-y:auto`, `overscroll-behavior:contain`) y un límite `90vh` de respaldo antes del límite dinámico `90dvh`. Los otros dos diálogos de portada (`identity-dialog` y `whatsapp-directory`) ya permiten `overflow:auto`.
+- Comprobación estática: la regla activa de `.oferta-modal` declara desplazamiento vertical, contención del sobre-scroll y fallback de altura; el marcado conserva título y descripción accesibles y el cierre explícito. No hice prueba visual en dispositivo bajo, horizontal ni con zoom.
+
+### Ronda 461
+
+- Los campos nativos del Portal (`input`, `textarea`, `select`) heredaban borde `#aaa` sobre blanco: contraste aproximado 2.32:1, insuficiente para distinguir visualmente el componente. La regla común ahora fija fondo blanco y borde `#767676` (4.54:1), además de color de texto explícito; el contorno de foco existente se conserva.
+- Comprobación: calculé las dos relaciones de contraste con luminancia sRGB relativa; confirmé que la regla compartida cubre los tres tipos de campo. No hice medición de renderizado en sistemas de colores forzados.
+### Ronda 462
+
+- Revisión estática móvil del Portal: la navegación pasa a dos columnas hasta 600 px, sus botones tienen mínimo de 44 px y pueden envolver texto; las acciones de cuenta usan flex-wrap; grids usan columnas mínimas adaptables; tablas anchas se mantienen dentro de contenedores con desplazamiento horizontal y los filtros/tablas tienen ajustes móviles. No encontré en las reglas activas un desbordamiento o un objetivo táctil pequeño que justificara cambiar CSS sin una reproducción.
+- Alcance: no se pudo medir overflow real en viewport ni probar orden de foco con teclado porque el entorno bloqueó el socket local al hacer una revisión en navegador. La aprobación de diseño móvil visual sigue pendiente.
+
+### Ronda 463
+
+- Durante la consulta de notas, `#view` quedaba `aria-busy=true` mientras se actualizaba un `role=status` descendiente, lo que puede hacer que tecnologías de asistencia difieran el anuncio hasta terminar la carga. Además se insertaba un segundo estado `role=status` visual con otro texto. Ahora solo el área de resultados recibe `aria-busy`; el estado accesible único anuncia el nombre del estudiante y la carga, y el rótulo local redundante se conserva visualmente con `aria-hidden=true`. Carga terminada, error y selección vacía liberan `aria-busy` del área correspondiente.
+- Comprobación: `node --check portal/grades-view.js` y `git diff --check -- portal/grades-view.js` pasan; inspección de todas las ramas de `loadStudentNotes` confirma que el estado busy se cierra en éxito, error y falta de selección. No hice una prueba real con lector de pantalla.
+
+### Ronda 464
+
+- La tabla de detalle de calificaciones solo recalculaba su `tabIndex` al abrir/cerrar `<details>`, no al cambiar el ancho; si la persona reducía la ventana después de abrirla, el contenedor podía empezar a desbordar sin entrar al orden de tabulación. La tabla equivalente sí recalculaba al redimensionar, pero registraba un listener por cada consulta/filtro. Ahora una única función central visita todas las tablas de detalle abiertas, actualiza foco y pista tanto en `resize` como en `toggle`, y descarta callbacks pendientes de nodos que ya se reemplazaron.
+- Comprobación: `node --check portal/grades-view.js` y `git diff --check -- portal/grades-view.js` pasan; queda un solo listener `resize` por vista y ambos `<details>` usan el mismo sincronizador. No hice prueba visual de rotación o zoom en navegador.
+
+### Ronda 465
+
+- En una consulta lenta de calificaciones, materia y periodo seguían editables aunque el request ya había capturado sus valores. La gráfica formaba su contexto con los valores visibles al recibir la respuesta, así que los datos podían quedar rotulados con un filtro cambiado pero aún no aplicado. Ahora materia, periodo y «Aplicar filtros» se deshabilitan durante la consulta y vuelven a habilitarse en `finally` solo si la vista sigue activa y esa solicitud continúa vigente. El selector de estudiante permanece disponible y cambiarlo inicia otra consulta con el filtro anterior reiniciado.
+- Comprobación estática: `node --check portal/grades-view.js` y `git diff --check -- portal/grades-view.js` pasan; se inspeccionaron las salidas de selección vacía, éxito, ausencia de notas, error y cancelación por cambio de vista. No simulé latencia de servidor en navegador.
+
+### Ronda 466
+
+- Para evitar que el gráfico reciba etiquetas de un filtro distinto al consultado sin sacar del foco controles que estaban temporalmente deshabilitados, cada solicitud de notas captura `studentId`, materia y periodo antes de llamar al servidor. La petición, los estados vacíos y `updateChart` consumen ese mismo objeto; los filtros permanecen activos y una nueva selección/envío aborta la petición anterior mediante la protección existente por `requestId` y `AbortController`. Así el usuario conserva el foco y una respuesta tardía nunca mezcla el contexto de una edición no aplicada.
+- Comprobación estática: `node --check portal/grades-view.js` y `git diff --check -- portal/grades-view.js` pasan; inspección confirma que carga, petición, gráfico y estado vacío usan la captura. No simulé respuestas fuera de orden en navegador.
+
+### Ronda 467
+
+- En la pantalla de ingreso del Portal, el enlace «Colegio» era un enlace de texto sin área táctil mínima. `header > a` ahora tiene caja clicable mínima de 44 × 44 px. Para el enlace de encabezado y el de salto al contenido, el foco usa contorno dorado de 3 px; su contraste calculado frente al morado del encabezado es 7.45:1.
+- Comprobación estática: el CSS activo declara ambos mínimos y los dos enlaces existen en `portal/index.html`; `git diff --check -- portal/live.css` pasa. No medí el tamaño renderizado en un dispositivo táctil.
+
+### Ronda 468
+
+- En las subpáginas institucionales, el enlace de encabezado «Volver al inicio» solo tenía la altura de su línea de texto; el logo era el único destino de encabezado con un área grande. Añadí al último enlace directo del encabezado un mínimo de 44 px, padding interno y radio para conservar un objetivo táctil razonable tanto en escritorio como en el encabezado apilado móvil. El selector deja intacto el enlace del logo.
+- Comprobación estática: el selector coincide con el segundo enlace del encabezado institucional, el cual aparece como «Volver al inicio» en las páginas muestreadas; `git diff --check -- css/institutional.css` no informó errores (solo avisó conversión CRLF de la hoja). No medí el tamaño renderizado en un dispositivo.
+
+### Ronda 469
+
+- Completo la mejora táctil de la ronda 468: el enlace «Volver al inicio» ahora recibe contorno de foco explícito de 3 px en los encabezados institucionales, en lugar de depender del estilo predeterminado del navegador. El color `#805b00` alcanza 6.15:1 sobre el fondo blanco del encabezado y 5.73:1 sobre el fondo general `#f4f8f3`.
+- Comprobación estática: CSS contiene el selector enfocado con color y grosor explícitos; el recuento de 16 páginas institucionales confirma que todas tienen dos enlaces de encabezado y que el último lleva etiqueta de retorno; cálculo de contraste por luminancia sRGB. `git diff --check -- css/institutional.css` no informó errores (solo la advertencia de finales CRLF). No hice prueba de teclado en navegador.
+
+### Ronda 470
+
+- Auditoría de carga: 14 páginas institucionales/contenido revisadas, 45 imágenes con dimensiones explícitas. Las 16 imágenes sin atributo `loading` son logos de encabezado o imágenes principales que aparecen al inicio; no se les añadió carga diferida porque puede perjudicar la primera vista. El logo PNG de 180 px pesa 42 KB y se repite en encabezados.
+- No se conservó una edición de `srcset`: las variantes actuales miden 180 y 360 px, pero 180 px continúa siendo la descarga mínima y no reduce bytes para el logo renderizado a 48–65 px. El entorno no tiene `sharp`, Squoosh, ImageMagick, `cwebp` ni `ffmpeg` disponibles para generar una variante optimizada real. Próximo paso: optimizar el logo y medir tamaño/calidad antes de cambiar las referencias.
+- Comprobación estática: conteo de páginas, imágenes, dimensiones y tamaños locales; sin mediciones Lighthouse ni navegación de red.
+
+### Ronda 471
+
+- La regla de foco móvil de la portada usaba solo un contorno rojo. Sobre el morado institucional oscuro ese color pierde definición. Añadí un halo exterior crema de 2 px manteniendo el contorno rojo; la regla de fuente y sus dos copias integradas de la portada quedaron sincronizadas. El rojo mide 5.56:1 sobre blanco y el crema 14.72:1 sobre el morado institucional.
+- Comprobación estática: la hoja fuente móvil contiene la nueva regla y la copia cargada por portada contiene sus dos variantes por breakpoint. No hice una prueba de teclado en navegador ni revisé cada fondo de los controles.
+
+### Ronda 472
+
+- Auditoría estática del buscador: los filtros anuncian cambios en la región de estado, el botón de limpieza devuelve el foco al campo y el mensaje cubre consulta vacía, longitud insuficiente y ausencia de resultados. Revisé los 24 enlaces curados; todos resuelven a un archivo y, cuando incluyen fragmento, a un ancla existente. No encontré una falla reproducible que justificara cambiar el flujo.
+- Alcance: no ejecuté la búsqueda con teclado/lector de pantalla en navegador ni comprobé calidad de resultados con consultas reales de familias; el índice sigue siendo curado y no busca dentro de todo el texto del sitio.
+
+### Ronda 473
+
+- El Portal ya asignaba `aria-current="page"` a «Mi cuenta», pero el estado visual activo solo estaba definido para módulos dentro de `#nav`. Añadí al botón de cuenta el mismo fondo morado, subrayado y acento dorado, para que la orientación visual coincida con la semántica accesible.
+- Comprobación estática: `syncModuleSelection` asigna y retira el estado al control `data-account-view` y CSS aplica el estilo solo al botón cuando ese estado está presente. No hice comprobación visual en navegador.
+
+### Ronda 474 · Backend y seguridad
+
+- Revisé servidor Node, PostgreSQL, configuración de despliegue y controles de autenticación. El código incluye hashes scrypt con sal aleatoria, consultas parametrizadas, cookie HttpOnly/SameSite y Secure en producción, verificación de origen/CSRF para mutaciones, límite de intentos por IP+correo, expiración por inactividad y duración máxima, separación de permisos por rol y vínculo estudiante-cuenta, respuestas genéricas ante errores internos, allowlist de archivos estáticos y verificación TLS del certificado para PostgreSQL remoto.
+- Bloqueo de despliegue confirmado: Vercel está configurado como salida estática (outputDirectory: ., sin build ni rewrites de API) y .vercelignore excluye server, package.json y package-lock.json. compose.yaml levanta solo PostgreSQL. No encontré Dockerfile, servicio de sistema ni configuración de proxy/TLS/operación para ejecutar Node en el VPS. El frontend del Portal llama /api; servido solo desde esa configuración de Vercel no tiene backend conectado.
+- Brechas antes de datos reales: no hay MFA ni recuperación de contraseña para usuarios (la pantalla indica restablecimiento por administrador); el esquema no tiene tenant_id/institution_id y por tanto exige una base/instancia aislada por institución o un trabajo explícito de multitenencia; el rate limit del login depende de IP+correo y requiere que el proxy confiable sobrescriba X-Real-IP, además de controles contra abuso distribuido; no hay evidencia de restauración de respaldos ni monitoreo operado.
+- Las pruebas existentes cubren utilidades y un flujo de integración acotado; este último se omite si no se define BHS_TEST_ORIGIN. No las ejecuté en esta revisión ni hice pentest. Dictamen técnico de esta ronda: prototipo demostrable, no producto listo para operar el Portal con datos reales ni para vender como SaaS activo. Puede ofrecerse como demo/proyecto de implementación con el alcance y los bloqueos claramente declarados.
+
+### Ronda 475 · Verificación de credenciales
+
+- Endurecí verifyPassword para que un hash persistido con formato inválido no lance una excepción interna ni distinga la cuenta mediante una salida de error rápida. Aun con un hash malformado, deriva una clave scrypt con sal de fallback y compara búferes del mismo tamaño; el resultado siempre es rechazo. Los hashes generados actualmente mantienen su formato salt/hash hexadecimal.
+- Revisión estática: comprobé longitudes y alfabeto hexadecimal del formato creado por hashPassword, el camino de fallback y comparación con timingSafeEqual. No ejecuté la suite ni medí tiempos; la equivalencia temporal no está probada empíricamente.
+
+### Ronda 476 · Dependencias del backend
+
+- Revisé el lockfile: usa pg 8.23.1. La página oficial de avisos del mantenedor no muestra avisos publicados al momento de esta revisión; el changelog oficial del proyecto registra la serie 8.23.x. No encontré evidencia para marcar pg como vulnerable con los datos consultados.
+- La comprobación completa del árbol quedó pendiente: npm audit --omit=dev no pudo contactar registry.npmjs.org por error DNS (ENOTFOUND). La página de avisos del paquete no sustituye el análisis de dependencias transitivas; no afirmo que el árbol esté limpio. Repetir npm audit desde un entorno con acceso al registry antes del despliegue.
+
+### Ronda 477 · Autorización y revocación concurrente
+
+- En POST/PUT/DELETE de registros y POST de entregas, el acceso al perfil antes se comprobaba antes de iniciar la transacción. Una revocación simultánea podía confirmar después una escritura basada en ese permiso obsoleto. Ahora cada transacción vuelve a bloquear/validar la cuenta activa y rol del actor; bloquea el registro existente y el vínculo estudiante-cuenta con FOR KEY SHARE hasta terminar. Una revocación que ya se confirmó se rechaza; si la escritura obtiene primero el bloqueo, la revocación espera y ocurre después.
+- Verificación estática: node --check server/index.js pasa; las rutas revisadas usan lockActor y lockAccess en la transacción y las escrituras siguen registrándose en audit dentro de la transacción. No ejecuté la suite ni una prueba concurrente contra PostgreSQL; debe añadirse esa verificación antes de producción.
+
+### Ronda 478 · Cambios de rol y sesiones
+
+- Extendí la revalidación transaccional a creación de perfiles, operaciones administrativas de usuarios/asignaciones y cambio de contraseña. En login, la verificación de hash y creación de sesión ahora ocurren bajo una transacción que mantiene FOR SHARE sobre la cuenta. El cambio de clave bloquea la misma fila con FOR UPDATE, vuelve a revisar estado/clave vigente y revoca sesiones antes del commit; si la clave se cambia primero, un login con la anterior se rechaza; si el login gana primero, la sesión creada se elimina al completar el cambio.
+- En las rutas de usuario administrador, el bloqueo advisory de transacción se obtiene antes de bloquear/revalidar al actor para evitar que dos acciones concurrentes del mismo administrador mantengan bloqueos de cuenta mientras esperan el serializador global.
+- Verificación: node --check server/index.js pasó; inspección estática confirmó el orden de bloqueo, la transacción de login, la revalidación de cuenta/rol y la revocación de sesiones. No ejecuté pruebas concurrentes con PostgreSQL; el comportamiento de bloqueo aún requiere esa validación en un entorno DB.
+
+### Ronda 479 · Lectura privada de entregas
+
+- La lectura GET de una entrega verificaba primero la visibilidad de la tarea y luego consultaba el contenido de la entrega fuera de la misma transacción. La revocación de acceso entre consultas podía dejar pasar esa lectura. Ahora se bloquean la cuenta y la fila de tarea, se vuelve a comprobar el vínculo estudiante-cuenta y se lee el contenido antes de confirmar la transacción. También se vuelve a denegar el módulo académico si el rol ya pasó a tesorería.
+- Verificación estática: node --check server/index.js pasó; inspección confirmó BEGIN/COMMIT, bloqueo FOR SHARE de actor/tarea y lockAccess antes del SELECT de contenido. No ejecuté una prueba concurrente contra PostgreSQL.
+
+### Ronda 480 · Acceso de desarrollo y pantalla del Portal
+
+- La captura del portal mostraba estilos globales ausentes en `live.css`: cuerpo con tipografía del navegador, escudo sobredimensionado y contenido a ancho completo. Añadí base visual compartida para acceso y aplicación, con tipografías locales, encabezado y contenido centrados, tamaños responsivos y controles táctiles. El error CORS del `file://` es independiente: el portal debe abrirse desde el servidor Node porque carga módulos ES y llama a la API.
+- Para permitir una revisión desde otro equipo de la red local, el servidor escucha en `0.0.0.0` solo en desarrollo; producción conserva `127.0.0.1` detrás del proxy HTTPS. No se activó ningún proxy ni se abrió un puerto de producción.
+- Comprobación estática: `node --check server/index.js`, `node --check portal/live.js` y `git diff --check` de los archivos tocados pasan. No hubo prueba visual HTTP ni sesión real: el Docker Engine está inaccesible y PostgreSQL/Portal no están levantados. Queda pendiente validar la página sirviéndola por Node con DB sintética, revisar exposición LAN esperada y probar producción detrás del proxy.
+
+### Ronda 481 · Límite del chequeo público de salud
+
+- `GET /api/health` era público y ejecutaba dos consultas PostgreSQL en cada solicitud, sin límite. Añadí una cuota en memoria de 30 consultas por IP por ventana de 60 segundos, con limpieza de entradas vencidas y respuesta 429 al excederla. El control usa la IP de la conexión TCP; no confía en encabezados de proxy enviados por el cliente.
+- Comprobación estática: `node --check server/index.js` pasa y revisé la rama para confirmar que el límite corre antes de las consultas. Sin PostgreSQL no probé respuesta `200/503` ni el umbral `429`. El mapa es local al proceso y no sustituye límites del proxy cuando se ejecutan varias réplicas; queda documentar el valor en el monitoreo del VPS.
+
+### Ronda 482 · Revocación concurrente al confirmar lectura
+
+- La escritura de confirmación de lectura de comunicados usaba la sesión cargada al inicio de la solicitud y hacía un `INSERT` directo. Si una cuenta se desactivaba o se retiraba el vínculo al estudiante mientras se procesaba la operación, podía confirmarse con permisos revocados. Ahora se abre una transacción, se vuelve a bloquear/revisar la cuenta activa y el rol, se bloquea el comunicado y el vínculo de estudiante antes de insertar el recibo.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; inspeccioné que la consulta conserva `ON CONFLICT DO NOTHING`, que el acceso se comprueba para comunicados dirigidos y que `COMMIT/ROLLBACK` libera recursos en los dos caminos. No ejecuté PostgreSQL ni competencia concurrente; añadir esa prueba de integración sigue pendiente antes de datos reales.
+
+### Ronda 483 · Cobertura y recorrido de la bitácora
+
+- Amplié la auditoría transaccional para registrar entregas y primeras confirmaciones de lectura; no se almacena el texto entregado. El recibo y su evento se confirman o revierten juntos; una confirmación repetida no duplica el evento.
+- El endpoint de bitácora ahora usa cursor descendente, devuelve hasta 200 eventos y señala si quedan anteriores. La interfaz de administración permite recorrer páginas antiguas sin una consulta ilimitada ni ocultar silenciosamente que hay más historial.
+- Verificación estática: `node --check server/index.js`, `node --check portal/live.js` y `git diff --check` pasan; revisé que la creación de cada evento comparte transacción con la acción correspondiente y que el cursor se valida antes de la consulta. El historial previo sigue disponible y no requiere migración. No comprobé contra PostgreSQL ni realicé pruebas de abuso/concurrencia.
+
+### Ronda 484 · Límite agregado de intentos de ingreso
+
+- El control existente contaba fallos por hash de IP+correo; rotar correos permitía mantener intentos desde la misma IP sin alcanzar ese umbral. Añadí un contador paralelo por IP (máximo 50 en 15 minutos) además del máximo de 10 por combinación. Ambos identificadores se guardan como digest en la tabla existente y se reinician al ingresar correctamente; el flujo no persiste IP/correo en claro.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; inspeccioné que se validen los dos umbrales antes de verificar la contraseña y que la limpieza de los dos contadores solo ocurra tras autenticación exitosa. No medí concurrencia ni validé persistencia PostgreSQL; los límites locales por IP no sustituyen mitigación de botnets, WAF o rate limiting del proxy.
+
+### Ronda 485 · Guía de red coherente con el modo de escucha
+
+- `NODE-POSTGRES.md` afirmaba que Node siempre escucha en loopback, aunque en desarrollo escucha en todas las interfaces para permitir vista desde la LAN. Corregí la guía: el modo LAN debe usarse solo en red confiable y detenerse al terminar; producción conserva loopback y Compose publica PostgreSQL únicamente en `127.0.0.1`.
+- Verificación estática: comparé la guía con el `listenHost` del servidor y el mapeo `ports` de Compose. No hice prueba de firewall ni escaneo de puertos del host.
+
+### Ronda 486 · Cerrar acceso LAN incompleto en desarrollo
+
+- Revertí la escucha de desarrollo en `0.0.0.0`: la API aún valida las escrituras contra `APP_ORIGIN` (por defecto `http://localhost:3000`), así que entrar desde una IP LAN podía cargar recursos pero fallar al autenticar. Ahora Node escucha en `127.0.0.1` en ambos modos, reduciendo exposición y manteniendo una única ruta de origen local. Actualicé `NODE-POSTGRES.md` para reflejarlo.
+- Verificación: `node --check server/index.js` y `git diff --check` para servidor, guía y backlog pasan; inspeccioné que `listenHost` y la documentación coincidan. No ejecuté el servidor ni medí reglas de firewall.
+
+### Ronda 487 · Secreto para identificadores del limitador
+
+- Revisé el supuesto de privacidad del contador de login: SHA-256 simple oculta los valores directos, pero un volcado permitiría comprobar diccionarios de IP y correos conocidos. Cambié esas claves a HMAC-SHA-256 con `DATABASE_URL` como secreto disponible en el backend. La misma base y secreto generan claves consistentes entre instancias; rotar la credencial deriva claves nuevas y el contador anterior vence en 15 minutos.
+- Actualicé `NODE-POSTGRES.md` para describir el HMAC. La limpieza periódica existente descarta contadores vencidos.
+- Verificación estática: `node --check server/security.js`, `node --check server/index.js` y `git diff --check` pasan; confirmé que el HMAC solo se usa para los contadores y los tokens de sesión aleatorios siguen usando SHA-256 normal. No probé el comportamiento ante rotación del secreto ni conecté varias instancias.
+
+### Ronda 488 · Plazo explícito para respuestas limitadas
+
+- Las respuestas `429` de login y chequeo de salud no incluían tiempo de espera, lo que favorecía reintentos inmediatos de scripts o monitores. Ahora envían `Retry-After`: 900 segundos para el bloque de login y el tiempo restante de la ventana de salud. Actualicé la guía operativa para el comportamiento del API.
+- Verificación estática: `node --check server/index.js` y `git diff --check` pasan; inspeccioné los dos caminos `429` y confirmé que el header se deriva del contador/ventana, sin alterar el resto de errores. No hice solicitudes HTTP a un servidor activo ni validé monitores reales.
+
+### Ronda 489 · Cabeceras de aislamiento al servir con Node
+
+- Comparé el middleware Node con las cabeceras de Vercel: el despliegue Node no aplicaba varias defensas del sitio, aunque sí mantenía CSP, frame denial, nosniff y referrer policy. Añadí Permissions-Policy más restrictiva, COOP/CORP same-origin, bloqueo de políticas cross-domain, desactivación de DNS prefetch y Origin-Agent-Cluster. HSTS ahora usa `includeSubDomains` solo en producción. No añadí COEP, que podría bloquear recursos cross-origin aprobados por el sitio.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git diff --check` pasan; comparé CSP/recursos del Portal y confirmé que headers se establecen antes de rutas y respuestas. No inspeccioné cabeceras por HTTP real ni comprobé todos los flujos de ventanas externas en navegadores.
+
+## Control de versiones
+
+- Preferencia del usuario: crear y subir un commit cada 10 rondas del backlog para llevar control de los cambios del sitio.
+- Próximo punto de control: al terminar la ronda 490. Agrupar los cambios revisados de las rondas 481–490 y comprobar `git status` antes del commit; no incluir `.env`, datos de prueba, volcados ni cambios ajenos sin revisar. El remoto actual `origin` es el repositorio BHS indicado por el usuario; comprobar rama, diff y destino antes de hacer push.

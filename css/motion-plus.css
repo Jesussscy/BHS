@@ -58,6 +58,16 @@ html.mp{scroll-padding-top:96px}
 @media (max-width:900px){.mp-top{bottom:calc(88px + env(safe-area-inset-bottom));width:46px;height:46px}.mp-top svg{width:46px;height:46px}}
 .menu-open .mp-top,.footer-in-view .mp-top.mp-top-home{opacity:0;pointer-events:none}
 
+/* Control persistente de movimiento para páginas internas. */
+.mp-motion-control{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:61;
+  max-width:min(270px,calc(100vw - 100px));min-height:44px;padding:9px 14px;border:1px solid #2A2778;border-radius:999px;
+  background:#fff;color:#1B1950;box-shadow:0 8px 24px -12px rgba(27,25,80,.6);font:600 13px/1.25 system-ui,sans-serif;
+  text-align:center;white-space:normal;cursor:pointer}
+.mp-motion-control:hover{background:#f3f1fc}
+.mp-motion-control:focus-visible{outline:3px solid #805b00;outline-offset:3px}
+.mp-motion-control:disabled{color:#34334a;background:#f3f1fc;cursor:default}
+@media(max-width:900px){.mp-motion-control{right:14px;bottom:calc(88px + env(safe-area-inset-bottom))}}
+
 /* 9 · Onda (ripple) al pulsar botones */
 .mp .btn,.mp .institutional-page nav a,.mp .content-header nav a,.mp .faq-list summary{position:relative;overflow:hidden;isolation:isolate}
 .mp-ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:currentColor;opacity:.22;
@@ -109,7 +119,7 @@ html.mp{scroll-padding-top:96px}
 
 /* 19 · Elementos que aparecen al hacer scroll (estado previo, lo controla el JS) */
 .mp-pre{opacity:0}
-@media print{.mp-pre{opacity:1!important}.mp-progress,.mp-top,.mp-focus{display:none!important}}
+@media print{.mp-pre{opacity:1!important}.mp-progress,.mp-top,.mp-focus,.mp-motion-control{display:none!important}}
 
 /* 20 · Diálogos (oferta, pilares, etc.): salida animada y fondo desenfocado */
 .mp dialog{transition:opacity .28s ease,scale .3s var(--mp-ease),display .3s allow-discrete,overlay .3s allow-discrete}
@@ -173,10 +183,12 @@ html.mp{scroll-padding-top:96px}
 @media (prefers-reduced-motion:reduce){
   @view-transition{navigation:none}
   .mp-progress{transition:none}
+  .mp-motion-control{transition:none}
   .mp-ripple,.mp-glow,.mp-hero-glow{display:none}
   .mp .institutional-page h1::after,.mp .content-main h1::after{animation:none;transform:none}
   .mp .demo-notice::after{display:none}
   .mp dialog,.mp dialog::backdrop{transition:none}
 }
+.motion-paused *, .motion-paused *::before, .motion-paused *::after{animation-play-state:paused!important;transition:none!important;scroll-behavior:auto!important}
 .motion-paused .mp-ripple,.motion-paused .mp-glow,.motion-paused .mp-hero-glow{display:none}
 .motion-paused .mp-pre{opacity:1!important}

@@ -7,7 +7,8 @@
 
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-  const menosMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = () => reduceMotion.matches || document.documentElement.classList.contains('motion-paused');
   const curva = '<svg class="curva"><use href="#curva"/></svg>';
 
   document.documentElement.classList.add('fx');           // activa los efectos extra del CSS
@@ -63,48 +64,96 @@
     const btn = $('.desp-btn', d);
     const abrir = v => { d.classList.toggle('abierto', v); btn.setAttribute('aria-expanded', v); };
     d.addEventListener('mouseenter', () => abrir(true));
-    d.addEventListener('mouseleave', () => abrir(false));
-    btn.addEventListener('click', () => abrir(!d.classList.contains('abierto')));
-    d.addEventListener('focusout', e => { if (!d.contains(e.relatedTarget)) abrir(false); });
+    d.addEventListener('mouseleave', () => { if (!d.contains(document.activeElement)) abrir(false); });
+    btn.addEventListener('click', event => {
+      const abierto = d.classList.contains('abierto');
+      // El puntero ya abrió el menú en mouseenter; no lo cierres al hacer clic en el botón.
+      if (abierto && event.detail > 0 && d.matches(':hover')) return;
+      abrir(!abierto);
+    });
+    d.addEventListener('focusout', e => { if (!d.contains(e.relatedTarget) && !d.matches(':hover')) abrir(false); });
   });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    $$('.desp.abierto').forEach(d => { d.classList.remove('abierto'); $('.desp-btn', d).setAttribute('aria-expanded', false); });
+    const openMenus = $$('.desp.abierto');
+    const menuWithFocus = openMenus.find(d => d.contains(document.activeElement));
+    openMenus.forEach(d => { d.classList.remove('abierto'); $('.desp-btn', d).setAttribute('aria-expanded', false); });
+    if (menuWithFocus) $('.desp-btn', menuWithFocus).focus();
     cerrarCajon();
   });
 
   /* ---------- Menú móvil (cajón) ---------- */
   const cajon = $('#cajon'), abrirBtn = $('#abrir');
+  const inertInicial = new WeakMap();
+  const aislarFondo = aislar => [...document.body.children]
+    .filter(el => el !== cajon && !['SCRIPT', 'STYLE'].includes(el.tagName))
+    .forEach(el => {
+      if (!inertInicial.has(el)) inertInicial.set(el, el.inert);
+      el.inert = aislar || inertInicial.get(el);
+    });
   const abrirCajon = () => {
+    aislarFondo(true);
     cajon.inert = false; document.body.classList.add('menu-open');
     cajon.classList.add('open'); cajon.setAttribute('aria-hidden', 'false');
     abrirBtn.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden';
     $('#cerrar').focus();
   };
-  function cerrarCajon() {
+  function cerrarCajon(restoreFocus = true) {
     if (!cajon.classList.contains('open')) return;
     cajon.inert = true; document.body.classList.remove('menu-open');
     cajon.classList.remove('open'); cajon.setAttribute('aria-hidden', 'true');
     abrirBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = '';
-    abrirBtn.focus();
+    aislarFondo(false);
+    if (restoreFocus) abrirBtn.focus();
   }
+  const elementosEnfocablesDelCajon = () => [...cajon.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+  )].filter(el => el.getClientRects().length && el.getAttribute('aria-hidden') !== 'true');
+  document.addEventListener('focusin', event => {
+    if (cajon.classList.contains('open') && !cajon.contains(event.target)) $('#cerrar').focus();
+  });
   cajon.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); cerrarCajon(); }
     if (event.key !== 'Tab') return;
-    const focusable = [...cajon.querySelectorAll('a, button, summary')].filter(el => el.getClientRects().length);
+    const focusable = elementosEnfocablesDelCajon();
+    if (!focusable.length) { event.preventDefault(); $('#cerrar').focus(); return; }
     const first = focusable[0], last = focusable.at(-1);
+    if (!cajon.contains(document.activeElement)) { event.preventDefault(); first.focus(); return; }
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
   abrirBtn.addEventListener('click', abrirCajon);
   $('#cerrar').addEventListener('click', cerrarCajon);
-  cajon.addEventListener('click', e => { if (e.target.closest('a')) cerrarCajon(); });
+  const breakpointMenuMovil = matchMedia('(max-width: 1180px)');
+  breakpointMenuMovil.addEventListener('change', event => {
+    if (event.matches || !cajon.classList.contains('open')) return;
+    cerrarCajon(false);
+    const primerControlEscritorio = $$('#nav .menu a[href], #nav .menu button:not([disabled])')
+      .find(control => control.getClientRects().length);
+    if (primerControlEscritorio) primerControlEscritorio.focus();
+    else $('.marca', nav)?.focus();
+  });
+  cajon.addEventListener('click', e => {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const destination = new URL(link.href, location.href);
+    const current = new URL(location.href);
+    const samePage = destination.pathname === current.pathname && destination.search === current.search;
+    const target = samePage && destination.hash
+      ? document.getElementById(decodeURIComponent(destination.hash.slice(1)))
+      : null;
+    cerrarCajon(!target);
+    if (target) {
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    }
+  });
 
   /* ---------- Hero: palabras que rotan su resaltado ---------- */
   const rotas = $$('.hero-h1 em.rota');
   let r = 0;
-  if (!menosMov) setInterval(() => {
-    if(document.hidden || document.documentElement.classList.contains('motion-paused') || !document.querySelector('.hero').classList.contains('section-in-view')) return;
+  if (rotas.length) setInterval(() => {
+    if(calm() || document.hidden || !document.querySelector('.hero').classList.contains('section-in-view')) return;
     rotas[r].classList.remove('act');
     r = (r + 1) % rotas.length;
     rotas[r].classList.add('act');
@@ -136,9 +185,9 @@
   /* ---------- Niveles (selector con pestañas) ---------- */
   const sel = $('#selector'), ficha = $('#ficha'), escena = $('#escena');
   sel.innerHTML = NIVELES.map((n, i) => `
-    <button class="opc" role="tab" aria-selected="${i === 0}" data-i="${i}">
-      <span class="circ"><img src="assets/logo-beverlyhills.png" alt="" width="80" height="80"></span>
-      <span><h3>${n.t}</h3><span class="grados">${n.g.join(' · ')}</span><span class="raya"></span></span>
+    <button class="opc" id="level-tab-${i}" role="tab" aria-selected="${i === 0}" aria-controls="ficha" tabindex="${i === 0 ? 0 : -1}" data-i="${i}">
+      <span class="circ"><img src="assets/logo-beverlyhills-180.png" alt="" width="80" height="80"></span>
+      <span><span class="opc-title">${n.t}</span><span class="grados">${n.g.join(' · ')}</span><span class="raya"></span></span>
     </button>`).join('');
 
   let selectedLevel = 0;
@@ -156,14 +205,14 @@
         const gradeDescription = selectedLevel ? name + ' de ' + level.t.toLowerCase() + '. Consulta con el colegio la propuesta académica, la jornada y los requisitos de ingreso.' : level.txt;
     const photo = media?.src || 'assets/instagram/colegio-vacaciones-960.webp';
     escena.innerHTML = '<figure class="grade-photo">' +
-      '<img class="on" src="' + photo + '" alt="' + (media?.alt || 'Actividad de la comunidad Beverly Hills') + '" style="object-position:' + (media?.position || 'center') + '">' +
-      '<figcaption><strong>' + name + '</strong><span>' + (media?.src ? 'Aprendemos y crecemos juntos' : 'Actividad de la comunidad · imagen de referencia') + '</span></figcaption></figure>';
+      '<img class="on" src="' + photo + '" alt="' + (media?.alt || (media?.src ? 'Imagen de Beverly Hills School' : 'Imagen provisional de Beverly Hills School con su escudo institucional.')) + '" style="object-position:' + (media?.position || 'center') + '">' +
+      '<figcaption><strong>' + name + '</strong><span>' + (media?.src ? 'Aprendemos y crecemos juntos' : 'Imagen provisional · pendiente de reemplazo') + '</span></figcaption></figure>';
     ficha.innerHTML = '<div class="grade-track"><label for="grade-range">Explora cada grado <strong>' + name + '</strong></label>' +
       '<input id="grade-range" type="range" min="0" max="' + (level.g.length-1) + '" step="1" value="' + selectedGrade + '" aria-valuetext="' + name + '">' +
-      '<div class="grade-stops">' + level.g.map((g,i)=>'<button type="button" data-grade="'+i+'" aria-pressed="'+(i===selectedGrade)+'">'+g+'</button>').join('') + '</div></div>' +
-      '<h3 class="grade-title">'+name+'</h3><p>'+gradeDescription+'</p><a class="link" href="#admisiones">Conoce '+level.t+' →</a>';
+      '<div class="grade-stops" role="group" aria-label="Grados de '+level.t+'">' + level.g.map((g,i)=>'<button type="button" data-grade="'+i+'" aria-label="Seleccionar '+level.names[i]+'" aria-pressed="'+(i===selectedGrade)+'">'+g+'</button>').join('') + '</div></div>' +
+      '<h3 class="grade-title">'+name+'</h3><p>'+gradeDescription+'</p><a class="link" href="academica/'+level.key+'.html">Conoce '+level.t+' →</a>';
     ficha.style.setProperty('--grade-progress', (selectedGrade / Math.max(1, level.g.length - 1) * 100) + '%');
-    if (!menosMov) {
+    if (!calm()) {
       escena.getAnimations({subtree:true}).forEach(animation => animation.cancel());
       escena.querySelector('.grade-photo img').animate([{opacity:.15,transform:'translateX(calc(var(--grade-direction) * 18px)) scale(1.035)'},{opacity:1,transform:'translateX(0) scale(1)'}],{duration:550,easing:'cubic-bezier(.22,1,.36,1)'});
       escena.querySelector('figcaption').animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}],{duration:450,delay:70,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
@@ -189,7 +238,7 @@
   }
   const verNivel = i => {
     selectedLevel=i; selectedGrade=0;
-    $$('.opc',sel).forEach((button,j)=>{button.setAttribute('aria-selected',i===j);button.tabIndex=i===j?0:-1;button.setAttribute('aria-controls','ficha');button.id='level-tab-'+j;});
+    $$('.opc',sel).forEach((button,j)=>{button.setAttribute('aria-selected',i===j);button.tabIndex=i===j?0:-1;});
     ficha.setAttribute('aria-labelledby','level-tab-'+i);
     renderGrade();
   };
@@ -197,11 +246,11 @@
   sel.addEventListener('keydown', event => {
     if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? NIVELES.length-1 : (selectedLevel + 1) % NIVELES.length;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? NIVELES.length-1 : (selectedLevel + (event.key === 'ArrowRight' ? 1 : -1) + NIVELES.length) % NIVELES.length;
     verNivel(next); sel.querySelectorAll('.opc')[next].focus({preventScroll:true});
   });
   verNivel(0);
-  
+
   /* ---------- Equipo ---------- */
   const icono = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 6-8 11-8 11z"/></svg>';
   const teamCampus = $('#team-campus');
@@ -222,7 +271,7 @@
       ? `<ul class="team-subjects" aria-label="Asignaturas">${subjects.map(subject => `<li>${subject}</li>`).join('')}</ul>`
       : '<p>Asignaturas pendientes de confirmar.</p>';
     return `<article class="eq-card">
-      <div class="eq-panel"><img class="${person.foto ? 'team-photo' : 'team-brand'}" src="${person.foto || 'assets/logo-beverlyhills.png'}" alt="" width="160" height="180" loading="lazy"></div>
+      <div class="eq-panel"><img class="${person.foto ? 'team-photo' : 'team-brand'}" src="${person.foto || 'assets/logo-beverlyhills-360.png'}" alt="" width="160" height="180" loading="lazy"></div>
       <div class="eq-copy">
         <span class="eq-cargo">${person.c || 'Docente'}</span>
         <h4>${person.n}</h4>
@@ -239,15 +288,9 @@
     const matchesCampus = member => member.sede === campus;
     const staff = administrativos.filter(matchesCampus);
     const teachers = docentes.filter(matchesCampus);
-    const adminCards = staff.length ? staff : Array.from({ length: 3 }, () => ({
-      c: 'Personal administrativo', n: 'Ficha pendiente'
-    }));
-    const teacherCards = teachers.length ? teachers : Array.from({ length: 6 }, () => ({
-      c: 'Docencia', n: 'Ficha pendiente'
-    }));
-    adminGrid.innerHTML = adminCards.map(person => teamCard(person, false)).join('');
-    teamTrack.innerHTML = teacherCards.map(person => teamCard(person, true)).join('');
-    teamCarousel.hidden = false;
+    adminGrid.innerHTML = staff.map(person => teamCard(person, false)).join('');
+    teamTrack.innerHTML = teachers.map(person => teamCard(person, true)).join('');
+    teamCarousel.hidden = teachers.length === 0;
     teamTrack.scrollLeft = 0;
 
     const scope = campus ? ` para la sede ${campusName}` : '';
@@ -265,7 +308,7 @@
     const button = event.target.closest('[data-campus]');
     if (!button || button.getAttribute('aria-pressed') === 'true') return;
     renderTeam(button);
-    if (menosMov) return;
+    if (calm()) return;
     $$('.team-group', $('#team-results')).forEach((group, index) => {
       group.getAnimations().forEach(animation => animation.cancel());
       group.animate(
@@ -295,18 +338,38 @@
     return `<div class="mcol c${i + 1}">${h}<div aria-hidden="true">${h}</div></div>`;   // contenido duplicado = bucle sin saltos
   }).join('');
   const pausa = $('#mosPausa');
+  let galeriaPausada = false;
+  function syncGalleryPause() {
+    const reduce = reduceMotion.matches;
+    const sitePaused = document.documentElement.classList.contains('motion-paused');
+    const paused = reduce || sitePaused || galeriaPausada;
+    mos.classList.toggle('pausa', paused);
+    pausa.setAttribute('aria-pressed', String(paused));
+    pausa.disabled = reduce || sitePaused;
+    $('span', pausa).textContent = reduce
+      ? 'Movimiento reducido por el dispositivo'
+      : sitePaused
+        ? 'Animaciones pausadas en el control general'
+        : galeriaPausada ? 'Reanudar fotos' : 'Pausar fotos';
+    $('svg', pausa).innerHTML = galeriaPausada && !reduce && !sitePaused
+      ? '<path d="M8 5v14l11-7z"/>'
+      : '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+  }
   pausa.addEventListener('click', () => {
-    const p = mos.classList.toggle('pausa');
-    pausa.setAttribute('aria-pressed', p);
-    $('span', pausa).textContent = p ? 'Reanudar fotos' : 'Pausar fotos';
+    galeriaPausada = !galeriaPausada;
+    syncGalleryPause();
   });
+  reduceMotion.addEventListener('change', syncGalleryPause);
+  new MutationObserver(syncGalleryPause).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  syncGalleryPause();
 
   /* ---------- Contadores animados ---------- */
   const contar = el => {
     const fin = +el.dataset.n;
-    if (menosMov) { el.textContent = fin; return; }
+    if (calm()) { el.textContent = fin; return; }
     const desde = fin > 100 ? fin - 40 : 0, t0 = performance.now(), dur = 1600;
     const paso = t => {
+      if (calm()) { el.textContent = fin; return; }
       const k = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - k, 3);
       el.textContent = Math.round(desde + (fin - desde) * e);
       if (k < 1) requestAnimationFrame(paso);
@@ -332,24 +395,10 @@
   /* ---------- Oferta animada de bienvenida ---------- */
   const oferta = $('#oferta-modal');
   if (oferta) {
-    let vista = false;
-    try { vista = sessionStorage.getItem('bhs-oferta-2027') === 'vista'; } catch (_) { /* almacenamiento no disponible */ }
-    const mostrarOferta = () => { if (!vista && oferta.isConnected && !document.querySelector('.da-launch[aria-expanded="true"]')) oferta.showModal(); };
-    if (menosMov) mostrarOferta();
-    else window.setTimeout(mostrarOferta, 700);
-    const cerrarOferta = () => {
-      try { sessionStorage.setItem('bhs-oferta-2027', 'vista'); } catch (_) { /* el cierre sigue funcionando */ }
-      oferta.close();
-    };
-    $('.oferta-cerrar', oferta).addEventListener('click', cerrarOferta);
-    $('.oferta-cta', oferta).addEventListener('click', () => {
-      try { sessionStorage.setItem('bhs-oferta-2027', 'vista'); } catch (_) { /* el enlace sigue funcionando */ }
-      oferta.close();
-    });
-    oferta.addEventListener('click', e => { if (e.target === oferta) cerrarOferta(); });
-    oferta.addEventListener('cancel', () => {
-      try { sessionStorage.setItem('bhs-oferta-2027', 'vista'); } catch (_) { /* Escape */ }
-    });
+    $('[data-open-offer]')?.addEventListener('click', () => oferta.showModal());
+    $('.oferta-cerrar', oferta).addEventListener('click', () => oferta.close());
+    $('.oferta-cta', oferta).addEventListener('click', () => oferta.close());
+    oferta.addEventListener('click', event => { if (event.target === oferta) oferta.close(); });
   }
 })();
 

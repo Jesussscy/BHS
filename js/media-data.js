@@ -3,22 +3,22 @@ window.BHS_MEDIA = {
   "school": [
     {
       "src": "assets/instagram/colegio-vacaciones-960.webp",
-      "caption": "Un día en Beverly Hills",
-      "alt": "Imagen provisional de la comunidad Beverly Hills",
+      "caption": "Imagen de muestra · Beverly Hills School",
+      "alt": "Imagen provisional de la cuenta de Beverly Hills School",
       "url": "https://www.instagram.com/beverlyhillsschool/",
       "srcset": "assets/instagram/colegio-vacaciones-480.webp 480w, assets/instagram/colegio-vacaciones-960.webp 960w"
     },
     {
       "src": "assets/instagram/colegio-musical-960.webp",
-      "caption": "Aprendemos en comunidad",
-      "alt": "Imagen provisional de la comunidad Beverly Hills",
+      "caption": "Imagen de muestra · Beverly Hills School",
+      "alt": "Imagen provisional de la cuenta de Beverly Hills School",
       "url": "https://www.instagram.com/beverlyhillsschool/",
       "srcset": "assets/instagram/colegio-musical-480.webp 480w, assets/instagram/colegio-musical-960.webp 960w"
     },
     {
       "src": "assets/instagram/colegio-feria-960.webp",
-      "caption": "Valores en acción",
-      "alt": "Imagen provisional de la comunidad Beverly Hills",
+      "caption": "Imagen de muestra · Beverly Hills School",
+      "alt": "Imagen provisional de la cuenta de Beverly Hills School",
       "url": "https://www.instagram.com/beverlyhillsschool/",
       "srcset": "assets/instagram/colegio-feria-480.webp 480w, assets/instagram/colegio-feria-960.webp 960w"
     }
@@ -26,22 +26,22 @@ window.BHS_MEDIA = {
   "afternoon": [
     {
       "src": "assets/instagram/tardes-amigos-960.webp",
-      "caption": "Preescolar en acción",
-      "alt": "Imagen provisional de Beverly Hills Preschool",
+      "caption": "Imagen de muestra · Beverly Hills Preschool",
+      "alt": "Imagen provisional de la cuenta de Beverly Hills Preschool",
       "url": "https://www.instagram.com/beverlyhillspreschool/",
       "srcset": "assets/instagram/tardes-amigos-480.webp 480w, assets/instagram/tardes-amigos-960.webp 960w"
     },
     {
       "src": "assets/instagram/tardes-explorar-960.webp",
-      "caption": "Pequeños grandes pasos",
-      "alt": "Imagen provisional de Beverly Hills Preschool",
+      "caption": "Imagen de muestra · Beverly Hills Preschool",
+      "alt": "Imagen provisional de la cuenta de Beverly Hills Preschool",
       "url": "https://www.instagram.com/beverlyhillspreschool/",
       "srcset": "assets/instagram/tardes-explorar-480.webp 480w, assets/instagram/tardes-explorar-960.webp 960w"
     },
     {
       "src": "assets/instagram/tardes-crear-960.webp",
-      "caption": "Recuerdos del año",
-      "alt": "Imagen provisional de Beverly Hills Preschool",
+      "caption": "Imagen de muestra · Beverly Hills Preschool",
+      "alt": "Imagen provisional de la cuenta de Beverly Hills Preschool",
       "url": "https://www.instagram.com/beverlyhillspreschool/",
       "srcset": "assets/instagram/tardes-crear-480.webp 480w, assets/instagram/tardes-crear-960.webp 960w"
     }

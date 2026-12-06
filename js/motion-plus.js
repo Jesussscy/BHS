@@ -20,14 +20,42 @@
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
 
-  // La preferencia de pausar animaciones del inicio se respeta en todas las páginas.
-  try { if (localStorage.getItem('bhs-motion') === 'paused') doc.classList.add('motion-paused'); } catch (_) { /* sin almacenamiento */ }
+  // La preferencia manual persiste entre las páginas públicas del sitio.
+  let manuallyPaused = false;
+  try { manuallyPaused = localStorage.getItem('bhs-motion') === 'paused'; } catch (_) { /* sin almacenamiento */ }
+  if (manuallyPaused || reduce.matches) doc.classList.add('motion-paused');
   const calm = () => reduce.matches || doc.classList.contains('motion-paused');
 
   doc.classList.add('mp');
   const isHome = !!$('.hero');
   const isInstitutional = body.classList.contains('institutional-page');
   const isContent = body.classList.contains('content-page');
+
+  // La portada ya muestra su control en el pie; páginas internas necesitan uno propio.
+  if (!isHome) {
+    const motionControl = document.createElement('button');
+    motionControl.type = 'button';
+    motionControl.className = 'mp-motion-control';
+    motionControl.addEventListener('click', () => {
+      manuallyPaused = !manuallyPaused;
+      try { localStorage.setItem('bhs-motion', manuallyPaused ? 'paused' : 'running'); } catch (_) { /* la preferencia aplica a esta página */ }
+      syncMotionControl();
+    });
+    function syncMotionControl() {
+      const forced = reduce.matches;
+      const paused = manuallyPaused || forced;
+      doc.classList.toggle('motion-paused', paused);
+      motionControl.setAttribute('aria-pressed', String(paused));
+      motionControl.textContent = forced ? 'Movimiento reducido por el dispositivo' : paused ? 'Reanudar animaciones' : 'Pausar animaciones';
+      motionControl.disabled = forced;
+      if (paused) document.getAnimations().forEach(animation => {
+        if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+      });
+    }
+    reduce.addEventListener('change', syncMotionControl);
+    body.append(motionControl);
+    syncMotionControl();
+  }
 
   /* ---------- Barra de progreso + botón volver arriba ---------- */
   const progress = document.createElement('div');
@@ -157,7 +185,7 @@
       const press = card.animate([{ scale: 1 }, { scale: 0.975 }], { duration: 140, easing: 'ease-out', fill: 'forwards' });
       const release = () => {
         press.cancel();
-        card.animate([{ scale: 0.975 }, { scale: 1 }], { duration: 420, easing: SPRING });
+        if (!calm()) card.animate([{ scale: 0.975 }, { scale: 1 }], { duration: 420, easing: SPRING });
         removeEventListener('pointerup', release); removeEventListener('pointercancel', release);
       };
       addEventListener('pointerup', release); addEventListener('pointercancel', release);
@@ -331,11 +359,14 @@
     try { target = document.querySelector(decodeURIComponent(hash)); } catch (_) { return; }
     const heading = target && (target.matches('h1,h2,h3') ? target : $('h2, h3', target));
     if (!heading) return;
-    setTimeout(() => heading.animate(
-      [{ scale: 1, filter: 'drop-shadow(0 0 0 rgba(235,194,80,0))' },
-       { scale: 1.035, filter: 'drop-shadow(0 0 18px rgba(235,194,80,.85))', offset: .35 },
-       { scale: 1, filter: 'drop-shadow(0 0 0 rgba(235,194,80,0))' }],
-      { duration: 1100, easing: EASE }), 450);
+    setTimeout(() => {
+      if (calm()) return;
+      heading.animate(
+        [{ scale: 1, filter: 'drop-shadow(0 0 0 rgba(235,194,80,0))' },
+         { scale: 1.035, filter: 'drop-shadow(0 0 18px rgba(235,194,80,.85))', offset: .35 },
+         { scale: 1, filter: 'drop-shadow(0 0 0 rgba(235,194,80,0))' }],
+        { duration: 1100, easing: EASE });
+    }, 450);
   };
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]');

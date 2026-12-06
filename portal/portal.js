@@ -1,4 +1,5 @@
 /* Portal BHS · MODO DEMOSTRACIÓN (datos de ejemplo guardados en el navegador).
+   No usar con datos personales ni para procesos escolares reales.
    Para producción se cambia la capa de datos por Supabase (ver ../supabase/schema.sql). */
 window.BHS=(function(){
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -11,6 +12,8 @@ const SEC=window.BHSSec;if(!SEC)throw new Error('Falta portal-security.js');
 const esc=SEC.esc,clean=SEC.cleanText;
 
 /* ---------- datos de ejemplo ---------- */
+const DEMO_NOTICE='Este es un prototipo de interfaz. No es un servicio autenticado; no uses datos, documentos ni claves reales.';
+document.documentElement.dataset.demo='true';
 const USERS={
  '1001':{role:'acudiente',name:'Marta Pérez',first:'Marta',email:'marta.perez@correo.com',kids:['5001','5002']},
  '2001':{role:'estudiante',name:'Camila Torres',first:'Camila',grade:'9º',email:'padres.torres@correo.com'},
@@ -115,147 +118,18 @@ const okMail=v=>SEC.valid.email(v);
 
 /* ================= LOGIN ================= */
 function initLogin(){
- const rem=SEC.remembered();
- if(rem&&USERS[rem.doc]){SEC.startSession(rem.doc,null,'sesión recordada');location.replace('app.html');return}
- const box=$('#box'),doors=$('#doors'),medal=$('#medal'),crest=$('#crest'),stars=$('#stars');
- const N=10;let remember=false;
- for(let i=0;i<N;i++){const a=(i/N)*Math.PI*2-Math.PI/2;const s=document.createElement('i');s.style.left=(50+50*Math.cos(a))+'%';s.style.top=(50+50*Math.sin(a))+'%';s.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';stars.append(s)}
- const light=n=>$$('i',stars).forEach((s,i)=>s.classList.toggle('on',i<n));
- const trusted=d=>{const t=(store.get('bhs_trust')||{})[d];return !!(t&&t>Date.now())};
- const done=d=>{const x=USERS[d];return x&&x.cargo&&!trusted(d)?twofa(d):finish(d)};
- const finish=async d=>{SEC.startSession(d,remember);audit('Inicio de sesión'+(remember?' (sesión recordada)':''),d);await closeDoors();location.href='app.html'};
-
- function twofa(d){
-  const rb=new Uint32Array(1);crypto.getRandomValues(rb);const code=String(100000+rb[0]%900000),exp=Date.now()+5*60000;let tries=0;
-  const em=USERS[d].email,at=em.indexOf('@');
-  box.className='card slide-in';
-  box.innerHTML=`<h2>Verifica que eres tú</h2><p class="sub">Enviamos un código de 6 números a ${esc(em.slice(0,2))}•••${esc(em.slice(at))}. Vale por 5 minutos.</p>
-  <div class="demo"><b>Modo demostración.</b> No se envía ningún correo. Tu código es <b class="num">${code}</b>.</div>
-  <form id="f" novalidate><div class="field"><label for="cv">Código de verificación</label><input id="cv" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></div>
-  <label class="check"><input type="checkbox" id="tr"> Confiar en este dispositivo por 30 días</label><button class="btn block">Verificar</button></form>
-  <button class="linkbtn" id="cb" type="button">Volver al ingreso</button>`;
-  const i=$('#cv');i.focus();i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'');i.closest('.field').classList.remove('bad')});
-  $('#cb').onclick=form;
-  $('#f').onsubmit=e=>{e.preventDefault();
-   if(Date.now()>exp){audit('Código de verificación vencido',d);return bad('El código venció. Vuelve al ingreso para pedir uno nuevo.',i)}
-   if(i.value!==code){tries++;if(tries>=3){audit('Falló la verificación en dos pasos',d);form();return bad('Fallaste 3 veces. Vuelve a ingresar para pedir un código nuevo.',null)}return bad('Ese código no coincide. Te quedan '+(3-tries)+' intento'+(3-tries>1?'s':'')+'.',i)}
-   if($('#tr').checked){const t=store.get('bhs_trust')||{};t[d]=Date.now()+30*864e5;store.set('bhs_trust',t)}
-   audit('Verificación en dos pasos correcta'+($('#tr').checked?' (dispositivo de confianza)':''),d);finish(d)};
- }
- function bad(msg,field,html){const f=$('#f');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');if(field)field.closest('.field').classList.add('bad');let n=$('.note',box);if(!n){n=document.createElement('div');n.className='note';n.setAttribute('role','alert');box.append(n)}if(html)n.innerHTML=msg;else n.textContent=msg}
- function form(){
-  box.className='card slide-in';
-  box.innerHTML=`<h2>Ingresar</h2><p class="sub">Usa tu documento o, si eres de administración o coordinación, tu correo del colegio, y la clave.</p>
-  <form id="f" novalidate><div class="field"><label for="d">Documento o correo del colegio</label><input id="d" inputmode="email" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="80" required></div>
-  ${pwField('p','Clave','current-password')}
-  <label class="check"><input type="checkbox" id="rm"> Mantener la sesión iniciada en este dispositivo</label>
-  <label class="check"><input type="checkbox" id="rd"> Recordar mi documento</label>
-  <button class="btn block">Entrar</button></form>
-  <button class="linkbtn" id="rec" type="button">Olvidé mi clave</button>
-  <div class="demo"><b>Modo demostración.</b> La clave inicial es el primer nombre.<br>Acudiente: 1001, Marta<br>Estudiante: 2001, Camila<br>Docente: 3001, Luis<br>Coordinación: 4001, Admin<br>Administración Crespo: mariana.salcedo@crespo.edu.co, Mariana<br>Administración Country: andres.blanco@country.edu.co, Andrés<br>Administración Turbaco: paola.ortega@turbaco.edu.co, Paola<br>Coordinación Turbaco: lucia.fernandez@turbaco.edu.co, Lucía<br>Más: acudiente 1002 Carlos · estudiante 2002 Daniel (11º) · docente 3002 Jairo (director 11º) · ingeniero 4003 Ingeniero</div>`;
-  wirePw(box);
-  const d=$('#d'),p=$('#p'),last=localStorage.getItem('bhs_lastdoc');if(last){d.value=last;$('#rd').checked=true;light(last.length)}
-  d.addEventListener('input',()=>{if(!/[@a-zA-Z]/.test(d.value))d.value=d.value.replace(/\D/g,'');d.closest('.field').classList.remove('bad');light(d.value.length)});
-  p.addEventListener('input',()=>p.closest('.field').classList.remove('bad'));
-  let busy=false;$('#f').onsubmit=async e=>{e.preventDefault();if(busy)return;const t0=performance.now();const raw=d.value.trim().toLowerCase().replace(/\s+/g,''),dv=raw.includes('@')?(Object.keys(USERS).find(k=>USERS[k].cargo&&USERS[k].email.toLowerCase()===raw)||'0'):raw,pv=p.value,u=Object.prototype.hasOwnProperty.call(USERS,dv)?USERS[dv]:null;
-   remember=$('#rm').checked;
-   if(!dv||!pv)return bad('Escribe el documento y la clave.',dv?p:d);
-   if(!SEC.valid.doc(dv)&&!raw.includes('@'))return bad('Escribe tu documento (solo números) o tu correo del colegio.',d);
-   if(pv.length>64)return bad('Revisa el documento o escribe la clave de nuevo.',p);
-   const tw=SEC.throttle.wait();if(tw)return bad(`Demasiados intentos desde este dispositivo. Espera ${tw} segundos e inténtalo de nuevo.`,p);
-   const lk=lockLeft(dv);if(lk)return bad(`Por seguridad, bloqueamos los intentos por ${lk} minutos. Escribe a tu sede para recuperar el acceso: <a href="${waLink('Hola, no puedo ingresar al Portal BHS. Mi documento es '+dv+'.')}" target="_blank" rel="noopener noreferrer">pedir ayuda por WhatsApp</a>.`,p,true);
-   if($('#rd').checked)localStorage.setItem('bhs_lastdoc',dv);else localStorage.removeItem('bhs_lastdoc');
-   busy=true;const sb=$('#f button.btn');sb.disabled=true;sb.setAttribute('aria-busy','true');
-   const release=()=>{busy=false;sb.disabled=false;sb.removeAttribute('aria-busy')};
-   let res;try{res=u?await SEC.verifyPassword(dv,pv):false}catch(_){res=false}
-   await SEC.evenDelay(t0);release();
-   p.value='';
-   const err='Revisa el documento o escribe la clave de nuevo.';
-   const wrong=()=>{failAtt(dv);SEC.throttle.fail();const l=lockLeft(dv);bad(l?`Llegaste a 5 intentos. Espera ${l} minutos o <a href="${waLink('Hola, no puedo ingresar al Portal BHS. Mi documento es '+dv+'.')}" target="_blank" rel="noopener noreferrer">pide ayuda a tu sede</a>.`:err,p,!!l)};
-   if(!u)return wrong();
-   if(res===true){okAtt(dv);SEC.throttle.ok();return done(dv)}
-   if(res===false)return wrong();
-   if(norm(pv)!==norm(u.first))return wrong();
-   okAtt(dv);SEC.throttle.ok();change(dv)};
-  $('#rec').onclick=recover;
- }
- function change(dv){
-  box.className='card slide-in';
-  box.innerHTML=`<h2>Crea tu clave nueva</h2><p class="sub">Es tu primer ingreso. Elige una clave que solo tú conozcas.</p>
-  <form id="f" novalidate>${pwField('n1','Clave nueva','new-password')}
-  <div class="meter" aria-hidden="true"><i id="mt"></i></div>
-  <ul class="reqs"><li id="r1"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M6 10.5l3 3 5-6"/></svg>8 caracteres o más</li><li id="r2"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M6 10.5l3 3 5-6"/></svg>Letras y al menos un número</li><li id="r3"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M6 10.5l3 3 5-6"/></svg>Sin tu nombre ni tu documento</li></ul>
-  ${pwField('n2','Repite la clave','new-password')}
-  <button class="btn block">Continuar</button></form>`;
-  wirePw(box);const n1=$('#n1');
-  n1.addEventListener('input',()=>{const v=n1.value,a=v.length>=8,b=/\d/.test(v)&&/[a-zñ]/i.test(v),f=norm(v),c3=!!v&&!f.includes(dv)&&!f.includes(norm(USERS[dv].first));$('#r1').classList.toggle('ok',a);$('#r2').classList.toggle('ok',b);$('#r3').classList.toggle('ok',c3);
-   const sc=SEC.checkPassword(v,{doc:dv,first:USERS[dv].first})?Math.min(SEC.passwordScore(v),1):SEC.passwordScore(v);const m=$('#mt');m.style.transform=`scaleX(${v?Math.max(sc,.25)/3:0})`;m.style.background=sc>=3?'#47781D':sc===2?'#EBC250':'#C8281E'});
-  $('#f').onsubmit=async e=>{e.preventDefault();const a=n1.value,b=$('#n2').value;
-   const pe=SEC.checkPassword(a,{doc:dv,first:USERS[dv].first});if(pe)return bad(pe,n1);
-   if(a!==b)return bad('Las dos claves deben ser iguales.',$('#n2'));
-   const lk1=await SEC.pwned(a);if(lk1)return bad(`Esta clave apareció ${lk1.toLocaleString('es-CO')} veces en filtraciones públicas de datos. Elige otra.`,n1);
-   try{await SEC.setPassword(dv,a)}catch(err){return bad(err.message,n1)}
-   n1.value='';$('#n2').value='';audit('Creó su clave nueva',dv);
-   contactOf(dv).set?done(dv):recovery(dv)};
-  n1.focus();
- }
- function recovery(dv){
-  const c0=contactOf(dv),isS=USERS[dv].role==='estudiante';
-  box.className='card slide-in';
-  box.innerHTML=`<h2>Datos de recuperación</h2><p class="sub">Los usamos solo para devolverte el acceso si olvidas la clave. ${isS?'Usa el correo de tu acudiente.':''}</p>
-  <form id="f" novalidate><div class="field"><label for="em">Correo de recuperación</label><input id="em" type="email" autocomplete="email" maxlength="254" value="${esc(c0.email)}"></div>
-  <div class="field"><label for="wa">WhatsApp de recuperación (opcional)</label><div class="pre"><span>+57</span><input id="wa" inputmode="tel" autocomplete="tel-national" placeholder="300 123 4567" maxlength="16" value="${esc(c0.wa.replace('+57 ',''))}"></div></div>
-  <label class="check"><input type="checkbox" id="cs"> Autorizo al colegio a usar este número solo para recuperar el acceso y enviar avisos del portal.</label>
-  <button class="btn block">Guardar y entrar</button></form>`;
-  $('#f').onsubmit=e=>{e.preventDefault();const em=$('#em').value.trim(),wv=$('#wa').value.trim();
-   if(!okMail(em))return bad('Escribe un correo válido, por ejemplo nombre@correo.com.',$('#em'));
-   let wa='';if(wv){wa=parseWa(wv);if(!wa)return bad('El WhatsApp debe tener 10 dígitos y empezar por 3.',$('#wa'));if(!$('#cs').checked)return bad('Para guardar el número, marca la autorización.',$('#wa'))}
-   saveContact(dv,{email:em,wa,consent:!!wa,verified:false});audit('Registró sus datos de recuperación',dv);done(dv)};
-  $('#em').focus();
- }
- function recover(){
-  box.className='card slide-in';
-  box.innerHTML=`<h2>Recuperar clave</h2><p class="sub">Enviamos las instrucciones al correo o al WhatsApp que registraste.</p>
-  <form id="f" novalidate><div class="field"><label for="d">Documento</label><input id="d" inputmode="numeric" required></div><button class="btn block">Enviar instrucciones</button></form>
-  <button class="linkbtn" id="b" type="button">Volver a ingresar</button><div id="r"></div>`;
-  $('#b').onclick=form;
-  $('#f').onsubmit=e=>{e.preventDefault();const dv=$('#d').value.trim();if(!dv)return bad('Escribe el documento.',$('#d'));if(!SEC.valid.doc(dv))return bad('El documento debe tener solo números (entre 4 y 12).',$('#d'));const rq=(SEC.store.get('bhs_recq')||[]).filter(t=>typeof t==='number'&&Date.now()-t<36e5);if(rq.length>=3)return bad('Ya pediste 3 recuperaciones en la última hora. Intenta más tarde o escribe a tu sede.',$('#d'));rq.push(Date.now());SEC.store.set('bhs_recq',rq);
-   $('#r').innerHTML=`<svg class="mail" viewBox="0 0 84 60" aria-hidden="true"><g class="env"><rect x="6" y="14" width="72" height="42" rx="6" fill="#fff" stroke="#2A2778" stroke-width="3"/><path class="flap" d="M8 18l34 22 34-22" fill="none" stroke="#2A2778" stroke-width="3" stroke-linejoin="round"/></g></svg><div class="note ok" role="status">Si el documento existe, enviamos las instrucciones al correo o al WhatsApp registrado. En la demostración no se envía nada.</div><p style="margin:12px 0 0;font-size:.92rem">¿No registraste ninguno? <a href="${waLink('Hola, necesito que restablezcan mi clave del Portal BHS. Mi documento es '+dv+'.')}" target="_blank" rel="noopener noreferrer">Pide a tu sede que restablezca tu clave</a>.</p>`};
-  $('#d').focus();
- }
- /* puertas */
- function closeDoors(){
-  if(reduced){return wait(150)}
-  doors.classList.remove('gone');medal.classList.remove('gone');
-  const l=$('.door.l'),r=$('.door.r');medal.style.transform='none';
-  const o={duration:450,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'};
-  l.animate([{transform:'translateX(-100%)'},{transform:'none'}],o);r.animate([{transform:'translateX(100%)'},{transform:'none'}],o);
-  const a=medal.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{...o,duration:400});
-  return a.finished.then(()=>wait(120));
- }
- async function openDoors(){
-  if(reduced||sessionStorage.getItem('bhs_door')){doors.classList.add('gone');medal.classList.add('gone');return}
-  crest.style.visibility='hidden';box.style.opacity=0;
-  const img=$('img',medal);if(!img.complete)await new Promise(r=>{img.onload=img.onerror=r});
-  await wait(250);
-  const t=crest.getBoundingClientRect(),cx=innerWidth/2,cy=innerHeight/2;
-  const dx=t.left+t.width/2-cx,dy=t.top+t.height/2-cy,sc=t.width/240;
-  const ease='cubic-bezier(.22,1,.36,1)';
-  $('.door.l').animate([{transform:'none'},{transform:'translateX(-100%)'}],{duration:1000,easing:ease,fill:'forwards'});
-  $('.door.r').animate([{transform:'none'},{transform:'translateX(100%)'}],{duration:1000,easing:ease,fill:'forwards'});
-  const m=medal.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:1000,easing:ease,fill:'forwards'});
-  box.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:500,delay:800,easing:ease,fill:'both'}).finished.then(()=>{box.style.opacity=''});
-  await m.finished;crest.style.visibility='';doors.classList.add('gone');medal.classList.add('gone');sessionStorage.setItem('bhs_door','1');
- }
- form();
- box.classList.remove('slide-in');
- openDoors();
+ const box=$('#box');
+ box.className='card slide-in';
+ box.innerHTML='<h2>Vista previa del Portal BHS</h2><p class="sub">Explora la interfaz con datos ficticios incluidos en esta demostración.</p><div class="demo"><b>Acceso interactivo deshabilitado.</b> Este prototipo no autentica identidades ni protege datos. No introduzcas nombres, documentos, notas, contactos ni contraseñas.</div><p class="sub">Para una presentación, solicita al administrador un recorrido guiado con información sintética.</p>';
 }
 
 /* ================= APP ================= */
 const EXT=[];
 function use(f){EXT.push(f)}
 function initApp(root){
+ root.className='preview-only';
+ root.innerHTML='<main style="max-width:680px;margin:10vh auto;padding:24px;font:16px/1.6 system-ui;color:#24233f"><p style="font-weight:800;color:#a4231b">DEMO · VISTA PREVIA</p><h1>Portal BHS</h1><p>El recorrido interactivo está deshabilitado mientras esta versión use autenticación y datos simulados en el navegador.</p><p>No ingreses ni cargues información personal, académica, financiera o de salud. Esta versión no está habilitada para operar con estudiantes reales.</p><a href="index.html">Volver</a></main>';
+ return;
  const dni=sessionStorage.getItem('bhs_sess'),u=USERS[dni];
  if(!u){location.href='index.html';return}
  const R=u.role,isStud=R==='estudiante';
@@ -455,10 +329,10 @@ function initApp(root){
  const tabBtn=t=>`<button class="tab" role="tab" data-t="${t}" aria-selected="${t===tab}" ${t===tab?'':'tabindex="-1"'}>${isStud?ico(t):''}<span>${L[t]}</span><span class="badge" data-b="${t}" hidden></span></button>`;
  function head(){
   const s=subj();
-  return `<header class="top"><div class="top-in"><div class="mini"><img src="../assets/logo-beverlyhills.png" alt=""></div><div><b>Portal BHS</b><small>${ROL}</small></div><span class="sp"></span><span class="who">${u.name}</span><button class="out" id="acc">Mi cuenta</button><button class="out" id="out">Salir</button></div></header>
+  return `<header class="top"><div class="top-in"><div class="mini"><img src="../assets/logo-beverlyhills-180.png" alt=""></div><div><b>Portal BHS</b><small>${ROL}</small></div><span class="sp"></span><span class="who">${u.name}</span><button class="out" id="acc">Mi cuenta</button><button class="out" id="out">Salir</button></div></header>
   <div class="wrap"><div class="hello"><div><h1>Hola, ${u.name.split(' ')[0]}</h1><p id="sub">${s?`${s.name}, ${s.grade}${s.sede?', sede '+s.sede:''}`:'Beverly Hills School'}</p></div></div>
   ${u.kids?`<div class="kids" role="group" aria-label="Elegir estudiante">${u.kids.map(k=>`<button class="kid" data-k="${k}" aria-pressed="${k===kid}" style="--c:${KIDS[k].c};--ct:${KIDS[k].t}"><span class="av">${KIDS[k].name[0]}</span><span><b>${KIDS[k].name}</b><small>${KIDS[k].grade}</small></span></button>`).join('')}</div>`:''}
-  ${isStud?`<div class="shell"><nav class="side" role="tablist" aria-label="Secciones"><span class="pill"></span>${tabsFor.map(tabBtn).join('')}</nav><div><div class="ptr" id="ptr"><img src="../assets/logo-beverlyhills.png" alt=""></div><section id="view" class="view" tabindex="-1"></section></div></div><nav class="bar" role="tablist" aria-label="Secciones"><span class="ind"></span>${tabsFor.map(tabBtn).join('')}</nav>`
+  ${isStud?`<div class="shell"><nav class="side" role="tablist" aria-label="Secciones"><span class="pill"></span>${tabsFor.map(tabBtn).join('')}</nav><div><div class="ptr" id="ptr"><img src="../assets/logo-beverlyhills-180.png" alt=""></div><section id="view" class="view" tabindex="-1"></section></div></div><nav class="bar" role="tablist" aria-label="Secciones"><span class="ind"></span>${tabsFor.map(tabBtn).join('')}</nav>`
   :`<nav class="tabs" role="tablist" aria-label="Secciones"><span class="ind"></span>${tabsFor.map(tabBtn).join('')}</nav><section id="view" class="view" tabindex="-1"></section>`}
   </div>`;
  }

@@ -82,8 +82,6 @@
   if (hero) {
     /* 6 · Zoom de entrada de la portada */
     if (once('mx-hero')) anim($('.poster', hero), [{ scale: 1.1 }, { scale: 1 }], { duration: 2200 });
-    /* 7 · Las etapas aparecen una por una */
-    $$('.hero-etapas > span', hero).forEach((s, i) => anim(s, [{ opacity: 0, scale: .7 }, { opacity: 1, scale: 1 }], { duration: 520, delay: 900 + i * 110, easing: SPRING }));
     /* 8 · El sello gira más rápido al pasar el puntero */
     const seal = $('.sello-giro', hero);
     if (seal) {
@@ -188,15 +186,18 @@
   /* ---------- Sedes ---------- */
   /* 21 · Las tarjetas de sedes llegan una por una */
   onView([$('.sedes-grid')], g => $$('.sede-card', g).forEach((c, i) => anim(c, [{ opacity: 0, translate: '0 30px', scale: .97 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 700, delay: 200 + i * 110 })));
-  /* 22 · "Copiar" confirma con un cambio visible */
-  document.addEventListener('click', e => {
+  /* 22 · Confirma visualmente solo cuando el portapapeles sí copió */
+  const copyFeedbackTimers = new WeakMap();
+  document.addEventListener('phonecopied', e => {
     const b = e.target.closest('[data-copy-phone]'); if (!b) return;
-    const txt = b.textContent;
-    setTimeout(() => {
-      b.classList.add('mx-ok'); b.textContent = '✓ Copiado';
-      anim(b, [{ scale: .8 }, { scale: 1.1, offset: .6 }, { scale: 1 }], { duration: 450, fill: 'none' });
-      setTimeout(() => { b.classList.remove('mx-ok'); b.textContent = txt; }, 1800);
-    }, 60);
+    const previous = copyFeedbackTimers.get(b); if (previous) clearTimeout(previous);
+    b.dataset.copyLabel ||= b.textContent;
+    b.classList.add('mx-ok'); b.textContent = '✓ Copiado';
+    anim(b, [{ scale: .8 }, { scale: 1.1, offset: .6 }, { scale: 1 }], { duration: 450, fill: 'none' });
+    copyFeedbackTimers.set(b, setTimeout(() => {
+      b.classList.remove('mx-ok'); b.textContent = b.dataset.copyLabel;
+      copyFeedbackTimers.delete(b);
+    }, 1800));
   });
 
   /* 23 · Las tarjetas de redes cambian con un fundido */
@@ -247,7 +248,7 @@
   const launch = $('.da-launch');
   if (launch && isFinite(innerWidth) && once('mx-bubble')) {
     setTimeout(() => {
-      if (launch.getAttribute('aria-expanded') === 'true' || $('dialog[open]')) return;
+      if (calm() || launch.getAttribute('aria-expanded') === 'true' || $('dialog[open]')) return;
       const b = document.createElement('div');
       b.className = 'mx-bubble'; b.setAttribute('role', 'status');
       b.textContent = '¿Buscas información de admisiones? Te ayudo en segundos.';
