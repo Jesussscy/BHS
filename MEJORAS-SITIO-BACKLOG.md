@@ -4144,3 +4144,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé el diff y confirmé guardas efectivos en login, `/me`, logout y cambio de contraseña. Al auditar cursores de registros detecté que `before` podía llegar sin `paged=1` y quedar ignorado; ahora esa combinación se rechaza y añadí cobertura de integración junto al cursor duplicado.
 - `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. No se ejecutó integración PostgreSQL; el checkpoint agrupa rondas 820–829.
+
+### Ronda 830 · Añadir búsqueda paginada de perfiles de administración
+
+- Añadí `GET /api/admin/students?q=&after=` para administración: devuelve hasta 100 perfiles, `hasMore` y cursor por ID; busca literalmente por código, nombre, grado o sede con normalización de acentos, valida parámetros repetidos/controles y niega a otros roles. El catálogo global `/api/students` conserva su contrato para los módulos académicos existentes.
+- La integración ahora comprueba el formato y tope de página, acceso no administrativo y rechazo de parámetros duplicados. Siguiente paso: conectar el selector de Asignaciones a esta ruta y luego paginar la lista visual; aún no hay consumidor de frontend.
+
+### Ronda 831 · Conectar el selector de perfil a búsqueda remota
+
+- El selector de estudiante al crear una asignación ya usa `/api/admin/students`: búsqueda con 250 ms de espera, cursor por páginas de 100, botón «Cargar más perfiles», reintento y descarte de respuestas atrasadas. La confirmación usa los datos de la opción seleccionada; no hace otra consulta completa para validar el nombre.
+- `node --check portal/manage-users.js` pasa. Asignaciones aún trae la colección global de estudiantes para su lista visual y descarga todos los vínculos; falta paginar ambas secciones antes de reducir esas cargas.
+
+### Ronda 832 · Paginar el listado de perfiles administrativos
+
+- Asignaciones ya consulta el primer bloque por `/api/admin/students` y renderiza perfiles en grupos de 100. El filtro busca en el servidor; botones anterior/siguiente usan cursores de ID, muestran progreso/errores y ofrecen reintento. La vista dejó de cargar el catálogo global `/api/students` completo para mostrar y seleccionar perfiles, reduciendo consultas y nodos en esa pantalla.
+- El portal mantiene el catálogo global para los módulos académicos donde todavía se necesita. La lista de vínculos en Asignaciones sigue completa y queda como siguiente límite de escala. Validación de sintaxis y diff pendiente al cierre de esta ronda.
+
+### Ronda 833 · Añadir consulta paginada de asignaciones
+
+- Añadí `GET /api/admin/assignments?q=&after=` con búsqueda por nombres, correos, grados, sedes e identificadores; responde 100 vínculos por página usando cursor compuesto `(user_id, student_id)` y el orden de la clave primaria de `student_access`. Solo administración puede consultarla; cursor compuesto, controles, duplicados y filtros se validan.
+- Agregué comprobaciones de integración para permisos, tope/forma de página y cursor malformado. La ruta todavía no está conectada a la vista; se hará en la siguiente ronda. Falta ejecutar SQL en PostgreSQL para confirmar tipos/cursor en runtime.
+
+### Ronda 834 · Conectar vínculos a búsqueda paginada
+
+- Asignaciones ya carga la lista inicial desde `/api/admin/assignments?q=` y presenta los resultados en páginas de 100, con búsqueda por cuenta/estudiante, cursores compuestos, anterior/siguiente y reintento. Retirar acceso conserva la confirmación y vuelve a cargar la vista para mostrar el estado actual.
+- La pantalla ya no descarga el array completo de `/api/assignments`; tanto perfiles como vínculos se consultan paginados en administración. `node --check server/index.js`, `node --check portal/manage-users.js`, `node --check server/integration.test.js` y `git diff --check` pasan. La consulta SQL y cursor compuesto aún necesitan probarse con PostgreSQL real.
+
+### Ronda 835 · Cubrir límites del cursor compuesto
+
+- Extendí integración de `/api/admin/students` y `/api/admin/assignments` para búsquedas sobre 120 caracteres y cursor compuesto por encima del máximo integer de PostgreSQL. Estos casos verifican límites que complementan el tope de 100, el permiso por rol y la estructura de página.
+- `node --check server/integration.test.js` y `git diff --check` pasan. Las aserciones todavía requieren ejecución con la instancia PostgreSQL de integración.
+
+### Ronda 836 · Verificar disponibilidad de PostgreSQL local
+
+- Revisé `package.json`, `.env.example` y el entorno: el proyecto tiene `npm run db:migrate` y la integración condicionada por `BHS_TEST_ORIGIN`; no hay comando `psql` instalado y `docker ps` confirma que no hay daemon de Docker accesible. No ejecuté pruebas ni intenté levantar servicios en esta ronda.
+- El endpoint nuevo y su integración quedan estáticamente comprobados; la validación de SQL, cursor compuesto y resultados requiere un entorno PostgreSQL activo.
+
+### Ronda 837 · Retirar listado ilimitado de vínculos
+
+- La búsqueda completa del repositorio no encontró consumidores de `GET /api/assignments` sin parámetros fuera del servidor. Tras migrar Asignaciones a `/api/admin/assignments`, el endpoint antiguo ahora responde 400 indicando usar la ruta paginada, en vez de serializar todos los vínculos. Las operaciones POST/DELETE permanecen en `/api/assignments`.
+- Añadí comprobación de integración para evitar que vuelva a habilitarse la lectura ilimitada. Los consumidores del portal ya usan la ruta nueva; los externos deberán migrar.
+
+### Ronda 838 · Validar páginas antes de renderizar
+
+- Los consumidores administrativos nuevos verifican que `items` sea arreglo de máximo 100, `hasMore` sea booleano y coherente con `nextAfter`, y que el cursor corresponda al último resultado (ID de perfil o pareja de ID de vínculo). Si el contrato cambia o se corrompe, muestran error/reintento sin avanzar la paginación.
+- `node --check server/index.js`, `node --check portal/manage-users.js`, `node --check server/integration.test.js` y `git diff --check` pasan. PostgreSQL permanece sin validar en runtime.
+
+### Ronda 839 · Publicar checkpoint 830–839
+
+- Este checkpoint integra las rutas administrativas paginadas de perfiles y vínculos, búsqueda/cursores en Asignaciones, validación del contrato de respuesta y retiro del GET ilimitado de vínculos; también registra la falta de entorno PostgreSQL local.
+- Chequeos estáticos de servidor, cliente, integración y diff pasan. La consulta real con PostgreSQL y el recorrido interactivo del selector/listas quedan pendientes.
