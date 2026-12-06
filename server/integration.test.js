@@ -1,31 +1,188 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {isLoopbackDatabase} from './database-target.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {isLoopbackDatabase} from './database-target.js';
+
 const origin=process.env.BHS_TEST_ORIGIN;
-function isLocalTestOrigin(value){try{const url=new URL(value);return url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)&&!url.username&&!url.password&&url.pathname==='/'&&!url.search&&!url.hash;}catch{return false;}}
-if(origin){let databaseUrl;try{databaseUrl=new URL(process.env.DATABASE_URL);}catch{throw new Error('La integración requiere DATABASE_URL local.');}if(!isLocalTestOrigin(origin)||process.env.NODE_ENV!=='development'||!isLoopbackDatabase(databaseUrl)||process.env.BHS_ALLOW_INTEGRATION_MUTATIONS!=='1'||typeof process.env.DEMO_PASSWORD!=='string'||process.env.DEMO_PASSWORD.length<12)throw new Error('La integración requiere origen y PostgreSQL locales, NODE_ENV=development, contraseña demo válida y autorización explícita de mutación sintética.');}
-test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos privados',{skip:!origin},async()=>{
+
+function isLocalTestOrigin(value){
+ try{
+  const url=new URL(value);
+  return url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)&&!url.username&&!url.password&&url.pathname==='/'&&!url.search&&!url.hash;
+ }catch{return false;}
+}
+
+if(origin){
+ let databaseUrl;
+ try{databaseUrl=new URL(process.env.DATABASE_URL);}catch{throw new Error('La integración requiere DATABASE_URL local.');}
+ if(!isLocalTestOrigin(origin)||process.env.NODE_ENV!=='development'||!isLoopbackDatabase(databaseUrl)||process.env.BHS_ALLOW_INTEGRATION_MUTATIONS!=='1'||typeof process.env.DEMO_PASSWORD!=='string'||process.env.DEMO_PASSWORD.length<12){
+  throw new Error('La integración requiere origen y PostgreSQL locales, NODE_ENV=development, contraseña demo válida y autorización explícita de mutación sintética.');
+ }
+}
+
+test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos privados',{skip:!origin},async t=>{
  assert.ok(isLocalTestOrigin(origin),'Solo se permiten pruebas contra un origen HTTP local exacto.');
- const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
- async function login(email){const r=await fetch(origin+'/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email:email+'@demo.invalid',password:process.env.DEMO_PASSWORD})});assert.equal(r.status,200);return {cookie:r.headers.get('set-cookie').split(';')[0],csrf:(await r.json()).csrf};}
- async function request(s,url,method='GET',data,csrf=s.csrf){return fetch(origin+url,{method,headers:{Cookie:s.cookie,Origin:origin,'Content-Type':'application/json','X-CSRF-Token':csrf},body:data?JSON.stringify(data):undefined});}
- const admin=await login('admin1'),guardian=await login('acudiente7'),teacher=await login('docente5'),teacherOther=await login('docente5');
+ const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});
+ assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
+
+ async function login(email){
+  const response=await fetch(origin+'/api/auth/login',{
+   method:'POST',
+   headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:email+'@demo.invalid',password:process.env.DEMO_PASSWORD})
+  });
+  assert.equal(response.status,200,`No se pudo iniciar sesión de demo: ${email}.`);
+  return {cookie:response.headers.get('set-cookie').split(';')[0],csrf:(await response.json()).csrf};
+ }
+
+ async function request(session,url,method='GET',data,csrf=session.csrf){
+  return fetch(origin+url,{
+   method,
+   headers:{Cookie:session.cookie,Origin:origin,'Content-Type':'application/json','X-CSRF-Token':csrf},
+   body:data?JSON.stringify(data):undefined
+  });
+ }
+
+ const sessions=[];
+ let admin=null,recordId=null;
+ t.after(async()=>{
+  const cleanupFailures=[];
+  if(recordId!==null&&admin){
+   try{
+    const response=await request(admin,'/api/records/notas/'+recordId,'DELETE');
+    if(response.status!==200)cleanupFailures.push('No se eliminó el registro sintético '+recordId+'.');
+   }catch{cleanupFailures.push('Falló la limpieza del registro sintético '+recordId+'.');}
+  }
+  const logoutResults=await Promise.allSettled(sessions.map(session=>request(session,'/api/auth/logout','POST',{})));
+  for(const result of logoutResults){
+   if(result.status==='rejected'||![200,401].includes(result.value.status))cleanupFailures.push('No se pudo confirmar el cierre de una sesión de prueba.');
+  }
+  if(cleanupFailures.length)throw new Error(cleanupFailures.join(' '));
+ });
+
+ async function trackedLogin(email){
+  const session=await login(email);
+  sessions.push(session);
+  if(email==='admin1')admin=session;
+  return session;
+ }
+
+ admin=await trackedLogin('admin1');
+ const guardian=await trackedLogin('acudiente7');
+ const teacher=await trackedLogin('docente5');
+ const teacherOther=await trackedLogin('docente5');
+
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);
- const sessionRevocation=await request(teacher,'/api/auth/revoke-other-sessions','POST',{});assert.equal(sessionRevocation.status,200);assert.ok((await sessionRevocation.json()).revoked>=1);assert.equal((await request(teacherOther,'/api/me')).status,401);assert.equal((await request(teacher,'/api/me')).status,200);assert.equal((await request(guardian,'/api/me')).status,200);
- assert.equal((await fetch(origin+'/api/auth/login?unexpected=1',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email:'admin1@demo.invalid',password:process.env.DEMO_PASSWORD})})).status,400);
- const demoStudentsResponse=await request(admin,'/api/students');assert.equal(demoStudentsResponse.status,200);const demoStudents=await demoStudentsResponse.json();const guardianStudentsResponse=await request(guardian,'/api/students');assert.equal(guardianStudentsResponse.status,200);const guardianStudents=await guardianStudentsResponse.json(),guardianStudentIds=new Set(guardianStudents.map(student=>student.id)),unassignedStudent=demoStudents.find(student=>!guardianStudentIds.has(student.id));assert.ok(unassignedStudent,'Debe existir un perfil de demo fuera del acceso del acudiente');const data={title:'Integration test record',detail:'Synthetic',studentId:unassignedStudent.id,metadata:{subject:'Inglés',score:4,period:1}};
+ const sessionRevocation=await request(teacher,'/api/auth/revoke-other-sessions','POST',{});
+ assert.equal(sessionRevocation.status,200);
+ assert.ok((await sessionRevocation.json()).revoked>=1);
+ assert.equal((await request(teacherOther,'/api/me')).status,401);
+ assert.equal((await request(teacher,'/api/me')).status,200);
+ assert.equal((await request(guardian,'/api/me')).status,200);
+
+ const invalidLoginQuery=await fetch(origin+'/api/auth/login?unexpected=1',{
+  method:'POST',
+  headers:{Origin:origin,'Content-Type':'application/json'},
+  body:JSON.stringify({email:'admin1@demo.invalid',password:process.env.DEMO_PASSWORD})
+ });
+ assert.equal(invalidLoginQuery.status,400);
+
+ const demoStudentsResponse=await request(admin,'/api/students');
+ assert.equal(demoStudentsResponse.status,200);
+ const demoStudents=await demoStudentsResponse.json();
+ const guardianStudentsResponse=await request(guardian,'/api/students');
+ assert.equal(guardianStudentsResponse.status,200);
+ const guardianStudents=await guardianStudentsResponse.json();
+ const guardianStudentIds=new Set(guardianStudents.map(student=>student.id));
+ const unassignedStudent=demoStudents.find(student=>!guardianStudentIds.has(student.id));
+ assert.ok(unassignedStudent,'Debe existir un perfil de demo fuera del acceso del acudiente.');
+ const data={title:'Integration test record',detail:'Synthetic',studentId:unassignedStudent.id,metadata:{subject:'Inglés',score:4,period:1}};
+
  assert.equal((await request(guardian,'/api/admin/students?q=')).status,403);
- const studentPageResponse=await request(admin,'/api/admin/students?q=');assert.equal(studentPageResponse.status,200);const studentPage=await studentPageResponse.json();assert.ok(Array.isArray(studentPage.items));assert.ok(studentPage.items.length<=100);assert.equal(typeof studentPage.hasMore,'boolean');assert.equal(studentPage.hasMore,studentPage.nextAfter!==null);if(studentPage.hasMore){assert.equal(studentPage.items.length,100);assert.equal(studentPage.items.at(-1).id,studentPage.nextAfter);}
+ const studentPageResponse=await request(admin,'/api/admin/students?q=');
+ assert.equal(studentPageResponse.status,200);
+ const studentPage=await studentPageResponse.json();
+ assert.ok(Array.isArray(studentPage.items));
+ assert.ok(studentPage.items.length<=100);
+ assert.equal(typeof studentPage.hasMore,'boolean');
+ assert.equal(studentPage.hasMore,studentPage.nextAfter!==null);
+ if(studentPage.hasMore){
+  assert.equal(studentPage.items.length,100);
+  assert.equal(studentPage.items.at(-1).id,studentPage.nextAfter);
+ }
  assert.equal((await request(admin,'/api/admin/students?q=a&q=b')).status,400);
  assert.equal((await request(admin,'/api/admin/students?q='+encodeURIComponent('a'.repeat(121)))).status,400);
+
  assert.equal((await request(guardian,'/api/admin/assignments?q=')).status,403);
- const assignmentPageResponse=await request(admin,'/api/admin/assignments?q=');assert.equal(assignmentPageResponse.status,200);assert.equal(assignmentPageResponse.headers.get('cache-control'),'private, no-store');const assignmentPage=await assignmentPageResponse.json();assert.ok(Array.isArray(assignmentPage.items));assert.ok(assignmentPage.items.length<=100);assert.equal(typeof assignmentPage.hasMore,'boolean');assert.equal(assignmentPage.hasMore,assignmentPage.nextAfter!==null);if(assignmentPage.hasMore){assert.equal(assignmentPage.items.length,100);const last=assignmentPage.items.at(-1);assert.equal(assignmentPage.nextAfter,last.user_id+'.'+last.student_id);}
+ const assignmentPageResponse=await request(admin,'/api/admin/assignments?q=');
+ assert.equal(assignmentPageResponse.status,200);
+ assert.equal(assignmentPageResponse.headers.get('cache-control'),'private, no-store');
+ const assignmentPage=await assignmentPageResponse.json();
+ assert.ok(Array.isArray(assignmentPage.items));
+ assert.ok(assignmentPage.items.length<=100);
+ assert.equal(typeof assignmentPage.hasMore,'boolean');
+ assert.equal(assignmentPage.hasMore,assignmentPage.nextAfter!==null);
+ if(assignmentPage.hasMore){
+  assert.equal(assignmentPage.items.length,100);
+  const last=assignmentPage.items.at(-1);
+  assert.equal(assignmentPage.nextAfter,last.user_id+'.'+last.student_id);
+ }
  assert.equal((await request(admin,'/api/admin/assignments?after=0.1')).status,400);
  assert.equal((await request(admin,'/api/admin/assignments?q='+encodeURIComponent('a'.repeat(121)))).status,400);
  assert.equal((await request(admin,'/api/admin/assignments?after=1.2147483648')).status,400);
+
  assert.equal((await request(teacher,'/api/records/notas','POST',data)).status,403);
  assert.equal((await request(admin,'/api/records/notas','POST',data,'wrong')).status,403);
- const created=await request(admin,'/api/records/notas','POST',data);assert.equal(created.status,200);const {id}=await created.json();
- try{assert.equal((await request(admin,'/api/me?unexpected=1')).status,400);assert.equal((await request(admin,'/api/auth/password?unexpected=1','POST',{current:'x',password:'x'})).status,400);assert.equal((await request(admin,'/api/auth/logout?unexpected=1','POST',{})).status,400);const rows=await (await request(guardian,'/api/records/notas')).json();assert.ok(!rows.some(r=>r.id===id));assert.equal((await request(guardian,'/api/records/notas/'+id,'DELETE')).status,404);const all=await (await request(admin,'/api/records/notas')).json();const row=all.find(r=>r.id===id);assert.ok(row);assert.equal((await request(admin,'/api/records/notas/'+id,'PUT',{...data,version:row.version})).status,200);assert.equal((await request(admin,'/api/records/notas/'+id,'PUT',{...data,version:row.version})).status,409);assert.equal((await request(guardian,'/api/users')).status,403);assert.equal((await request(admin,'/api/users')).status,400);const userPageResponse=await request(admin,'/api/users?q=');assert.equal(userPageResponse.status,200);const userPage=await userPageResponse.json();assert.ok(Array.isArray(userPage.items));assert.ok(userPage.items.length<=100);for(const account of userPage.items){assert.ok(Number.isSafeInteger(account.id)&&account.id>0);assert.equal(typeof account.name,'string');assert.equal(typeof account.email,'string');assert.equal(typeof account.role,'string');assert.equal(typeof account.active,'boolean');assert.ok(Number.isSafeInteger(account.version)&&account.version>0);}assert.equal(typeof userPage.hasMore,'boolean');assert.equal(userPage.hasMore,userPage.nextAfter!==null);if(userPage.hasMore){assert.equal(userPage.items.length,100);assert.equal(userPage.items.at(-1).id,userPage.nextAfter);}assert.equal((await request(admin,'/api/users?q=a&q=b')).status,400);assert.equal((await request(admin,'/api/students?unexpected=1')).status,400);assert.equal((await request(admin,'/api/assignments')).status,400);assert.equal((await request(admin,'/api/assignments?unexpected=1')).status,400);assert.equal((await request(admin,'/api/records/pagos?unexpected=1')).status,400);assert.equal((await request(admin,'/api/records/pagos?before=1&before=2')).status,400);assert.equal((await request(admin,'/api/records/asistencia?unexpected=1')).status,400);assert.equal((await request(admin,'/api/records/tareas?before=1&before=2')).status,400);assert.equal((await request(admin,'/api/records/tareas?before=1')).status,400);assert.equal((await request(admin,'/api/dashboard/tasks?unexpected=1')).status,400);assert.equal((await request(admin,'/api/records/tareas/1/submit?unexpected=1')).status,400);assert.equal((await request(admin,'/api/audit?unexpected=1')).status,400);assert.equal((await request(admin,'/api/audit?before=1&before=2')).status,400);assert.equal((await fetch(origin+'/server/db.js')).status,404);}
- finally{assert.equal((await request(admin,'/api/records/notas/'+id,'DELETE')).status,200);}
- await Promise.all([admin,teacher,guardian].map(account=>request(account,'/api/auth/logout','POST',{})));assert.equal((await request(guardian,'/api/me')).status,401);
+ const created=await request(admin,'/api/records/notas','POST',data);
+ assert.equal(created.status,200);
+ recordId=(await created.json()).id;
+ assert.ok(Number.isSafeInteger(recordId)&&recordId>0);
+
+ assert.equal((await request(admin,'/api/me?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/auth/password?unexpected=1','POST',{current:'x',password:'x'})).status,400);
+ assert.equal((await request(admin,'/api/auth/logout?unexpected=1','POST',{})).status,400);
+ const guardianRecords=await (await request(guardian,'/api/records/notas')).json();
+ assert.ok(!guardianRecords.some(record=>record.id===recordId));
+ assert.equal((await request(guardian,'/api/records/notas/'+recordId,'DELETE')).status,404);
+ const allRecords=await (await request(admin,'/api/records/notas')).json();
+ const row=allRecords.find(record=>record.id===recordId);
+ assert.ok(row);
+ assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,200);
+ assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,409);
+
+ assert.equal((await request(guardian,'/api/users')).status,403);
+ assert.equal((await request(admin,'/api/users')).status,400);
+ const userPageResponse=await request(admin,'/api/users?q=');
+ assert.equal(userPageResponse.status,200);
+ const userPage=await userPageResponse.json();
+ assert.ok(Array.isArray(userPage.items));
+ assert.ok(userPage.items.length<=100);
+ for(const account of userPage.items){
+  assert.ok(Number.isSafeInteger(account.id)&&account.id>0);
+  assert.equal(typeof account.name,'string');
+  assert.equal(typeof account.email,'string');
+  assert.equal(typeof account.role,'string');
+  assert.equal(typeof account.active,'boolean');
+  assert.ok(Number.isSafeInteger(account.version)&&account.version>0);
+ }
+ assert.equal(typeof userPage.hasMore,'boolean');
+ assert.equal(userPage.hasMore,userPage.nextAfter!==null);
+ if(userPage.hasMore){
+  assert.equal(userPage.items.length,100);
+  assert.equal(userPage.items.at(-1).id,userPage.nextAfter);
+ }
+ assert.equal((await request(admin,'/api/users?q=a&q=b')).status,400);
+ assert.equal((await request(admin,'/api/students?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/assignments')).status,400);
+ assert.equal((await request(admin,'/api/assignments?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/records/pagos?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/records/pagos?before=1&before=2')).status,400);
+ assert.equal((await request(admin,'/api/records/asistencia?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/records/tareas?before=1&before=2')).status,400);
+ assert.equal((await request(admin,'/api/records/tareas?before=1')).status,400);
+ assert.equal((await request(admin,'/api/dashboard/tasks?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/records/tareas/1/submit?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/audit?unexpected=1')).status,400);
+ assert.equal((await request(admin,'/api/audit?before=1&before=2')).status,400);
+ assert.equal((await fetch(origin+'/server/db.js')).status,404);
 });

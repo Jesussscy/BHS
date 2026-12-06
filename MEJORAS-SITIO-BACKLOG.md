@@ -4968,6 +4968,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Actualicé la guía con readiness antes de migrar. La integración real sigue pendiente de iniciar Docker Desktop y validar el volumen PostgreSQL sintético local.
 
+### Ronda 1040 · Revalidar disponibilidad local
+
+- Docker Desktop sigue instalado, pero el engine no está disponible; la integración PostgreSQL no se puede ejecutar en esta sesión.
+
+### Ronda 1041 · Revisar residuos de pruebas fallidas
+
+- La integración cerraba las sesiones al final del recorrido exitoso, pero una aserción intermedia podía dejar sesiones y un registro sintético.
+
+### Ronda 1042 · Registrar limpieza desde el inicio
+
+- Añadí `t.after` al test integrado para ejecutar limpieza tanto en éxito como en error.
+
+### Ronda 1043 · Seguir sesiones creadas
+
+- Cada login de prueba se registra inmediatamente para que la limpieza pueda revocarlo aunque falle un paso posterior.
+
+### Ronda 1044 · Limpiar el registro sintético
+
+- El identificador del registro creado se conserva para borrarlo al finalizar la prueba, incluso cuando falla una aserción posterior.
+
+### Ronda 1045 · Tolerar una sesión ya revocada
+
+- La limpieza acepta `401` para la sesión secundaria que la propia prueba ya revocó y exige respuesta válida para las demás.
+
+### Ronda 1046 · Reportar fallas de limpieza
+
+- El hook de limpieza reporta errores al revocar sesiones o borrar el registro, en vez de ocultarlos.
+
+### Ronda 1047 · Facilitar revisión de la integración
+
+- Formateé el flujo de acceso y permisos en pasos legibles manteniendo las comprobaciones existentes.
+
+### Ronda 1048 · Repetir validaciones sin PostgreSQL
+
+- `npm test` pasa las diez pruebas unitarias; `node --check` y `git diff --check` pasan sobre la integración modificada.
+
+### Ronda 1049 · Cerrar checkpoint 1040–1049
+
+- La prueba queda preparada para reruns limpios, pero el comportamiento de la base no se afirma verificado hasta que Docker esté activo.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
