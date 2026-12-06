@@ -14,8 +14,8 @@ Las validaciones de la API y las restricciones SQL coinciden en estructura, rang
 
 Requiere Node.js 22 o posterior, `NODE_ENV=development` o `NODE_ENV=production` definido explícitamente, y Docker Desktop iniciado (o PostgreSQL 17 existente). El backend no arranca si `NODE_ENV` falta o tiene otro valor; así una configuración incompleta no omite accidentalmente los controles de producción.
 
-1. Ejecutar `npm install`.
-2. Copiar `.env.example` a `.env`.
+1. Ejecutar `npm ci` para instalar exactamente las versiones registradas en `package-lock.json`.
+2. Copiar `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`).
 3. Definir `DEMO_PASSWORD` con una contraseña exclusiva de prueba de al menos 12 caracteres. No compartirla ni usar claves reales.
 4. Ejecutar `docker compose up -d database`.
 5. Ejecutar `npm run db:migrate` y `npm run db:seed`.
@@ -188,15 +188,15 @@ Las tablas no implementan RLS: la API Node es la frontera de autorización. No e
 
 ## Pruebas
 
-`npm test` ejecuta pruebas de contraseñas, roles, validación y tokens; omite la prueba de integración si `BHS_TEST_ORIGIN` no está configurado. Con el servidor y seed local disponibles, en PowerShell:
+`npm test` ejecuta las pruebas unitarias de contraseñas, roles, validación y tokens. La prueba de integración va por separado para que una ejecución sin PostgreSQL no se confunda con una validación completa. Con el servidor y seed local disponibles, en PowerShell:
 
 ```powershell
 $env:BHS_TEST_ORIGIN = 'http://localhost:3000'
-node --env-file-if-exists=.env --test server/integration.test.js
+npm run test:integration
 Remove-Item Env:BHS_TEST_ORIGIN
 ```
 
-La prueba de integración crea y elimina un registro sintético, inicia sesiones, prueba permisos/CSRF y revoca sesiones adicionales; al finalizar cierra las sesiones que creó. Ejecutarla únicamente contra la base sintética local, nunca contra datos del colegio.
+El comando de integración exige `DEMO_PASSWORD` en `.env` y un origen HTTP local exacto (`localhost` o `127.0.0.1`); rechaza destinos remotos. La prueba crea y elimina un registro sintético, inicia sesiones, prueba permisos/CSRF y revoca sesiones adicionales; al finalizar cierra las sesiones que creó. Ejecutarla únicamente contra la base sintética local, nunca contra datos del colegio.
 
 ## VPS posterior
 

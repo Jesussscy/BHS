@@ -1,5 +1,9 @@
 # Objetivo continuo: mejorar el sitio BHS
 
+## Alcance activo de esta sesión
+
+Preparar el backend y el Portal para una demo técnica controlada en el colegio. Priorizar arranque reproducible de Node/PostgreSQL, integridad del seed sintético, autenticación/autorización por roles, aislamiento entre cuentas, readiness y pruebas locales. Mantener los datos sintéticos; no habilitar uso escolar con datos reales como parte de la demo. Las tareas puramente visuales quedan en pausa mientras este sea el alcance solicitado.
+
 ## Propósito
 
 Mejorar Beverly Hills School y Portal BHS por rondas pequeñas, revisables y verificables. Priorizar comprensión visual, navegación intuitiva, accesibilidad, móvil, rendimiento y confianza. No añadir métricas institucionales sin fuente; no presentar textos de muestra como oficiales; no usar movimiento decorativo cuando perjudique lectura o rendimiento.
@@ -4883,6 +4887,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 1019 · Cerrar checkpoint 1010–1019
 
 - `npm test` pasa las ocho pruebas unitarias; la integración queda omitida porque Docker Desktop y PostgreSQL no están disponibles en este equipo. `node --check` en los módulos afectados y `git diff --check` pasan.
+
+### Ronda 1020 · Eliminar IDs fijos de integración
+
+- La prueba de acceso entre cuentas usaba `studentId: 1`, lo que no era compatible con el seed ya corregido para secuencias avanzadas.
+
+### Ronda 1021 · Resolver perfiles desde la API
+
+- La prueba obtiene los perfiles sintéticos usando `/api/students`, sin depender de que la primera secuencia PostgreSQL empiece en uno.
+
+### Ronda 1022 · Elegir un perfil fuera del acudiente
+
+- La prueba identifica un estudiante no asignado al acudiente y usa ese perfil para verificar el aislamiento real entre cuentas.
+
+### Ronda 1023 · Separar pruebas unitarias e integradas
+
+- `npm test` ejecuta solo pruebas unitarias; `npm run test:integration` ejecuta explícitamente el recorrido que necesita Portal y PostgreSQL.
+
+### Ronda 1024 · Evitar integración silenciosamente omitida
+
+- El comando de integración valida que se haya configurado un origen local y una contraseña de demo antes de lanzar el proceso de pruebas.
+
+### Ronda 1025 · Rechazar destinos externos de pruebas
+
+- El runner y la propia prueba solo admiten HTTP en `localhost` o `127.0.0.1`, sin credenciales, rutas, consultas ni fragmentos.
+
+### Ronda 1026 · Documentar la orden integrada para Windows
+
+- La guía usa `npm run test:integration` desde PowerShell y explica qué datos sintéticos crea y limpia.
+
+### Ronda 1027 · Reproducir las dependencias locales
+
+- La guía de arranque recomienda `npm ci`, que instala las versiones fijadas en el lockfile.
+
+### Ronda 1028 · Mantener el foco de la demo escolar
+
+- Dejé registrado que el alcance activo es estabilidad del backend, seed y validación con datos sintéticos; las mejoras visuales quedan pausadas mientras rija esta instrucción.
+
+### Ronda 1029 · Verificación y límite local
+
+- Las ocho pruebas unitarias pasan y el runner rechaza un origen remoto sin conectarse. Docker Desktop está instalado, pero el daemon local no está disponible; no fue posible ejecutar la integración PostgreSQL.
 
 ### Ronda 950 · Revisar plantilla del proxy
 

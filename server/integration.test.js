@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 const origin=process.env.BHS_TEST_ORIGIN;
+function isLocalTestOrigin(value){try{const url=new URL(value);return url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)&&!url.username&&!url.password&&url.pathname==='/'&&!url.search&&!url.hash;}catch{return false;}}
 test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos privados',{skip:!origin},async()=>{
- assert.ok(origin.startsWith('http://localhost:')||origin.startsWith('http://127.0.0.1:'),'Solo pruebas locales');
+ assert.ok(isLocalTestOrigin(origin),'Solo se permiten pruebas contra un origen HTTP local exacto.');
  async function login(email){const r=await fetch(origin+'/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email:email+'@demo.invalid',password:process.env.DEMO_PASSWORD})});assert.equal(r.status,200);return {cookie:r.headers.get('set-cookie').split(';')[0],csrf:(await r.json()).csrf};}
  async function request(s,url,method='GET',data,csrf=s.csrf){return fetch(origin+url,{method,headers:{Cookie:s.cookie,Origin:origin,'Content-Type':'application/json','X-CSRF-Token':csrf},body:data?JSON.stringify(data):undefined});}
  const admin=await login('admin1'),guardian=await login('acudiente7'),teacher=await login('docente5'),teacherOther=await login('docente5');
@@ -9,7 +10,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);
  const sessionRevocation=await request(teacher,'/api/auth/revoke-other-sessions','POST',{});assert.equal(sessionRevocation.status,200);assert.ok((await sessionRevocation.json()).revoked>=1);assert.equal((await request(teacherOther,'/api/me')).status,401);assert.equal((await request(teacher,'/api/me')).status,200);assert.equal((await request(guardian,'/api/me')).status,200);
  assert.equal((await fetch(origin+'/api/auth/login?unexpected=1',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email:'admin1@demo.invalid',password:process.env.DEMO_PASSWORD})})).status,400);
- const data={title:'Integration test record',detail:'Synthetic',studentId:1,metadata:{subject:'Inglés',score:4,period:1}};
+ const demoStudentsResponse=await request(admin,'/api/students');assert.equal(demoStudentsResponse.status,200);const demoStudents=await demoStudentsResponse.json();const guardianStudentsResponse=await request(guardian,'/api/students');assert.equal(guardianStudentsResponse.status,200);const guardianStudents=await guardianStudentsResponse.json(),guardianStudentIds=new Set(guardianStudents.map(student=>student.id)),unassignedStudent=demoStudents.find(student=>!guardianStudentIds.has(student.id));assert.ok(unassignedStudent,'Debe existir un perfil de demo fuera del acceso del acudiente');const data={title:'Integration test record',detail:'Synthetic',studentId:unassignedStudent.id,metadata:{subject:'Inglés',score:4,period:1}};
  assert.equal((await request(guardian,'/api/admin/students?q=')).status,403);
  const studentPageResponse=await request(admin,'/api/admin/students?q=');assert.equal(studentPageResponse.status,200);const studentPage=await studentPageResponse.json();assert.ok(Array.isArray(studentPage.items));assert.ok(studentPage.items.length<=100);assert.equal(typeof studentPage.hasMore,'boolean');assert.equal(studentPage.hasMore,studentPage.nextAfter!==null);if(studentPage.hasMore){assert.equal(studentPage.items.length,100);assert.equal(studentPage.items.at(-1).id,studentPage.nextAfter);}
  assert.equal((await request(admin,'/api/admin/students?q=a&q=b')).status,400);
