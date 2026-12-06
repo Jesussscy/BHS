@@ -1,6 +1,6 @@
 # Preparación comercial y salida a producción
 
-Estado basado solo en el repositorio revisado el 5 de diciembre de 2026. No es concepto jurídico, certificación de seguridad ni garantía de cumplimiento. No cargar datos personales reales hasta completar los controles bloqueantes y obtener validación jurídica y técnica.
+Estado basado solo en el repositorio revisado el 6 de diciembre de 2026. No es concepto jurídico, certificación de seguridad ni garantía de cumplimiento. No cargar datos personales reales hasta completar los controles bloqueantes y obtener validación jurídica y técnica.
 
 ## Puertas de salida
 
@@ -11,6 +11,7 @@ Estado basado solo en el repositorio revisado el 5 de diciembre de 2026. No es c
 | Bloqueante | Tratar datos de menores con interés superior, derechos prevalentes, autorización válida del representante y opinión del menor en función de madurez y capacidad. Separar consentimientos opcionales (imagen, marketing, avisos no esenciales). | Flujos probados, evidencia consultable de autorización, revocación y auditoría de finalidades. |
 | Bloqueante | Eliminar datos ficticios personales y credenciales de demo del código público; sembrar solo datos claramente sintéticos. | Revisión de código y artefactos publicados; prueba de demo con usuario efímero o recorrido guiado. |
 | Bloqueante | Conectar autenticación del servidor y persistencia real; denegar por defecto y aplicar autorización en cada operación y archivo. | Pruebas automatizadas de acceso cruzado entre estudiantes, acudientes, docentes, sedes y roles; revisión RLS y API. |
+| Bloqueante | Construir y desplegar el contenedor Node detrás de TLS con proxy configurado; confirmar que PostgreSQL no es público y la API queda accesible solo por HTTPS. | Build reproducible, validación `nginx -t`, puerto Node enlazado a loopback, `/api/health` público en HTTPS y prueba real de migración. |
 | Bloqueante | Configurar aislamiento por cliente, secretos, MFA de operadores, rotación, ambientes separados y gestión de cambios. | Diagrama, lista de secretos sin valores, responsables y evidencia de revisión de acceso. |
 | Bloqueante | Contrato de transmisión/encargo y anexos: instrucciones, finalidades, confidencialidad, subencargados, ubicación, incidentes, auditoría, derechos, devolución/borrado y terminación. | Anexo revisado por abogado colombiano y firmado antes de migración. |
 | Bloqueante | Controles operativos: retención y exportación de auditoría, borrado, copias, restauración probada, monitoreo, vulnerabilidades y respuesta a incidentes. La app no permite consultar la auditoría; el procedimiento debe usar permisos operativos separados. | Procedimientos, responsables, acceso de operador, período aprobado, simulacro y resultados de recuperación. |

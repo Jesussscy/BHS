@@ -2853,7 +2853,57 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - El primer Dockerfile ejecutaba `npm ci` como root durante la construcción; un lifecycle script de dependencia tendría privilegios innecesarios. La instalación de producción ahora se ejecuta con el usuario `node` y el directorio de trabajo es suyo. Las dependencias actuales del lockfile no requieren herramientas nativas; si una futura dependencia necesita permisos/build tools adicionales, habrá que revisarla explícitamente.
 - Verificación estática: revisé el orden de ownership → `USER node` → `npm ci` y `git diff --check` pasa. No se construyó la imagen: el Docker Engine de este equipo sigue apagado.
 
+### Ronda 570 · Añadir ejemplo de proxy HTTPS para VPS
+
+- El contenedor ya queda accesible solo por el loopback del host, pero faltaba una configuración de referencia para el proxy que debe terminar TLS y sobrescribir `X-Real-IP`/`X-Forwarded-Proto`. Añadí un vhost de Nginx de ejemplo con redirección HTTP, TLS 1.2/1.3, límite de cuerpo/tiempos, proxy sin reintentar operaciones y límite moderado de ráfaga en login. Actualicé la guía de despliegue y añadí a la puerta comercial evidencia concreta de build, `nginx -t`, health público y migración real.
+- La sintaxis y comportamiento de `limit_req_zone`/`limit_req` se contrastaron con la [documentación oficial de Nginx](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html); HTTPS con la [guía oficial TLS de Nginx](https://nginx.org/en/docs/http/configuring_https_servers.html). Revisión manual estática; no se ejecutó `nginx -t`, no hay certificado/dominio ni VPS disponibles. Es plantilla: primero sustituir dominio/rutas de certificado y revisar el tratamiento de IP si existe CDN.
+
+### Ronda 571 · Rechazar hosts no configurados en Nginx
+
+- La plantilla inicial no definía un `default_server`: Nginx podía dirigir un Host desconocido al primer vhost, redirigirlo a `https://$host` o exponer el portal. Añadí catch-all HTTP y HTTPS que responden `444`; el portal solo responde en `portal.example.com`. La guía ahora advierte desactivar o integrar el sitio welcome para evitar conflictos de `default_server`.
+- Contrasté el comportamiento con la [documentación oficial de selección de servidores virtuales de Nginx](https://nginx.org/en/docs/http/request_processing.html). Revisión estática de nombres, default_server y `return 444`; no se ejecutó `nginx -t` porque Nginx no está instalado en este equipo.
+
+### Ronda 572 · Aplicar vhosts seguros también por IPv6
+
+- La plantilla Nginx solo abría listeners IPv4. En un VPS con IPv6 habilitado, las solicitudes podían caer en otro vhost predeterminado y no recibir ni el cierre de Host desconocido ni la configuración TLS de BHS. Añadí listeners IPv6 para HTTP/HTTPS, para el catch-all y el dominio; fijé TLS 1.2/1.3 también en el catch-all HTTPS.
+- Actualicé la fecha de revisión del checklist comercial al 6 de diciembre de 2026. Verificación estática: `git diff --check` pasa; comparé puertos y `default_server` IPv4/IPv6 en los cuatro bloques. No se ejecutó `nginx -t` ni se inspeccionó un VPS con IPv6.
+
+### Ronda 573 · Rechazar URL PostgreSQL incompleta en producción
+
+- `createDbPool` validaba esquema y TLS remoto, pero dejaba pasar URLs de producción sin usuario, contraseña o nombre de base; el error aparecía más tarde al conectarse y podía producir una configuración ambigua. Ahora ambas URLs usadas por app y migraciones fallan al inicio con un mensaje que solo indica el nombre de variable, sin exponer secretos.
+- Actualicé la guía de despliegue. Verificación estática: `node --check server/db.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que la validación corre en `createDbPool` antes de crear el pool y solo en `NODE_ENV=production`. No se probó autenticación PostgreSQL real.
+
+### Ronda 574 · Rechazar secreto de demo también en migraciones
+
+- La API rechazaba la contraseña local `bhs_local_only` en producción, pero `db:migrate` importa el pool sin arrancar la API y no aplicaba esa protección al rol runtime ni al rol migrador. Moví el rechazo a `createDbPool`, compartido por ambos procesos; también rechaza un componente de contraseña con escape porcentual mal formado sin revelar su contenido.
+- Eliminé la validación duplicada de `server/index.js` y precisé la guía. Verificación estática: `node --check server/db.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que la regla corre para ambas URLs y solo bajo producción. No se conectó a PostgreSQL.
+
+### Ronda 575 · Impedir que el secreto migrador llegue al proceso HTTP
+
+- La guía ordena no proporcionar `MIGRATION_DATABASE_URL` al servicio permanente, pero la API podía iniciarse si esa variable quedaba configurada por error. Ahora `server/index.js` en producción aborta antes de escuchar cuando detecta la URL migradora. `server/setup.js` sigue aceptándola para el comando puntual de migración.
+- Actualicé la guía de roles. Verificación estática: `node --check server/index.js`, `node --check server/db.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé que el guard exista solo en API y no bloquee `db:migrate`. No se ejecutó proceso de producción con secretos reales.
+
+### Ronda 576 · Revisar ciclo de vida de pools al fallar configuración
+
+- Verifiqué que las nuevas validaciones de `createDbPool` ocurran antes de construir `pg.Pool`, y que los fallos posteriores de `server/setup.js` pasen por `finally`, que cierra el pool runtime y, si se creó, el pool de migración. El proceso HTTP solo crea el pool de `DATABASE_URL`; su guard de producción rechaza `MIGRATION_DATABASE_URL` antes de escuchar.
+- Resultado: no encontré una ruta donde la validación nueva deje una conexión PostgreSQL abierta o cargue el rol migrador en el servicio HTTP. Verificación estática: `node --check server/db.js`, `server/index.js`, `server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se ejecutó PostgreSQL ni un proceso de migración real.
+
 ### Ronda 530 · Checkpoint de backend y seguridad
 
 - Publico el checkpoint acumulado de las rondas 521–529 en la rama `codex/checkpoint-490`; el siguiente checkpoint corresponde a la ronda 540. Se mantiene fuera de `main` mientras backend Node/VPS y despliegue estático Vercel sigan separados.
 - Antes de publicar: pasan `node --check server/db.js`, `server/setup.js`, `server/index.js` y `git diff --check`. No se probó contra una base PostgreSQL real.
+
+### Ronda 577 · Vincular encabezados de proxy a su origen
+
+- El backend confiaba en `X-Forwarded-Proto` y `X-Real-IP` de cualquier conexión entrante. Si el puerto del contenedor/host se expusiera por error, un cliente podría falsificar ambos, evadir HTTPS o manipular el límite por IP. Ahora la producción acepta encabezados solo cuando el socket proviene de `TRUSTED_PROXY_ADDRESS`; se añadió la variable al ejemplo de entorno y la guía exige ajustarla a la topología real.
+- La sonda de Compose usa `/internal/health`, que el backend solo admite si la conexión viene de loopback; el Nginx de ejemplo bloquea esa ruta explícitamente. Verificación estática: revisar los caminos públicos/internos del handler, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check`. No se ejecutó contenedor ni se confirmó la IP origen de un VPS.
+
+### Ronda 578 · Aceptar loopback IPv4 mapeado en la sonda interna
+
+- En servidores Node con sockets dual-stack, una conexión local IPv4 puede aparecer como `::ffff:127.x.x.x`. La ruta interna de readiness reconocía solo `127.0.0.1` y `::1`, lo que podía marcar el contenedor como no saludable según cómo el sistema represente el socket. Ahora se reconoce loopback IPv4-mapeado sin aceptar redes remotas.
+- Verificación estática: `node --check server/index.js`, revisión de la condición de acceso y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se probó en Docker; la representación real del socket se confirmará al desplegar.
+
+### Ronda 579 · Confirmar minimización de datos en auditoría
+
+- Revisé todas las inserciones de auditoría y el esquema: se guardan el actor, una acción fija, el ID del registro cuando aplica y la fecha; no se copian nombres, calificaciones, contraseñas, entregas ni contenido libre del formulario. Los campos variables de cambio de usuario son una lista fija de nombres de columnas.
+- No encontré exposición adicional en las escrituras revisadas. El control de retención y consulta operativa sigue pendiente de definir antes de producción; no inventé un plazo de conservación. Revisión estática de consultas y migración, sin datos reales.

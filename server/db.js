@@ -7,6 +7,9 @@ export function createDbPool(connectionString,variableName='DATABASE_URL'){
  if(typeof connectionString!=='string'||!connectionString)throw new Error(`Falta ${variableName}. Configura una URL PostgreSQL.`);
  let databaseUrl;try{databaseUrl=new URL(connectionString);}catch{throw new Error(`${variableName} debe ser una URL PostgreSQL válida.`);}
  if(!['postgres:','postgresql:'].includes(databaseUrl.protocol))throw new Error(`${variableName} debe usar el protocolo postgres:// o postgresql://.`);
+ const databaseName=databaseUrl.pathname.replace(/^\//,'')||databaseUrl.searchParams.get('database')||'';
+ if(process.env.NODE_ENV==='production'&&(!databaseUrl.username||!databaseUrl.password||!databaseName))throw new Error(`${variableName} en producción debe incluir usuario, contraseña y nombre de base de datos.`);
+ if(process.env.NODE_ENV==='production'){let databasePassword='';try{databasePassword=decodeURIComponent(databaseUrl.password);}catch{throw new Error(`${variableName} tiene una contraseña PostgreSQL mal codificada.`);}if(databasePassword==='bhs_local_only')throw new Error(`${variableName} no puede usar la contraseña PostgreSQL local de demostración en producción.`);}
  const host=(databaseUrl.searchParams.getAll('host').at(-1)||databaseUrl.hostname).toLowerCase().replace(/^\[|\]$/g,'');
  const localDatabase=host==='localhost'||host==='::1'||(isIP(host)===4&&Number(host.split('.')[0])===127);
  if(!localDatabase&&databaseUrl.searchParams.get('sslmode')!=='verify-full')throw new Error(`${variableName} remoto requiere sslmode=verify-full para verificar certificado y nombre del servidor.`);

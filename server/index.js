@@ -10,6 +10,9 @@ const root=await realpath(path.resolve(path.dirname(fileURLToPath(import.meta.ur
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT debe ser un puerto entre 1 y 65535.');
 const listenHost=process.env.HOST||'127.0.0.1';
 if(!['127.0.0.1','0.0.0.0'].includes(listenHost))throw new Error('HOST debe ser 127.0.0.1 o 0.0.0.0.');
+const trustedProxyAddress=process.env.TRUSTED_PROXY_ADDRESS||'127.0.0.1';
+if(process.env.NODE_ENV==='production'&&!isIP(trustedProxyAddress))throw new Error('TRUSTED_PROXY_ADDRESS debe ser una dirección IP válida en producción.');
+const isLoopbackAddress=address=>address==='::1'||address==='127.0.0.1'||/^::ffff:127(?:\.\d{1,3}){3}$/i.test(address||'');
 const maxInFlightRequests=Number(process.env.MAX_IN_FLIGHT_REQUESTS??100);
 if(!Number.isInteger(maxInFlightRequests)||maxInFlightRequests<25||maxInFlightRequests>1000)throw new Error('MAX_IN_FLIGHT_REQUESTS debe ser un entero entre 25 y 1000.');
 const demoRateLimitSecret='local-demo-rate-limit-secret-change-before-production-000000000000';
@@ -18,8 +21,7 @@ let configuredOrigin;try{configuredOrigin=new URL(origin);}catch{throw new Error
 if(configuredOrigin.origin!==origin||configuredOrigin.username||configuredOrigin.password||configuredOrigin.pathname!=='/'||configuredOrigin.search||configuredOrigin.hash)throw new Error('APP_ORIGIN debe contener solo un origen, sin credenciales, ruta, consulta ni fragmento.');
 if(process.env.NODE_ENV==='production'){
  if(configuredOrigin.protocol!=='https:')throw new Error('APP_ORIGIN debe ser un origen HTTPS válido en producción.');
- let databasePassword='';try{databasePassword=decodeURIComponent(new URL(process.env.DATABASE_URL).password);}catch{throw new Error('DATABASE_URL debe ser válida en producción.');}
- if(databasePassword==='bhs_local_only')throw new Error('No uses la contraseña PostgreSQL local de demostración en producción. Configura un secreto único.');
+ if(process.env.MIGRATION_DATABASE_URL)throw new Error('No proporciones MIGRATION_DATABASE_URL al proceso HTTP; úsala solo en db:migrate.');
  if(process.env.RATE_LIMIT_SECRET===demoRateLimitSecret)throw new Error('Configura un RATE_LIMIT_SECRET único para producción.');
 }else if(configuredOrigin.protocol!=='http:'||!['localhost','127.0.0.1'].includes(configuredOrigin.hostname)||Number(configuredOrigin.port||80)!==port){
  throw new Error('En desarrollo, APP_ORIGIN debe ser http://localhost:<PORT> o http://127.0.0.1:<PORT> y coincidir con PORT.');
@@ -49,20 +51,23 @@ const handleRequest=async(req,res)=>{
  let pathname;
  try{
  const url=new URL(req.url,origin);pathname=url.pathname;
+ const internalHealth=pathname==='/internal/health';
+ if(internalHealth&&(req.method!=='GET'||!isLoopbackAddress(req.socket.remoteAddress)))fail(404,'Archivo no disponible.');
+ if(internalHealth)pathname='/api/health';
  const isPortalPath=pathname==='/portal'||pathname.startsWith('/portal/'),isApiPath=pathname.startsWith('/api/');
  const portalPolicy="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types default";
  const publicPolicy="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: blob: https://beverlyhillsschool.aule.co; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types default";
  res.setHeader('Content-Security-Policy',(isPortalPath||isApiPath?portalPolicy:publicPolicy)+(process.env.NODE_ENV==='production'?'; upgrade-insecure-requests':''));
  if(isPortalPath||isApiPath||pathname==='/404.html')res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
  if(isPortalPath||isApiPath)res.setHeader('Cache-Control','private, no-store');
- if(process.env.NODE_ENV==='production'&&req.headers['x-forwarded-proto']!=='https')fail(400,'La solicitud debe llegar por HTTPS desde el proxy.');
+ if(process.env.NODE_ENV==='production'&&!internalHealth&&(req.socket.remoteAddress!==trustedProxyAddress||req.headers['x-forwarded-proto']!=='https'))fail(400,'La solicitud debe llegar por HTTPS desde el proxy configurado.');
  if(pathname.startsWith('/api/')){
   if(!['GET','POST','PUT','DELETE'].includes(req.method))fail(405,'Método no permitido.');
   if(req.method!=='GET'&&req.headers.origin!==origin)fail(403,'Origen no permitido.');
   if(pathname==='/api/health'&&req.method==='GET'){
    // El endpoint es público para readiness checks, pero el chequeo consulta la BD.
    // Limitar su frecuencia por IP evita que un monitor defectuoso o abuso ocupe el pool.
-   const address=process.env.NODE_ENV==='production'?req.headers['x-real-ip']:req.socket.remoteAddress;
+   const address=internalHealth?req.socket.remoteAddress:process.env.NODE_ENV==='production'&&req.socket.remoteAddress===trustedProxyAddress?req.headers['x-real-ip']:req.socket.remoteAddress;
    if(typeof address!=='string'||!isIP(address))fail(503,'La conexión segura no pudo identificar al cliente.');
    const addressKey=privateDigest('health|'+address);
    const now=Date.now(),windowMs=60_000,maxChecks=30,maxTrackedIps=5_000;
@@ -94,7 +99,7 @@ const handleRequest=async(req,res)=>{
    if(pathname==='/api/auth/login'&&req.method==='POST'){
    const b=await body(req,true);if(typeof b.email!=='string'||typeof b.password!=='string'||b.email.length>254||b.password.length>128)fail(400,'Credenciales inválidas.');const email=b.email.trim().toLowerCase();
    await cleanupExpiredAuthData();
-   const clientAddress=process.env.NODE_ENV==='production'?req.headers['x-real-ip']:req.socket.remoteAddress;
+   const clientAddress=process.env.NODE_ENV==='production'&&req.socket.remoteAddress===trustedProxyAddress?req.headers['x-real-ip']:req.socket.remoteAddress;
    if(typeof clientAddress!=='string'||!isIP(clientAddress))fail(503,'La conexión segura no pudo identificar al cliente.');
    const key=privateDigest(clientAddress+'|'+email),ipKey=privateDigest(clientAddress+'|*');
    const recordAttempt="INSERT INTO login_attempts(key,attempts,expires_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.expires_at<now() THEN 1 ELSE login_attempts.attempts+1 END, expires_at=CASE WHEN login_attempts.expires_at<now() THEN now()+interval '15 minutes' ELSE login_attempts.expires_at END";
