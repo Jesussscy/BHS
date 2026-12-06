@@ -5472,6 +5472,42 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El primer CI del flujo falló porque `node-postgres` entrega columnas PostgreSQL `BIGINT` como texto; la prueba esperaba un `Number` seguro. Ahora valida la forma decimal positiva sin pérdida de precisión.
 
+### Ronda 1166 · Confirmar estado de la rama
+
+- La rama `main` estaba sincronizada y limpia después del hotfix de integración; el CI de `f4fc928` quedó verde.
+
+### Ronda 1167 · Auditar barreras de producción
+
+- Revisé las validaciones de secreto HMAC, origen HTTPS, proxy directo, límites HTTP y separación del rol de migración.
+
+### Ronda 1168 · Confirmar alcance de autenticación
+
+- Los intentos de inicio de sesión ya usan registros PostgreSQL; el límite no depende exclusivamente de memoria de un proceso.
+
+### Ronda 1169 · Detectar hueco de regresión
+
+- Las barreras de configuración estaban implementadas, pero `npm test` no verificaba que el servidor de producción se negara a iniciar ante una configuración insegura.
+
+### Ronda 1170 · Añadir pruebas de arranque
+
+- `server/startup-config.test.js` ejecuta el proceso real con entornos fallidos y comprueba el rechazo antes de atender solicitudes.
+
+### Ronda 1171 · Probar secretos obligatorios
+
+- Se cubre secreto de limitación ausente, corto y valor local de ejemplo.
+
+### Ronda 1172 · Probar proxy y transporte
+
+- Se cubren origen HTTP, origen con barra final y dirección de proxy no válida como bloqueos de producción.
+
+### Ronda 1173 · Proteger separación operativa
+
+- Se prueba que `MIGRATION_DATABASE_URL` no llegue al proceso HTTP y que host, puerto y concurrencia inválidos detengan el arranque.
+
+### Ronda 1174 · Cerrar cobertura de configuración
+
+- Integré las pruebas de arranque al script `npm test`; suite unitaria total: 22/22, incluyendo las nuevas barreras de producción. `node --check` y `git diff --check` pasaron.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
