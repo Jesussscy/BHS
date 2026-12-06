@@ -3893,3 +3893,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Este checkpoint agrupa la revisión del bootstrap admin, rate limit, limpieza de autenticación, health checks, respuestas/logs de errores, recursos HTTP, ciclo de apagado, liberación de cupos y contención de rutas estáticas. Incluye el rechazo 503 de solicitudes recibidas mientras el servidor se apaga.
 - `node --check server/index.js`, `node --check server/bootstrap-admin.js`, `node --check server/security.js` y `git diff --check` pasan. Las auditorías de runtime/proxy/PostgreSQL quedan indicadas como pendientes donde corresponde.
+
+### Ronda 780 · Auditar tipos MIME de archivos estáticos
+
+- Los tipos se resuelven desde una lista cerrada para HTML/JS/CSS, imágenes y fuentes; `X-Content-Type-Options: nosniff` se fija globalmente antes del enrutamiento. SVG solo se entrega como `image/svg+xml` bajo CSP de origen propio y no existe ruta de carga de archivos de usuario.
+- No encontré una extensión desconocida que pueda servir contenido activo con MIME arbitrario. `node --check server/index.js` y `git diff --check` pasan. Revisión estática, sin probar encabezados por HTTP.
+
+### Ronda 781 · Auditar errores 404 y rutas locales
+
+- Archivos/rutas inexistentes devuelven mensajes fijos o páginas 404 estáticas; no interpolan el nombre de ruta ni la ruta resuelta del disco. `ENOENT` no se registra como error interno, y las páginas 404 usan `no-store` y `noindex` bajo la política de seguridad común.
+- No encontré filtración de paths del servidor en respuestas o logs. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; no inspeccioné una respuesta HTTP real.
+
+### Ronda 782 · Auditar cabeceras y cookies de producción
+
+- CSP distingue sitio público de portal/API; producción añade `upgrade-insecure-requests`. HSTS está en Node y Nginx con `always`; Nginx oculta duplicados de HSTS/`nosniff`/frame/referrer y conserva la CSP del backend. Cookie de sesión usa `HttpOnly`, `SameSite=Strict`, ocho horas y en producción `Secure` con nombre `__Host-`.
+- No encontré una política más débil entre proxy y Node en la configuración revisada. `node --check server/index.js` y `git diff --check` pasan. Revisión estática, pendiente comparar encabezados del despliegue real.
+
+### Ronda 783 · Auditar IDs de solicitud y contrato de errores 5xx
+
+- El backend genera request ID aleatorio, lo devuelve en `X-Request-ID` y también en JSON 5xx; el log interno correlaciona ID/código técnico sin cuerpo, IP, correo, SQL ni datos académicos. Respuestas por saturación incluyen ID y `Retry-After`; apagado informa estado genérico y también evita detalles internos.
+- No encontré discrepancia entre la respuesta y el dato seguro de diagnóstico ni exposición de información del usuario. `node --check server/index.js` y `git diff --check` pasan. Revisión estática sin errores provocados en runtime.
+
+### Ronda 784 · Auditar Origin y CSRF de escrituras
+
+- La API limita métodos a GET/POST/PUT/DELETE; toda mutación exige `Origin` exactamente igual al `APP_ORIGIN`, luego una sesión vigente y su token CSRF almacenado. El cliente envía ambos; la cookie añade `SameSite=Strict`. No hay CORS permisivo que amplíe el origen.
+- No encontré una escritura autenticada que evada estos controles. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; no se enviaron solicitudes CSRF desde navegador externo.
+
+### Ronda 785 · Auditar integridad y permisos de tareas entregadas
+
+- La entrega solo permite rol estudiante; bloquea la tarea, exige que el perfil coincida con la sesión y revalida la asignación antes de escribir. La FK compuesta exige que tarea, estudiante y módulo coincidan; eliminar una tarea tiene cascada para entregas, y cambiar de estudiante se rechaza si ya hay entregas.
+- No encontré ruta de acceso cruzado ni registro huérfano en el flujo revisado. `node --check server/index.js` y `git diff --check` pasan. SQL/race review estática; no se validó la FK contra PostgreSQL.
+
+### Ronda 786 · Auditar aislamiento del módulo de pagos
+
+- Docente y estudiante reciben 403 para pagos; tesorería solo puede consultar el módulo financiero; administración/coordinación tienen alcance institucional; acudientes se filtran mediante `student_access`. La consulta devuelve hasta 200 por página (más una fila de sondeo), y la constraint de `records` exige estudiante para pagos.
+- No encontré lectura de pagos ajenos por consulta directa ni registros de pago sin perfil. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; sin cuentas ni pagos reales en PostgreSQL.
+
+### Ronda 787 · Auditar fechas y estado de pagos
+
+- El API valida fechas calendario ISO y calcula el día actual con `America/Bogota`, no con la zona del navegador/proceso. Vencido requiere vencimiento anterior a hoy; pendiente exige hoy o futuro. Monto es entero COP positivo hasta 1.000 millones; la interfaz aclara que «pagado» es un estado manual, no evidencia de transacción.
+- No encontré desfase de zona horaria entre reglas del servidor y mensajes de la UI. `node --check server/validation.js`, `node --check portal/live.js` y `git diff --check` pasan. Revisión estática sin ejecutar casos de medianoche.
+
+### Ronda 788 · Auditar alcance de listas y exportaciones financieras
+
+- El módulo de pagos no ofrece descarga; presenta los datos como sintéticos/no oficiales y pagina en bloques de 200 con navegación sin afirmar un total. Las exportaciones disponibles para notas/asistencia informan filtros y cantidad visible, protegen celdas CSV ante fórmulas y recuerdan el manejo privado del archivo.
+- No encontré una exportación que sugiera un estado financiero completo ni mezcle páginas. `node --check portal/live.js`, `node --check portal/grades-view.js` y `git diff --check` pasan. Revisión estática; no se descargaron datos.
+
+### Ronda 789 · Publicar checkpoint de las rondas 780–789
+
+- Agrupa auditorías de MIME/404/rutas, encabezados/cookies, trazabilidad de 5xx, CSRF/Origin, integridad de entregas, acceso financiero, fechas COP/Bogotá y alcance de exportaciones. Conserva las limitaciones de validación runtime en cada ronda.
+- `node --check server/index.js`, `node --check server/validation.js`, `node --check portal/live.js`, `node --check portal/grades-view.js` y `git diff --check` pasan. Se revisará el remoto antes de publicar.
