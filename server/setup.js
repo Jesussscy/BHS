@@ -4,6 +4,7 @@ import {db,createDbPool} from './db.js';
 import {hashPassword,modules} from './security.js';
 import {todayInBogota} from './validation.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
+const databaseTarget=url=>{const last=name=>url.searchParams.getAll(name).at(-1);const host=(last('host')||decodeURIComponent(url.hostname.replace(/^\[|\]$/g,''))).toLowerCase();const database=url.pathname.length>1?decodeURI(url.pathname.slice(1)):last('database')||'';const rawPort=last('port')||url.port||'5432',parsedPort=Number.parseInt(rawPort,10);const port=Number.isInteger(parsedPort)?String(parsedPort):rawPort;return JSON.stringify([host,port,database]);};
 let migrationDb=db;
 try{
  const setupMode=process.argv[2]||'migrate';
@@ -13,7 +14,7 @@ try{
  if(!seedMode&&process.env.MIGRATION_DATABASE_URL){
   const appUrl=new URL(process.env.DATABASE_URL),migrationUrl=new URL(process.env.MIGRATION_DATABASE_URL);
   const appUser=decodeURIComponent(appUrl.username),migrationUser=decodeURIComponent(migrationUrl.username);
-  if(appUrl.pathname!==migrationUrl.pathname)throw new Error('DATABASE_URL y MIGRATION_DATABASE_URL deben apuntar a la misma base de datos.');
+  if(databaseTarget(appUrl)!==databaseTarget(migrationUrl))throw new Error('DATABASE_URL y MIGRATION_DATABASE_URL deben apuntar al mismo servidor, puerto y nombre de base de datos.');
   if(appUser&&appUser===migrationUser)throw new Error('MIGRATION_DATABASE_URL debe usar un rol distinto al de DATABASE_URL.');
   migrationDb=createDbPool(process.env.MIGRATION_DATABASE_URL,'MIGRATION_DATABASE_URL');
  }else if(process.env.NODE_ENV==='production'&&!seedMode)throw new Error('MIGRATION_DATABASE_URL es obligatoria para migrar en producción; usa un rol distinto al de la API.');
@@ -23,6 +24,21 @@ try{
  try{
   await migrationClient.query('BEGIN');
   await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
+  let quotedAppUser=null;
+  if(migrationDb!==db){
+   const appUser=decodeURIComponent(new URL(process.env.DATABASE_URL).username);
+   if(!appUser)throw new Error('DATABASE_URL debe incluir el usuario PostgreSQL de runtime para asignar privilegios.');
+   const migrationRole=(await migrationClient.query(`SELECT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(current_user,s.oid,'MEMBER'))) AS elevated,n.nspowner=r.oid AS owns_schema FROM pg_roles r CROSS JOIN pg_namespace n WHERE r.rolname=current_user AND n.nspname='public'`)).rows[0];
+   if(!migrationRole||migrationRole.elevated||!migrationRole.owns_schema)throw new Error('El rol de migración debe ser propietario de public, sin superusuario ni privilegios de clúster.');
+   const appRole=(await migrationClient.query(`SELECT r.rolcanlogin,has_database_privilege(r.rolname,current_database(),'CONNECT') AS can_connect,(r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(r.rolname,s.oid,'MEMBER'))) AS elevated,has_schema_privilege(r.rolname,'public','CREATE') AS can_create_public,EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S','v','m','f') AND pg_has_role(r.rolname,c.relowner,'MEMBER')) AS owns_public_objects FROM pg_roles r WHERE r.rolname=$1`,[appUser])).rows[0];
+   if(!appRole?.rolcanlogin||appRole.elevated)throw new Error('El rol de runtime debe permitir login y carecer de privilegios de clúster.');
+   if(!appRole.can_connect)throw new Error('El rol de runtime necesita CONNECT en esta base de datos; concédelo antes de migrar.');
+   if(appRole.can_create_public)throw new Error('El rol de runtime puede crear objetos en public; revoca CREATE directo o heredado antes de migrar.');
+   if(appRole.owns_public_objects)throw new Error('El rol de runtime es dueño o miembro del dueño de objetos en public; transfiere su propiedad al rol de migración antes de migrar.');
+   const foreignOwnedObjects=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S','v','m','f') AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS present`)).rows[0].present;
+   if(foreignOwnedObjects)throw new Error('El rol de migración debe ser dueño directo de todas las tablas, secuencias y vistas de public; transfiere la propiedad antes de aplicar migraciones.');
+   quotedAppUser='"'+appUser.replace(/"/g,'""')+'"';
+  }
   await migrationClient.query('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
   await migrationClient.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum text');
   // Admit numbered migrations with descriptive suffixes (e.g. 004_grade_constraints.sql).
@@ -39,19 +55,15 @@ try{
     await migrationClient.query('INSERT INTO schema_migrations(name,checksum) VALUES($1,$2)',[name,checksum]);
    }
   }
-  if(migrationDb!==db){
-   const appUser=decodeURIComponent(new URL(process.env.DATABASE_URL).username);
-   if(!appUser)throw new Error('DATABASE_URL debe incluir el usuario PostgreSQL de runtime para asignar privilegios.');
-   const migrationRole=(await migrationClient.query(`SELECT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(current_user,s.oid,'MEMBER'))) AS elevated,n.nspowner=r.oid AS owns_schema FROM pg_roles r CROSS JOIN pg_namespace n WHERE r.rolname=current_user AND n.nspname='public'`)).rows[0];
-   if(!migrationRole||migrationRole.elevated||!migrationRole.owns_schema)throw new Error('El rol de migración debe ser propietario de public, sin superusuario ni privilegios de clúster.');
-   const appRole=(await migrationClient.query(`SELECT r.rolcanlogin,has_database_privilege(r.rolname,current_database(),'CONNECT') AS can_connect,(r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(r.rolname,s.oid,'MEMBER'))) AS elevated FROM pg_roles r WHERE r.rolname=$1`,[appUser])).rows[0];
-   if(!appRole?.rolcanlogin||appRole.elevated)throw new Error('El rol de runtime debe permitir login y carecer de privilegios de clúster.');
-   if(!appRole.can_connect)throw new Error('El rol de runtime necesita CONNECT en esta base de datos; concédelo antes de migrar.');
-   const quotedAppUser='"'+appUser.replace(/"/g,'""')+'"';
+  if(quotedAppUser){
    await migrationClient.query(`GRANT USAGE ON SCHEMA public TO ${quotedAppUser}`);
    await migrationClient.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quotedAppUser}`);
    await migrationClient.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${quotedAppUser}`);
    await migrationClient.query(`REVOKE INSERT, UPDATE, DELETE ON TABLE schema_migrations FROM ${quotedAppUser}`);
+   await migrationClient.query(`REVOKE ALL PRIVILEGES ON TABLE audit FROM ${quotedAppUser}`);
+   await migrationClient.query(`GRANT INSERT ON TABLE audit TO ${quotedAppUser}`);
+   const auditPrivileges=(await migrationClient.query(`SELECT has_table_privilege($1,'public.audit','SELECT') OR has_table_privilege($1,'public.audit','UPDATE') OR has_table_privilege($1,'public.audit','DELETE') OR has_table_privilege($1,'public.audit','TRUNCATE') OR has_table_privilege($1,'public.audit','REFERENCES') OR has_table_privilege($1,'public.audit','TRIGGER') AS can_read_or_change_audit`,[appUser])).rows[0];
+   if(auditPrivileges.can_read_or_change_audit)throw new Error('El rol de runtime hereda permisos de lectura o modificación sobre audit; elimina esos grants antes de migrar.');
   }
   await migrationClient.query('COMMIT');
  }catch(e){await migrationClient.query('ROLLBACK');throw e;}finally{migrationClient.release();}

@@ -2577,3 +2577,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La guía exigía que el rol runtime tuviera `CONNECT`, pero el setup solo comprobaba que pudiera iniciar sesión y luego concedía permisos de esquema/tablas. Ahora consulta `has_database_privilege(..., 'CONNECT')` durante la preparación y falla con una instrucción clara si el administrador no lo concedió, evitando descubrir el problema cuando el servicio ya se está desplegando.
 - Actualicé NODE-POSTGRES.md para describir esta comprobación. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé que el permiso se consulta para el usuario runtime y la base conectada. No se probó con PostgreSQL activo.
+
+### Ronda 511 · Fallar temprano ante privilegios DDL de runtime
+
+- Antes, `db:migrate` podía terminar de aplicar el esquema y grants aunque el usuario runtime conservara `CREATE` en `public` o fuera propietario/miembro del propietario de objetos. En ese caso solo `/api/health` reportaba `503` después de desplegar. Ahora el setup valida esas condiciones antes de conceder acceso y se detiene con indicaciones de revocación o transferencia de propiedad. `/api/health` conserva la comprobación independiente como defensa en profundidad.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; comparé los criterios SQL del setup con los de readiness para cubrir CREATE y los mismos tipos de objetos. No se probó con PostgreSQL real.
+
+### Ronda 512 · Prevalidar propietarios antes de migrar
+
+- En una base existente, objetos de `public` aún podían pertenecer al usuario runtime u otro rol. Una migración posterior fallaría al modificar el objeto, con un error SQL menos claro. Antes de ejecutar archivos SQL, el setup ahora verifica que el rol de migración sea dueño directo de tablas, secuencias y vistas del esquema y da instrucciones para transferir la propiedad. En la base vacía, valida también el ledger recién creado.
+- Actualicé NODE-POSTGRES.md para reflejar el requisito y el momento de la comprobación. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné el orden de la comprobación antes del bucle de migraciones y el conjunto de tipos PostgreSQL incluidos. No se probó con PostgreSQL activo.
+
+### Ronda 513 · Comprobar dueño del ledger antes de alterarlo
+
+- Al revisar el preflight de la ronda 512 encontré un caso límite: `schema_migrations` existente podía ser de otro dueño y el `ALTER TABLE` del checksum ocurría antes de comprobar propiedad, devolviendo un error de permisos poco claro. Reordené setup: crea el ledger si hace falta, precomprueba propiedad de los objetos de `public` y solo después altera el ledger. La transacción sigue revirtiendo todo si la verificación falla.
+- Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé el orden `CREATE IF NOT EXISTS → preflight ownership → ALTER → migraciones`. No se probó con tabla de ledger preexistente ni PostgreSQL activo.
+
+### Ronda 514 · Validar ambos roles antes de DDL
+
+- La revisión de archivos SQL mostró que la ronda anterior aún comprobaba el rol migrador al final, después de ejecutar migraciones. Aunque el bloque transaccional revertía los cambios ante una configuración insegura, no es correcto ejecutar DDL bajo un rol cuya capacidad no fue validada primero. Ahora valida privilegios, ownership de `public` y sus objetos, conexión y límites del rol runtime antes de crear/alterar el ledger o ejecutar un archivo SQL. Los grants al runtime quedan después de aplicar las migraciones.
+- Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné el orden de validaciones, preflight, DDL, migraciones y grants. No se ejecutó con PostgreSQL real; debe verificarse en staging con los dos roles.
+
+### Ronda 515 · Bitácora de auditoría de solo anexado para runtime
+
+- La API solo inserta eventos en `audit`; el rol runtime recibía DML general para cada tabla, por lo que también podía leer, editar o borrar la bitácora si la credencial se comprometía. Ahora el setup revoca todos sus permisos directos sobre `audit`, concede únicamente `INSERT` y verifica que no herede SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES o TRIGGER desde otros roles/grants; si encuentra alguno, aborta.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; `rg` confirma que las rutas de aplicación escriben en `audit` y no hacen SELECT/UPDATE/DELETE allí. No se ejecutaron los grants contra PostgreSQL.
+
+### Ronda 517 · Confirmar destino común de ambas URL PostgreSQL
+
+- `db:migrate` solo comparaba el nombre de base en el path. Las URL podían usar servidores distintos con el mismo path: las migraciones concluían en una base y la API conectaba a otra y quedaba sin readiness. Ahora compara host, puerto y base efectivos (incluidos overrides de query `host`, `port` y `database`) antes de abrir el pool migrador; credenciales distintas siguen permitidas.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que los overrides sigan la precedencia del parser local `pg-connection-string` y que no se comparen usuario/contraseña. No se conectó a servidores PostgreSQL.
+
+### Ronda 518 · Exigir TLS según el host efectivo de pg
+
+- `pg-connection-string` permite que el query parameter `host` reemplace el hostname del URL. `createDbPool` clasificaba local/remoto mirando solo el hostname, así una URL con hostname local pero `?host=servidor-remoto` podía saltarse la exigencia de `sslmode=verify-full`. Ahora valida el último `host` efectivo que usa el parser, y conserva verificación estricta para hosts remotos.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/db.js`, `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné la precedencia del parser instalado y la clasificación loopback/host remoto. No se intentó una conexión remota.
+
+### Ronda 519 · Normalizar puertos equivalentes en destinos PostgreSQL
+
+- La comparación de destino ya contemplaba el override `port`, pero comparaba texto literal. Node-postgres convierte ese valor a entero; una URL con `port=05432` y otra con puerto `5432` podían identificar el mismo puerto y aun así fallar como destinos distintos. Ahora normaliza el puerto con la misma conversión base 10 del parser, manteniendo igualdad estricta para host y base.
+- Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; contrasté la normalización con `pg-connection-string` instalado. No se ejecutaron conexiones PostgreSQL.
