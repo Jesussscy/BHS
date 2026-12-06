@@ -3743,3 +3743,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El diff contiene el aviso/arranque del portal verificado en Brave, la participación del portal en transiciones respetando movimiento reducido, invalidación de confirmaciones al editar comunicados con conteo en auditoría y evitar revocar sesiones cuando una edición de cuenta no cambia campos. Incluye este registro; no incluye datos de usuarios ni secretos.
 - `git diff --check`, `node --check server/index.js`, `node --check portal/live.js` y `node --check portal/file-protocol.js` pasan. La validación con PostgreSQL sigue pendiente; publicaré el checkpoint tras confirmar que la rama remota no avanzó.
+
+### Ronda 750 · Rechazar campos inesperados en asignaciones
+
+- Revisé el flujo de alta/retiro de asignaciones: bloquea cuenta y perfil dentro de la transacción, revoca sesiones al cambiar acceso y el formulario envía solo los dos identificadores necesarios. El servidor ahora también rechaza explícitamente cualquier campo adicional en `POST`/`DELETE /api/assignments`, igual que los otros endpoints de escritura.
+- `node --check server/index.js` y `git diff --check` pasan. Revisión estática, sin cambiar asignaciones ni consultar una base real.
+
+### Ronda 751 · Auditar descargas CSV de notas y asistencia
+
+- Revisé ambas exportaciones del portal: convierten cada celda en texto CSV entre comillas y duplican comillas internas; neutralizan `=`, `+`, `-` o `@` incluso tras espacios/caracteres de control para reducir inyección de fórmulas. Notas y asistencia exportan únicamente las filas visibles y describen el alcance; la interfaz advierte que son consultas no oficiales y contienen datos personales.
+- No encontré una diferencia de sanitización que justifique cambiar una de las rutas. `node --check portal/live.js`, `node --check portal/grades-view.js` y `git diff --check` pasan; no descargué datos ni ejecuté pruebas.
+
+### Ronda 752 · Comprobar el límite de la consulta de calificaciones
+
+- Seguí los filtros desde el formulario hasta el API y exportación: el servidor autoriza el perfil y filtra estudiante/materia/periodo antes del límite; trae como máximo 201 para detectar desbordamiento; la vista descarta inválidas, limita a 200 y avisa si hay más. Gráfica, tablas, impresión y CSV usan el mismo conjunto visible, y los textos explican que no es un boletín ni necesariamente incluye registros anteriores.
+- No encontré discrepancia entre el conteo, los filtros ni el alcance declarado. `node --check portal/grades-view.js`, `node --check portal/live.js` y `git diff --check` pasan. Revisión estática, sin estudiantes ni notas reales.
+
+### Ronda 753 · Auditar el alcance del módulo de pagos sintético
+
+- Revisé permisos, consulta paginada, validación y presentación: docencia/estudiante no pueden leer pagos; tesorería recibe nombres/IDs necesarios y la consulta queda filtrada por perfil para acudientes; el servidor limita el monto a COP enteros entre 1 y 1.000.000.000, restringe estados/fechas y fija la moneda COP. El módulo advierte que es demostrativo, no procesa pagos ni genera comprobantes o saldos oficiales; no ofrece exportación financiera.
+- No encontré una exposición o afirmación financiera engañosa que requiera cambio. `node --check server/index.js`, `node --check server/validation.js`, `node --check portal/live.js` y `git diff --check` pasan. Revisión estática, sin transacciones reales.
+
+### Ronda 754 · Revisar la paginación de pagos
+
+- Contrasté `GET /api/records/pagos` y el paginador del portal: el servidor consulta por ID descendente con 201 filas de sondeo, entrega máximo 200 y usa el último ID visible como cursor; el cliente conserva cursores por página, valida la forma de la respuesta y etiqueta dirección/cantidad visibles sin inventar un total. Crear un pago reinicia la paginación.
+- No encontré mezcla de páginas ni una afirmación de total completo. `node --check server/index.js`, `node --check portal/live.js` y `git diff --check` pasan. Revisión estática sin sesión financiera ni datos reales.
+
+### Ronda 755 · Contrastar alta/edición financiera con constraints SQL
+
+- Comparé validación Node, campos del formulario y constraints SQL: COP entero positivo con tope, estado enumerado, fecha ISO de calendario y metadatos desconocidos rechazados. La regla temporal del estado se aplica en el servidor usando Bogotá; el esquema estático no intenta codificar una condición que cambia con la fecha. El acceso de escritura sigue restringido por rol y perfil.
+- No encontré discrepancia entre edición, creación y persistencia. `node --check server/index.js`, `node --check server/validation.js` y `git diff --check` pasan. Revisión estática; no se insertaron pagos.
+
+### Ronda 756 · Auditar errores del módulo financiero
+
+- Seguí las rutas de pago y el manejador HTTP: validaciones esperadas devuelven mensajes de dominio acotados; errores de PostgreSQL/runtime responden 503 genérico con request ID y el servidor registra solo el código técnico, sin consulta, parámetros ni datos financieros. Los permisos denegados no confirman si otro perfil tiene pagos.
+- No encontré una respuesta que revele detalles internos o de otro estudiante. `node --check server/index.js`, `node --check server/safe-error.js` y `git diff --check` pasan. Revisión estática, sin provocar fallos ni operar pagos.
+
+### Ronda 757 · Registrar los campos financieros modificados
+
+- Las ediciones de pagos antes aparecían en auditoría como `UPDATE pagos`, sin distinguir si cambiaron título, perfil, monto, vencimiento o estado. Ahora el servidor compara esos campos bajo el bloqueo transaccional del registro y guarda solo la lista de nombres cambiados en la acción de auditoría; no copia montos, fechas ni otros valores. Si no cambió ningún campo, registra `none`.
+- `node --check server/index.js` y `git diff --check` pasan. La consulta de comparación requiere validación sintáctica/funcional con PostgreSQL; no se modificaron pagos reales.
+
+### Ronda 758 · Verificar eventos de alta, edición y eliminación financiera
+
+- Confirmé que creación y eliminación de pagos registran actor y `record_id`; las ediciones añaden el nombre de cada campo alterado, y cambios de comunicado registran cuántas confirmaciones se invalidaron. La vista administrativa presenta actor, fecha, acción e ID relacionado; no incluye valores de pago ni texto del comunicado. El límite de 512 bytes cubre el tamaño de las acciones generadas.
+- Revisión estática de rutas, SQL y vista. `node --check server/index.js` y `git diff --check` pasan. La gramática/comportamiento de la consulta JSONB/ARRAY sigue pendiente de un PostgreSQL real.
+
+### Ronda 759 · Publicar checkpoint de las rondas 750–759
+
+- El checkpoint reúne validación estricta de asignaciones, auditorías de filtros/calificaciones y módulo financiero, y detalle de campos alterados en auditoría de pagos sin almacenar sus valores. Incluye el registro de rondas 750–758; no contiene secretos ni datos de usuarios.
+- `node --check server/index.js`, `node --check server/validation.js`, `node --check server/safe-error.js`, `node --check portal/live.js`, `node --check portal/grades-view.js` y `git diff --check` pasan. Falta verificar en PostgreSQL la consulta de campos modificados; no se usaron datos financieros reales.
