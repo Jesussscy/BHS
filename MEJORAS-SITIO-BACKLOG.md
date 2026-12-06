@@ -4094,3 +4094,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Verifiqué en migraciones que `student_access` tiene clave primaria `(user_id, student_id)`, índice inverso `(student_id, user_id)` y `students.user_id` es único. Las subconsultas de elegibilidad por `user_id` cuentan con índices existentes, por lo que esta ronda no agrega una migración redundante.
 - Queda medir `EXPLAIN ANALYZE` y latencia con una base PostgreSQL de volumen representativo; la lista de perfiles y vínculos en Asignaciones todavía se carga completa y debe ser el siguiente análisis de escalabilidad. La revisión de índices fue estática.
+
+### Ronda 820 · Auditar la carga de perfiles antes de limitarla
+
+- Revisé los consumidores de `/api/students`: además de Asignaciones, `portal/live.js` mantiene el catálogo global para Inicio, módulos académicos y formularios de edición/creación. Por eso no es seguro añadir un límite silencioso a esa ruta ni paginarla sin adaptar los formularios dependientes. Asignaciones también descarga todos los vínculos y arma filtros locales; el siguiente cambio debe dar a administración rutas paginadas explícitas de perfiles/vínculos, con búsqueda y navegación, conservando el contrato de catálogo para los módulos actuales hasta migrarlos con una estrategia de selección completa.
+- No cambié comportamiento en esta ronda. Evidencia: referencias de `/students` en `portal/live.js` y `portal/manage-users.js`, endpoint por rol en `server/index.js`; estado de Git limpio al iniciar. La lista completa sigue siendo un límite de escalabilidad conocido, no un defecto corregido.
+
+### Ronda 821 · Rechazar filtros no admitidos en perfiles
+
+- `GET /api/students` y `GET /api/assignments` rechazan query strings, ya que aún no ofrecen búsqueda/paginación. Añadí comprobaciones de integración para consultas con parámetros desconocidos en ambas rutas. Las respuestas y el acceso por rol permanecen iguales cuando se llaman sin parámetros.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. La integración real no se ejecutó; sigue pendiente migrar Asignaciones a endpoints paginados explícitos y adaptar las pantallas dependientes antes de limitar listas.
+
+### Ronda 822 · Validar el cursor de pagos
+
+- `GET /api/records/pagos` acepta ahora únicamente un `before` sin duplicados; parámetros desconocidos o cursores repetidos se rechazan con 400. Añadí cobertura de integración para ambos casos, manteniendo el uso actual del paginador.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. Falta ejecutar la prueba contra PostgreSQL local; solo se verificó sintaxis y diff.
+
+### Ronda 823 · Validar el cursor de auditoría
+
+- `GET /api/audit` ahora rechaza parámetros distintos de `before` y cursores repetidos, conservando su paginación descendente existente. La prueba de integración cubre query desconocida y cursor duplicado junto con las rutas administrativas revisadas en rondas previas.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. La integración requiere PostgreSQL local y no se ejecutó en esta ronda.
+
+### Ronda 824 · Validar parámetros por módulo académico
+
+- Los GET de colecciones de registros ahora permiten solo los parámetros reconocidos por el módulo: cursor en pagos, filtros de asistencia, filtros de notas, o cursor/paginación en módulos paginados. Rechazan filtros desconocidos y parámetros repetidos. Agregué aserciones de integración para query no reconocida en asistencia y cursor duplicado en tareas; se conserva el conjunto actual de filtros de la interfaz.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. Sin runtime PostgreSQL no se ejecutó la integración; queda verificar que otros clientes no dependan de parámetros ignorados.
+
+### Ronda 825 · Cerrar parámetros del resumen de tareas
+
+- El endpoint `GET /api/dashboard/tasks` ahora rechaza query strings porque el resumen aún no implementa filtros. Añadí una aserción de integración contra un parámetro desconocido. Confirmé que los filtros válidos enviados por el frontend para notas y asistencia permanecen dentro de las listas permitidas de la ronda 824.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. La prueba requiere una instancia local del portal con PostgreSQL; no se ejecutó.
+
+### Ronda 826 · Rechazar query strings en acciones de registro
+
+- Las acciones de registro con sufijo (`read`, `submit`) ahora rechazan query strings, dado que no implementan opciones. Añadí una aserción para la consulta de entrega con parámetro desconocido; la comprobación ocurre antes de buscar/leer el registro.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. No se ejecutó el servidor con PostgreSQL.
+
+### Ronda 827 · Declarar rutas de autenticación sin parámetros
+
+- Login, perfil de sesión, cierre de sesión y cambio de contraseña ahora rechazan query strings. Se agregaron aserciones de integración para `/me`, logout y password con parámetros desconocidos; login usa el mismo guard antes de procesar el cuerpo o tocar el limitador.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. Pruebas reales de sesión/credenciales no ejecutadas en esta ronda.
+
+### Ronda 828 · Cubrir query inválida en login
+
+- Añadí una comprobación de integración directa para `POST /api/auth/login?unexpected=1`; verifica que el servidor rechace la URL antes de procesar credenciales. Las verificaciones autenticadas de `/me`, logout y cambio de contraseña también están incluidas en el flujo de integración.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. La integración todavía requiere una instancia de prueba con PostgreSQL.
+
+### Ronda 829 · Cerrar el contrato de autenticación y cursores
+
+- Revisé el diff y confirmé guardas efectivos en login, `/me`, logout y cambio de contraseña. Al auditar cursores de registros detecté que `before` podía llegar sin `paged=1` y quedar ignorado; ahora esa combinación se rechaza y añadí cobertura de integración junto al cursor duplicado.
+- `node --check server/index.js`, `node --check server/integration.test.js` y `git diff --check` pasan. No se ejecutó integración PostgreSQL; el checkpoint agrupa rondas 820–829.
