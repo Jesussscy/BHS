@@ -33,6 +33,7 @@ jobs:
           --health-retries 10
     env:
       NODE_ENV: development
+      BHS_SETUP_DIAGNOSTICS: "1"
       BHS_ADMIN_DATABASE_URL: postgres://bhs_admin:bhs_ci_only@127.0.0.1:5432/bhs
       DATABASE_URL: postgres://bhs_runtime:bhs_runtime_ci_only@127.0.0.1:5432/bhs
       MIGRATION_DATABASE_URL: postgres://bhs_migrator:bhs_migrator_ci_only@127.0.0.1:5432/bhs

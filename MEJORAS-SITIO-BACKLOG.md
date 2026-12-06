@@ -5260,6 +5260,34 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El log del mismo run muestra `npm audit` con cero vulnerabilidades y las pruebas unitarias previas pasan 17/17.
 
+### Ronda 1113 · Evitar exponer detalles SQL en CI
+
+- El log de setup conserva el mensaje genérico; el diagnóstico opt-in solo emitirá nombre de etapa, clase de error y código seguro.
+
+### Ronda 1114 · Añadir etapas al proceso de migración
+
+- `server/setup.js` marca conexión, validación de roles, migraciones, grants, restricción de auditoría y seed para ubicar fallos futuros.
+
+### Ronda 1115 · Restringir diagnóstico a desarrollo
+
+- `BHS_SETUP_DIAGNOSTICS=1` solo imprime el diagnóstico con `NODE_ENV=development`; producción mantiene salida genérica.
+
+### Ronda 1116 · Activar diagnóstico en CI sintético
+
+- El workflow activa la opción únicamente en su PostgreSQL desechable con datos de prueba.
+
+### Ronda 1117 · Documentar alcance seguro
+
+- `NODE-POSTGRES.md` explica el uso del diagnóstico sin registrar sentencias ni parámetros.
+
+### Ronda 1118 · Verificar regresión del backend
+
+- `npm test` pasa 17/17 y `node --check server/setup.js` no reporta errores.
+
+### Ronda 1119 · Cerrar checkpoint 1110–1119
+
+- La configuración del usuario administrador del servicio ya coincide; se prepara un run nuevo con diagnóstico de etapa seguro para completar el fallo de migración.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

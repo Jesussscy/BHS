@@ -7,6 +7,7 @@ import {migrationFiles,migrationChecksum} from './migration-files.js';
 import {operationalError,safeOperationalError} from './safe-error.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
 let migrationDb=db;
+let operationStage='validación inicial';
 try{
  const setupMode=process.argv[2]||'migrate';
  if(!['migrate','seed'].includes(setupMode)||process.argv.length>3)throw operationalError('Modo inválido. Usa `migrate` o `seed`.');
@@ -22,12 +23,14 @@ try{
  }else if(process.env.NODE_ENV==='production'&&!seedMode)throw operationalError('MIGRATION_DATABASE_URL es obligatoria para migrar en producción; usa un rol distinto al de la API.');
  const demoPassword=process.env.DEMO_PASSWORD;
  if(seedMode&&(!demoPassword||demoPassword.length<12))throw operationalError('Define DEMO_PASSWORD con al menos 12 caracteres.');
- const migrationClient=await migrationDb.connect();
+  operationStage='conexión del rol de migración';
+  const migrationClient=await migrationDb.connect();
  try{
   await migrationClient.query('BEGIN');
   await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
   let quotedAppUser=null;
   if(migrationDb!==db){
+   operationStage='validación de roles y privilegios';
    const appUser=decodeURIComponent(new URL(process.env.DATABASE_URL).username);
    if(!appUser)throw operationalError('DATABASE_URL debe incluir el usuario PostgreSQL de runtime para asignar privilegios.');
    const migrationRole=(await migrationClient.query(`SELECT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(current_user,s.oid,'MEMBER'))) AS elevated,n.nspowner=r.oid AS owns_schema FROM pg_roles r CROSS JOIN pg_namespace n WHERE r.rolname=current_user AND n.nspname='public'`)).rows[0];
@@ -44,6 +47,7 @@ try{
   }
   await migrationClient.query('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
   await migrationClient.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum text');
+  operationStage='aplicación de migraciones';
   const migrationNames=await migrationFiles();
   const recordedNames=(await migrationClient.query('SELECT name FROM schema_migrations')).rows.map(row=>row.name);
   if(recordedNames.some(name=>!migrationNames.includes(name)))throw operationalError('El historial contiene migraciones que no existen en esta versión; no se puede migrar hacia atrás.');
@@ -62,6 +66,7 @@ try{
    }
   }
   if(quotedAppUser){
+   operationStage='grants mínimos del rol runtime';
    await migrationClient.query('REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC');
    await migrationClient.query('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC');
    await migrationClient.query('REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC');
@@ -106,6 +111,7 @@ try{
   }
   await migrationClient.query('COMMIT');
   if(migrationNames.includes('011_audit_action_size.sql')){
+   operationStage='validación de la restricción de auditoría';
    await migrationClient.query('BEGIN');
    await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
    await migrationClient.query("SET LOCAL statement_timeout='5min'");
@@ -114,6 +120,7 @@ try{
   }
  }catch(e){await migrationClient.query('ROLLBACK');throw e;}finally{migrationClient.release();}
  if(seedMode){
+   operationStage='seed de datos sintéticos';
   const c=await db.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(48273619)');
    const migrationNames=await migrationFiles();
    const applied=new Map((await c.query('SELECT name,checksum FROM schema_migrations')).rows.map(row=>[row.name,row.checksum]));
@@ -146,4 +153,11 @@ try{
   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
  }
  console.log('Migración aplicada.');
-}catch(e){console.error(safeOperationalError(e,'No se pudo completar la operación de base de datos.'));process.exitCode=1;}finally{const closing=await Promise.allSettled((migrationDb===db?[db]:[migrationDb,db]).map(pool=>pool.end()));if(closing.some(result=>result.status==='rejected')){console.error('No se pudieron cerrar todos los pools PostgreSQL.');process.exitCode=1;}}
+ }catch(e){
+  if(process.env.BHS_SETUP_DIAGNOSTICS==='1'&&process.env.NODE_ENV==='development'){
+   const type=typeof e?.name==='string'?e.name.replace(/[^A-Za-z]/g,'').slice(0,40):'Error';
+   const code=typeof e?.code==='string'&&/^[A-Z0-9_]{1,16}$/.test(e.code)?e.code:'sin-codigo';
+   console.error(`Diagnóstico setup: etapa=${operationStage}; tipo=${type}; código=${code}.`);
+  }
+  console.error(safeOperationalError(e,'No se pudo completar la operación de base de datos.'));process.exitCode=1;
+ }finally{const closing=await Promise.allSettled((migrationDb===db?[db]:[migrationDb,db]).map(pool=>pool.end()));if(closing.some(result=>result.status==='rejected')){console.error('No se pudieron cerrar todos los pools PostgreSQL.');process.exitCode=1;}}

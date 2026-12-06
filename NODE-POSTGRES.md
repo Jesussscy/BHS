@@ -16,6 +16,8 @@ Requiere Node.js 22 o posterior, `NODE_ENV=development` o `NODE_ENV=production` 
 
 La configuración local de `.env.example` usa una única cuenta PostgreSQL de loopback para la base sintética; por eso no reproduce la separación de privilegios de producción. La migración de producción configura un rol dueño de esquema y un rol runtime restringido. No reutilizar la cuenta local de demostración en el VPS.
 
+Si una migración local falla, se puede definir `BHS_SETUP_DIAGNOSTICS=1` junto con `NODE_ENV=development` para registrar solo la etapa, el tipo de excepción y el código SQLSTATE; no escribe mensajes SQL ni parámetros.
+
 1. Ejecutar `npm ci` para instalar exactamente las versiones registradas en `package-lock.json`.
 2. Copiar `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`).
 3. Definir `DEMO_PASSWORD` con una contraseña exclusiva de prueba de al menos 12 caracteres. No compartirla ni usar claves reales.
