@@ -5428,6 +5428,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La verificación remota reemplazó la limitación del Docker/WSL local para este checkpoint; la prueba con usuarios/datos reales del colegio sigue siendo una etapa posterior.
 
+### Ronda 1155 · Priorizar riesgo de backend
+
+- El trabajo de esta ronda se limita a estabilidad y seguridad del backend para una demostración técnica; no modifica presentación visual.
+
+### Ronda 1156 · Revisar solicitudes de privacidad
+
+- Revisé contrato de creación, listado, respuesta a aclaraciones, gestión administrativa, versionado optimista e identidad del módulo.
+
+### Ronda 1157 · Cubrir radicación sintética
+
+- La integración HTTP ahora crea una solicitud sintética autenticada y comprueba su estado inicial `identity_check`.
+
+### Ronda 1158 · Comprobar límites de roles
+
+- El test confirma que el solicitante no administra estados y que la administración recibe el historial de eventos.
+
+### Ronda 1159 · Limitar datos expuestos
+
+- La prueba comprueba que las respuestas del solicitante no incluyan la nota interna administrativa, incluso cuando se muestra una resolución.
+
+### Ronda 1160 · Validar requisitos de transición
+
+- Se verifica que el estado `awaiting_information` requiera una explicación visible para el solicitante.
+
+### Ronda 1161 · Probar concurrencia del trámite
+
+- Se cubre conflicto `409` con versión obsoleta, para impedir sobrescritura de una solicitud modificada concurrentemente.
+
+### Ronda 1162 · Cubrir respuesta del solicitante
+
+- La aclaración del solicitante mueve el trámite a `in_review`; el endpoint rechaza una segunda respuesta fuera de estado.
+
+### Ronda 1163 · Exigir identidad antes de responder
+
+- La integración prueba que no se marca `answered` sin identidad verificada y que una respuesta válida queda visible al solicitante.
+
+### Ronda 1164 · Validar el checkpoint de privacidad
+
+- `node --check server/integration.test.js`, `npm test` (17/17) y `git diff --check` pasaron. La integración HTTP/PostgreSQL aún debe ejecutarse en CI o contra la base sintética local; el registro sintético queda en estado de respuesta en esa base.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

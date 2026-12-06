@@ -89,6 +89,68 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  assert.equal((await request(teacher,'/api/me')).status,200);
  assert.equal((await request(guardian,'/api/me')).status,200);
 
+ const privacyRequest=await request(guardian,'/api/privacy-requests','POST',{
+  requestType:'consulta',right:'acceso',details:'Solicitud sintética de integración para validar el historial y los permisos.'
+ });
+ assert.equal(privacyRequest.status,201);
+ const privacyRequestCreated=await privacyRequest.json();
+ assert.ok(Number.isSafeInteger(privacyRequestCreated.id)&&privacyRequestCreated.id>0);
+ assert.equal(privacyRequestCreated.status,'identity_check');
+ assert.equal((await request(guardian,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
+  version:1,status:'in_review',identityVerified:false,internalNote:'Revisión sintética de integración',resolution:''
+ })).status,403,'El solicitante no puede administrar el estado de su solicitud.');
+ const requesterPrivacyPage=await request(guardian,'/api/privacy-requests');
+ assert.equal(requesterPrivacyPage.status,200);
+ const requesterPrivacyItems=(await requesterPrivacyPage.json()).items;
+ const ownPrivacyRequest=requesterPrivacyItems.find(item=>item.id===privacyRequestCreated.id);
+ assert.ok(ownPrivacyRequest);
+ assert.equal(ownPrivacyRequest.details,'Solicitud sintética de integración para validar el historial y los permisos.');
+ assert.equal(Object.hasOwn(ownPrivacyRequest,'internal_note'),false,'El solicitante no debe recibir la nota interna de administración.');
+ assert.equal((await request(admin,'/api/privacy-requests?unexpected=1')).status,400);
+ const adminPrivacyPage=await request(admin,'/api/privacy-requests');
+ assert.equal(adminPrivacyPage.status,200);
+ const adminPrivacyItems=(await adminPrivacyPage.json()).items;
+ const managedPrivacyRequest=adminPrivacyItems.find(item=>item.id===privacyRequestCreated.id);
+ assert.ok(managedPrivacyRequest);
+ assert.ok(Array.isArray(managedPrivacyRequest.events));
+ assert.ok(managedPrivacyRequest.events.some(event=>event.event_type==='created'));
+ assert.equal((await request(admin,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
+  version:1,status:'awaiting_information',identityVerified:false,internalNote:'Se requiere información adicional',resolution:''
+ })).status,400,'No se debe solicitar información sin explicar qué falta.');
+ const awaitingInformation=await request(admin,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
+  version:1,status:'awaiting_information',identityVerified:false,internalNote:'Validación sintética; se solicita aclaración.',resolution:'Aporta una aclaración adicional para continuar con esta solicitud.'
+ });
+ assert.equal(awaitingInformation.status,200);
+ const awaitingBody=await awaitingInformation.json();
+ assert.equal(awaitingBody.status,'awaiting_information');
+ assert.equal(awaitingBody.version,2);
+ assert.equal((await request(admin,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
+  version:1,status:'in_review',identityVerified:false,internalNote:'Escritura obsoleta',resolution:''
+ })).status,409,'La versión obsoleta debe producir conflicto y no sobrescribir el trámite.');
+ assert.equal((await request(guardian,'/api/privacy-requests/'+privacyRequestCreated.id,'POST',{
+  details:'Aclaración sintética enviada por el solicitante para continuar la prueba.'
+ })).status,200);
+ assert.equal((await request(guardian,'/api/privacy-requests/'+privacyRequestCreated.id,'POST',{
+  details:'No debe aceptar una segunda aclaración después del cambio de estado.'
+ })).status,409);
+ const answered=await request(admin,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
+  version:3,status:'answered',identityVerified:false,internalNote:'Revisión sintética finalizada.',resolution:'Respuesta sintética registrada para validar el flujo de integración.'
+ });
+ assert.equal(answered.status,409,'No debe marcarse respondida sin verificación de identidad.');
+ const verifiedAnswer=await request(admin,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
+  version:3,status:'answered',identityVerified:true,internalNote:'Identidad verificada manualmente para este registro sintético.',resolution:'Respuesta sintética registrada para validar el flujo de integración.'
+ });
+ assert.equal(verifiedAnswer.status,200);
+ const answeredBody=await verifiedAnswer.json();
+ assert.equal(answeredBody.status,'answered');
+ assert.equal(answeredBody.version,4);
+ const answeredRequesterPage=await request(guardian,'/api/privacy-requests');
+ assert.equal(answeredRequesterPage.status,200);
+ const answeredRequesterItem=(await answeredRequesterPage.json()).items.find(item=>item.id===privacyRequestCreated.id);
+ assert.ok(answeredRequesterItem);
+ assert.equal(answeredRequesterItem.resolution,'Respuesta sintética registrada para validar el flujo de integración.');
+ assert.equal(Object.hasOwn(answeredRequesterItem,'internal_note'),false);
+
  const invalidLoginQuery=await fetch(origin+'/api/auth/login?unexpected=1',{
   method:'POST',
   headers:{Origin:origin,'Content-Type':'application/json'},
