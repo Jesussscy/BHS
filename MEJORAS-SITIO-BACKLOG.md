@@ -5288,6 +5288,14 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La configuración del usuario administrador del servicio ya coincide; se prepara un run nuevo con diagnóstico de etapa seguro para completar el fallo de migración.
 
+### Ronda 1120 · Ubicar el fallo de migración por etapa
+
+- El diagnóstico opt-in localizó un `ReferenceError` dentro de `grants mínimos del rol runtime`.
+
+### Ronda 1121 · Corregir el alcance del usuario runtime
+
+- `appUser` se conservaba dentro del bloque que valida roles, pero se reutilizaba después al conceder permisos; ahora vive en el alcance de toda la transacción.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

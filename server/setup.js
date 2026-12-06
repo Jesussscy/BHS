@@ -28,10 +28,10 @@ try{
  try{
   await migrationClient.query('BEGIN');
   await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
-  let quotedAppUser=null;
+  let quotedAppUser=null,appUser=null;
   if(migrationDb!==db){
    operationStage='validación de roles y privilegios';
-   const appUser=decodeURIComponent(new URL(process.env.DATABASE_URL).username);
+   appUser=decodeURIComponent(new URL(process.env.DATABASE_URL).username);
    if(!appUser)throw operationalError('DATABASE_URL debe incluir el usuario PostgreSQL de runtime para asignar privilegios.');
    const migrationRole=(await migrationClient.query(`SELECT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(current_user,s.oid,'MEMBER'))) AS elevated,n.nspowner=r.oid AS owns_schema FROM pg_roles r CROSS JOIN pg_namespace n WHERE r.rolname=current_user AND n.nspname='public'`)).rows[0];
    if(!migrationRole||migrationRole.elevated||!migrationRole.owns_schema)throw operationalError('El rol de migración debe ser propietario de public, sin superusuario ni privilegios de clúster.');
