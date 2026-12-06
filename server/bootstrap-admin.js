@@ -4,6 +4,7 @@ import {hashPassword} from './security.js';
 import {userInput} from './validation.js';
 import {databaseTarget} from './database-target.js';
 import {migrationFiles,migrationChecksum} from './migration-files.js';
+import {safeOperationalError} from './safe-error.js';
 
 let pool=null,client=null,inTransaction=false;
 try{
@@ -34,5 +35,5 @@ try{
  await client.query("INSERT INTO audit(user_id,action) VALUES($1,'BOOTSTRAP initial admin')",[user.id]);
  await client.query('COMMIT');inTransaction=false;
  console.log(`Administrador inicial creado (ID ${user.id}). Elimina las variables temporales de bootstrap del entorno.`);
-}catch(error){if(client&&inTransaction)try{await client.query('ROLLBACK');}catch{}console.error(error.message||'No se pudo crear el administrador inicial.');process.exitCode=1;}
+}catch(error){if(client&&inTransaction)try{await client.query('ROLLBACK');}catch{}console.error(safeOperationalError(error,'No se pudo crear el administrador inicial.'));process.exitCode=1;}
 finally{client?.release();try{await pool?.end();}catch{console.error('No se pudo cerrar el pool PostgreSQL.');process.exitCode=1;}}

@@ -3097,3 +3097,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La lista compartida de `/api/students` devolvía grado y sede a tesorería, aunque el módulo financiero solo necesita identificar al estudiante para vincular el pago. Ahora ese rol recibe únicamente ID/nombre; los roles de gestión conservan los campos necesarios para asignaciones y perfiles. El selector acepta respuesta sin grado.
 - Verificación estática: `node --check server/index.js`, `node --check portal/live.js`, `git diff --check` y revisión de consumos de `grade`/`site`; no se probó la API con PostgreSQL/roles.
+
+### Ronda 620 · Revisar rutas alternativas del rol financiero
+
+- Seguí las rutas `/api/records`, `/api/dashboard/tasks`, entrega/lectura de comunicados, `/api/students`, asignaciones y pagos. `canWrite` limita tesorería a `pagos`; las rutas académicas la rechazan y los writes vuelven a comprobar el rol actual bajo `lockActor`/transacción. Las lecturas de pagos bloquean docentes/estudiantes y el query mantiene filtro por estudiante para acudientes. No encontré bypass por una ruta alternativa.
+- Evidencia: inspección estática de `server/index.js` y `server/security.js`. No se probaron peticiones con sesiones por rol ni cambios de permisos concurrentes contra PostgreSQL.
+
+### Ronda 621 · Revisar traversal y exposición de archivos estáticos
+
+- Inspeccioné el flujo de rutas de archivos en `server/index.js`: decodifica el pathname una vez, exige una forma/extensión de lista permitida, rechaza `..`, calcula ruta dentro del root y compara `realpath` con la ruta candidata antes de leer. No encontré traversal bajo el modelo de despliegue actual; el contenedor también es de solo lectura. No relajé ni dupliqué una lista que ya restringe recursos.
+- Evidencia estática; falta fuzzing HTTP con variantes de encoding y validar el mismo flujo en el sistema de archivos/topología real de producción. No se ejecutaron pruebas automatizadas.
+
+### Ronda 622 · Revocar privilegios PostgreSQL expuestos a PUBLIC
+
+- Los chequeos anteriores validaban permisos efectivos del rol runtime, pero una capacidad CRUD permitida al runtime podía provenir de un grant a `PUBLIC`, abriendo la misma acción a otros roles del servidor con acceso al esquema. El setup ahora revoca privilegios de `PUBLIC` en tablas, secuencias y funciones existentes en `public`, revoca los privilegios predeterminados para objetos futuros del rol de migración y rechaza funciones de `public` no poseídas por el rol de migración o ejecutables por runtime. Readiness detecta grants públicos efectivos en ACL de relaciones, secuencias y funciones, ejecución de funciones y propiedad de funciones, y mantiene 503 si reaparecen. El runbook aclara que el esquema `public` debe reservarse para la aplicación.
+- Verificación estática: `node --check server/setup.js`, `node --check server/index.js` y `git diff --check`; falta probar `aclexplode`/`acldefault`, ACL heredadas, migración/reintento y creación de objetos en las versiones de PostgreSQL soportadas.
+
+### Ronda 623 · Revocar defaults globales, no solo por esquema
+
+- Contrasté el guard con la documentación oficial de `ALTER DEFAULT PRIVILEGES`: los ACL por esquema se suman a los globales, y una revocación por esquema no puede neutralizar un grant global; además las funciones reciben `EXECUTE` para `PUBLIC` por defecto. Cambié las tres revocaciones de defaults a globales para el rol de migración (tablas, secuencias y funciones) y aclaré que ese rol debe reservarse para esta app, pues el cambio cubre objetos que cree en cualquier esquema. Se mantienen las revocaciones de ACL para objetos existentes en `public` y el chequeo de readiness.
+- Evidencia: documentación oficial PostgreSQL sobre [ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html), líneas de reglas global/per-schema y ejemplo de revoke global. `node --check server/setup.js`, `node --check server/index.js` y diff whitespace pasan; falta validar el resultado en una base PostgreSQL limpia y una con ACLs heredadas.
+
+### Ronda 624 · Detectar grants públicos por columna
+
+- La revocación de todos los privilegios sobre tablas existentes también elimina los grants de columna correspondientes, según la referencia oficial de `REVOKE`. Readiness no consultaba `pg_attribute.attacl`, así que un grant público posterior limitado a una columna podía pasar inadvertido. Añadí esa ACL a `public_object_privilege_drift`; si se reintroduce, `/ready` queda en 503.
+- Evidencia: [REVOKE en PostgreSQL](https://www.postgresql.org/docs/current/sql-revoke.html) confirma el comportamiento de la revocación a nivel tabla y la sintaxis separada para columnas. La verificación estática se registra en la ronda 625; aún no se ha ejecutado contra PostgreSQL.
+
+### Ronda 625 · Cerrar verificación estática del guard de ACL
+
+- Revisé que el readiness inspeccione sólo atributos de columnas activas (`attnum > 0`, `NOT attisdropped`) de tablas, particiones, vistas y vistas materializadas dentro de `public`. Una ACL nula no produce grants al expandirse. Actualicé `NODE-POSTGRES.md` para documentar que la guardia cubre también columnas.
+- `node --check server/index.js`, `node --check server/setup.js` y `git diff --check` pasan. `psql` no está instalado; por tanto la consulta SQL y la migración siguen sin ejecución real en PostgreSQL. No ejecuté pruebas automatizadas.
+
+### Ronda 626 · Evitar falso positivo por propiedad de funciones
+
+- La verificación de ejecución efectiva en funciones públicas también veía el `EXECUTE` implícito del dueño como si fuera un grant. Ahora esa rama excluye al dueño y a los miembros de su rol; los grants directos o heredados desde otros roles siguen bloqueando readiness, y las ACL explícitas de `PUBLIC` continúan detectándose aparte. Esto evita degradar una base local donde runtime y dueño coinciden sin debilitar el control en producción, que exige roles separados y prohíbe propiedad al runtime.
+- Verificación estática: `node --check server/index.js`, `node --check server/setup.js` y `git diff --check` pasan. `psql` no está instalado, así que la semántica de `pg_has_role` y la consulta completa siguen sin validación en una instancia PostgreSQL real. No ejecuté pruebas automatizadas.
+
+### Ronda 627 · Revisar atomicidad y recuperación de migraciones
+
+- Seguí el ciclo de `server/setup.js` y `migration-files.js`: toma advisory lock transaccional, aplica cada migración y escribe su checksum dentro de la misma transacción; un error revierte los cambios y el ledger. La validación de la restricción de auditoría se separa deliberadamente en otra transacción acotada a cinco minutos; si falla, el archivo ya queda en el ledger y el siguiente `db:migrate` vuelve a intentar la validación pendiente. No encontré una ventana de historial marcado como aplicado con su SQL revertido.
+- Revisión estática de `server/setup.js`, `server/migration-files.js` y migración 011; no se conectó a PostgreSQL ni se simularon interrupciones.
+
+### Ronda 628 · Evitar datos sensibles en errores operativos
+
+- `db:migrate` y `db:bootstrap-admin` imprimían `error.message` íntegro ante fallos de PostgreSQL/infraestructura; PostgreSQL puede adjuntar detalles con valores de filas. Añadí un formateador común que conserva códigos de error seguros y reemplaza mensajes con código por una instrucción para consultar el registro protegido. Los errores de configuración/validación propios, que no incluyen códigos externos, mantienen su mensaje útil.
+- `node --check server/safe-error.js`, `server/setup.js` y `server/bootstrap-admin.js`, más `git diff --check`, pasan. No ejecuté pruebas ni comandos contra la base.
+
+### Ronda 629 · Revisar expiración y revocación de sesiones
+
+- Seguí el flujo de `/api`: cada solicitud autentica el hash de cookie contra una sesión no vencida, con actividad reciente, y una cuenta activa; cookies inválidas se limpian. Logout elimina la sesión actual. Cambio de contraseña revoca todas las sesiones de la cuenta, y cambios administrativos de rol, estado, correo o contraseña también las revocan. Las escrituras de módulos/usuarios revalidan el actor dentro de una transacción antes de modificar datos. No vi una ruta que conserve acceso en solicitudes nuevas después de revocar una sesión.
+- Revisión estática de `server/index.js`; no se probaron concurrencia ni revocación HTTP real contra PostgreSQL. `node --check server/index.js`, `server/setup.js`, `server/bootstrap-admin.js`, `server/safe-error.js` y `git diff --check` pasan.
