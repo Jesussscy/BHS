@@ -17,6 +17,8 @@ Requiere Node.js 22 o posterior, `NODE_ENV=development` o `NODE_ENV=production` 
 5. Ejecutar `npm run db:migrate` y `npm run db:seed`.
 6. Ejecutar `npm start` y abrir `http://localhost:3000/portal/index.html`.
 
+No abras `portal/index.html` con doble clic (`file://`): los módulos JavaScript y las llamadas a `/api` requieren el origen HTTP del servidor. Si se abre así, la pantalla muestra un aviso con la ruta correcta; con `npm start`, ese aviso permanece oculto.
+
 Compose requiere `POSTGRES_PASSWORD` y `.env.example` trae una clave de demostración exclusiva para desarrollo local. La imagen de PostgreSQL usa esta variable solo al inicializar un volumen vacío: cambiarla después no cambia la clave guardada en el servidor. Para rotar una base existente, cambia primero la clave del rol dentro de PostgreSQL (por ejemplo, con `docker compose exec database psql -U bhs -d bhs` y el comando interactivo `\password bhs`), actualiza `POSTGRES_PASSWORD` y `DATABASE_URL` en `.env` y reinicia la aplicación. No borres el volumen para sincronizar claves: eso elimina la base local.
 
 No abrir el HTML directamente ni usar Live Server para este portal: la API necesita el servidor Node. Ajustar APP_ORIGIN si cambia el puerto. Si PostgreSQL ya está instalado, ajustar DATABASE_URL y omitir Docker.
@@ -77,6 +79,7 @@ Las respuestas `429` por exceso de intentos de login o consultas de salud incluy
 - Sesión máxima de 8 horas e inactividad de 30 minutos. Cambio de contraseña revoca todas las sesiones.
 - Protección CSRF por token de sesión y comprobación de origen en escrituras.
 - Limitador de login por IP+correo y por IP; las claves de ventana usan HMAC con `RATE_LIMIT_SECRET`, no se guardan las direcciones ni correos en claro.
+- El limitador de `/api/health` usa la IP validada por el proxy, pero conserva solo su HMAC en memoria por la ventana, no la IP literal.
 - El driver PostgreSQL aplica un límite explícito de 100.000 iteraciones SCRAM para rechazar desafíos de autenticación desproporcionados que podrían consumir CPU del proceso Node.
 - Autorización por rol y estudiante en el servidor; consultas parametrizadas y límite de tamaño de petición.
 - Auditoría transaccional de altas, ediciones y bajas de registros.

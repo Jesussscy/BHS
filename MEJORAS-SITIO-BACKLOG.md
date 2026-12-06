@@ -2658,6 +2658,56 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - El backend no borra usuarios, estudiantes, recibos ni entregas, y no actualiza asignaciones ni recibos. Tras otorgar los permisos directos de la app, el setup ahora revoca esas operaciones innecesarias; rechaza si siguen efectivas por membresía o grants heredados. `/api/health` también marca deriva si reaparecen en producción.
 - Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné las rutas SQL para confirmar que no requieran esas operaciones. No se ejecutaron flujos CRUD contra PostgreSQL real.
 
+### Ronda 531 · Compartir y cachear brevemente readiness
+
+- `/api/health` ejecutaba el escaneo completo de privilegios PostgreSQL por cada solicitud aceptada. Añadí caché de 2 segundos y single-flight: solicitudes concurrentes comparten una consulta y ráfagas breves no compiten tanto con las consultas del portal. Los errores de la consulta no quedan cacheados; una respuesta puede tardar hasta dos segundos en reflejar cambios de ACL o migraciones.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que las llamadas concurrentes compartan la promesa, el snapshot venza en 2 s y `finally` libere la promesa tras éxito o error. No se hizo carga ni prueba del endpoint con PostgreSQL.
+
+### Ronda 532 · No conservar IP literal en limitador de salud
+
+- El limitador público de `/api/health` mantenía la IP del visitante como clave de un `Map` en memoria durante la ventana de 60 s. Ahora utiliza `privateDigest('health|' + IP)`, el HMAC con secreto ya usado para intentos de login, sin cambiar el límite ni el comportamiento de la cuota.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que `Map.get/set` usan la clave HMAC y la limpieza sigue funcionando sobre sus entradas. No se probó el limitador en servidor activo.
+
+### Ronda 533 · Explicar el bloqueo al abrir el portal como archivo local
+
+- La pantalla de acceso abría sin CSS ni JavaScript funcional cuando se hacía doble clic en `portal/index.html`; los módulos fallan bajo `file://` por el origen `null`, como en el error compartido. Añadí un aviso accesible que aparece solo con `file://`, recomienda seguir el arranque local y abrir `http://localhost:3000/portal/index.html`, y permití servir su pequeño script clásico por la lista cerrada del servidor. Con HTTP normal el aviso permanece oculto.
+- Documenté por qué no se debe abrir el HTML directamente. Verificación estática: `node --check server/index.js`, `node --check portal/file-protocol.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que el recurso quedó permitido y que no se añadió JavaScript inline. No se inició PostgreSQL ni se comprobó el aviso en navegador.
+
+### Ronda 534 · Evitar el envío del formulario fuera del servidor
+
+- Extendí la advertencia de `file://`: el acceso local ahora intercepta el envío del formulario y muestra el mismo origen HTTP requerido en el estado accesible, en vez de intentar navegar a una ruta `/api` que no existe bajo el protocolo de archivos. En el origen servido normalmente, el manejador no cambia el formulario.
+- Verificación estática: inspeccioné el guard por protocolo y el `preventDefault` limitado al origen `file:`; `node --check portal/file-protocol.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se ejecutó el formulario en navegador.
+
+### Ronda 535 · Mantener el escudo compacto sin CSS
+
+- La imagen del login declaraba 180×180 px y dependía de `live.css` para mostrarse a 64×64; si la hoja no carga durante una apertura `file://`, el logo desplaza el formulario y hace que la pantalla se vea más rota. Ahora el HTML declara el tamaño compacto; CSS conserva el mismo tamaño cuando sí está activo.
+- Verificación estática: confirmé que atributos HTML y CSS coinciden en 64×64, y que el archivo de imagen existe. No se hizo inspección en navegador.
+
+### Ronda 536 · Devolver la página 404 del sitio en navegaciones
+
+- Las rutas HTML inexistentes se respondían como JSON aunque el repositorio tiene una página 404 propia. El servidor ahora devuelve la página pública en navegaciones HTML GET/HEAD. Recursos faltantes como CSS, JS e imágenes y rutas `/api` mantienen sus respuestas existentes; HEAD no envía cuerpo.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé las condiciones de método, Accept, exclusión de API y estado/cabecera. No se hizo petición HTTP contra un servidor activo.
+
+### Ronda 537 · Corregir el filtro de API en el manejador de 404
+
+- La revisión del nuevo manejador encontró que intentaba leer `isApiPath`, una constante local del bloque `try`; en tiempo de ejecución eso podía lanzar `ReferenceError` dentro del propio `catch`. La exclusión ahora consulta el `pathname` que sí está disponible en ese ámbito.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que la detección opcional cubra rutas normales y `pathname` indefinido sin ocultar errores API. No se hizo petición HTTP.
+
+### Ronda 538 · 404 independiente para las rutas privadas del portal
+
+- La página pública 404 incluye estilos inline que la política CSP del portal bloquea; reutilizarla dentro de `/portal/` dejaría el error sin su diseño. Añadí `portal/not-found.html` con CSS local, navegación de regreso al acceso y `noindex`; el servidor la carga al iniciar y la selecciona solo para rutas HTML 404 del portal. Las demás páginas inexistentes usan la 404 pública; API y recursos no HTML conservan su respuesta.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que la nueva página no contiene scripts ni estilos inline y carga `/portal/live.css`. No se probó por HTTP ni navegador.
+
+### Ronda 539 · Marcar todas las 404 HTML como no indexables
+
+- La página 404 ya llevaba meta `noindex`, pero los crawlers pueden rechazar el HTML, y las rutas inválidas del portal son internas. La respuesta HTTP 404 ahora añade `X-Robots-Tag: noindex, nofollow, noarchive` junto a `Cache-Control: no-store`, para las páginas públicas y del portal. La API y recursos ausentes no HTML no cambian.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que la cabecera se aplica solo al ramo de 404 HTML GET/HEAD. No se consultó un crawler ni servidor activo.
+
+### Ronda 540 · Checkpoint de mejoras 531–539
+
+- Checkpoint solicitado cada diez rondas: agrupar las rondas 531–539 en la rama `codex/checkpoint-490`, conservando `main` sin cambios. La ronda 540 documenta la publicación de este commit.
+- Antes de publicar: pasan `node --check server/index.js`, `node --check portal/file-protocol.js` y `git -c core.whitespace=cr-at-eol diff --check`. No se ejecutaron pruebas funcionales ni se inició PostgreSQL.
+
 ### Ronda 530 · Checkpoint de backend y seguridad
 
 - Publico el checkpoint acumulado de las rondas 521–529 en la rama `codex/checkpoint-490`; el siguiente checkpoint corresponde a la ronda 540. Se mantiene fuera de `main` mientras backend Node/VPS y despliegue estático Vercel sigan separados.
