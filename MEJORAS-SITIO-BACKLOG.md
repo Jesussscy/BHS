@@ -2474,4 +2474,6 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ## Control de versiones
 
 - Preferencia del usuario: crear y subir un commit cada 10 rondas del backlog para llevar control de los cambios del sitio.
-- Próximo punto de control: al terminar la ronda 490. Agrupar los cambios revisados de las rondas 481–490 y comprobar `git status` antes del commit; no incluir `.env`, datos de prueba, volcados ni cambios ajenos sin revisar. El remoto actual `origin` es el repositorio BHS indicado por el usuario; comprobar rama, diff y destino antes de hacer push.
+- Checkpoint de ronda 490: commit creado y rama `codex/checkpoint-490` subida a `origin`; incluyó los 90 archivos que estaban acumulados en el árbol de trabajo, no solo las rondas 481–490. No se subió `.env` (no existía) ni volcados/datos locales. `main` no se actualizó para evitar activar el despliegue estático de Vercel, que no ejecuta el backend Node.
+- Revisión del checkpoint: 51 archivos JavaScript pasaron `node --check`; `git diff --cached --check` pasó tratando CRLF como fin de línea de Windows. Sin prueba de PostgreSQL, revisión visual completa ni auditoría de dependencias en red.
+- Próximo punto de control: al terminar la ronda 500. Comprobar `git status`, excluir secretos/datos locales, revisar el diff y confirmar rama/destino antes del commit y push. Mantener `main` sin cambios hasta resolver el despliegue real del backend.
