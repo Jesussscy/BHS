@@ -4442,3 +4442,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 899 · Cerrar checkpoint 890–899
 
 - La revisión final confirma cambio en parser, registro de ronda y ausencia de nuevas dependencias. La sintaxis y el diff pasan; no se probó la ruta con un servidor conectado a base real.
+
+### Ronda 900 · Revisar exportaciones y privacidad
+
+- Revisé el API y los CSV activos de notas/asistencia: respuestas autenticadas llevan `private, no-store`; las exportaciones limitan el alcance visible, neutralizan celdas que iniciarían fórmulas y advierten que contienen información personal. No encontré una corrección concreta en ese flujo.
+
+### Ronda 901 · Revisar textos que llegan a PostgreSQL
+
+- La validación central aceptaba NUL escrito como escape JSON (`\u0000`) en varios campos. PostgreSQL no permite guardar el carácter de código cero en tipos `text`; esos valores alcanzaban la consulta y podían responder como error interno en vez de validación 400.
+
+### Ronda 902 · Añadir detección reutilizable de NUL
+
+- Añadí `hasNullByte` a `server/validation.js` para detectar el carácter NUL sin bloquear tildes, emojis, saltos de línea ni tabulaciones válidas.
+
+### Ronda 903 · Validar campos comunes de texto
+
+- El helper `text()` ahora rechaza NUL; cubre nombre/correo de usuario y materias usadas en metadatos. La validación de perfil también aplica la regla a nombre, grado y sede.
+
+### Ronda 904 · Validar textos de registros académicos
+
+- `validateRecord` rechaza NUL en título y detalle antes de abrir transacción; el contenido de entregas de tareas también se valida antes de tomar conexión SQL.
+
+### Ronda 905 · Validar correo durante el login
+
+- El endpoint de login ahora rechaza correo con NUL como credencial inválida 400 antes de construir la consulta PostgreSQL; la contraseña sigue admitiendo cualquier texto permitido por longitud porque se procesa con scrypt y no se almacena como `text`.
+
+### Ronda 906 · Confirmar que no se generaliza a controles
+
+- La corrección solo prohíbe U+0000, que PostgreSQL no puede almacenar en `text`; no recorta ni elimina controles silenciosamente y conserva la validación explícita existente de cada campo.
+
+### Ronda 907 · Revisar alcance de parámetros SQL
+
+- Recorrí los campos dinámicos enviados a PostgreSQL desde API: perfil, usuarios, correo de login, títulos/detalles, materias y entregas quedan cubiertos por validaciones; fechas/estados/IDs ya usan formatos cerrados. No se añadieron queries ni privilegios.
+
+### Ronda 908 · Comprobación estática
+
+- `node --check` pasa para `server/index.js`, `server/security.js` y `server/validation.js`; `git diff --check` pasa. No ejecuté pruebas automatizadas ni una conexión PostgreSQL.
+
+### Ronda 909 · Cerrar checkpoint 900–909
+
+- Revisaré el diff final y guardaré el checkpoint en `main`, como indicó el usuario. La rama local ya sigue `origin/main`.
