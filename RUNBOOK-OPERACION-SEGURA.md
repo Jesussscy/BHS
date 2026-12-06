@@ -26,6 +26,12 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 - Revisar subencargados, cambios de región, retención, bases nuevas, solicitudes y autorizaciones.
 - Confirmar que contenido, contactos y calendarios siguen aprobados y vigentes.
 
+## Capacidad inicial del VPS
+
+Antes de fijar límites de CPU/RAM o aumentar `DB_POOL_MAX` y `MAX_IN_FLIGHT_REQUESTS`, registrar la capacidad real del host y de PostgreSQL, además de qué otros servicios comparten recursos. En una prueba con datos sintéticos y tráfico representativo, medir por separado el portal, PostgreSQL y el proxy: CPU, memoria máxima, reinicios/OOM, latencia y errores HTTP, conexiones activas/máximas de PostgreSQL y solicitudes rechazadas por saturación. Usar `docker stats` para el consumo de contenedores; obtener métricas de la base con el panel/API de su proveedor o con una cuenta de monitoreo de solo lectura. No exponer métricas ni `pg_stat_activity` públicamente.
+
+Calcular el presupuesto de conexiones como `DB_POOL_MAX × procesos Node + migración/operación + reserva del proveedor`, y dejarlo por debajo del máximo efectivo de PostgreSQL. Cada proceso tiene su propio pool. Ajustar el límite de solicitudes activas según la memoria medida y el pool disponible; no asumir que más concurrencia mejora el rendimiento. Repetir la medición después de cada cambio de VPS, proveedor, número de réplicas o módulos. Registrar fecha, versión, carga usada, pico medido, valores configurados y resultado; si todavía no existe VPS, mantener estos límites como pendientes y no prometer capacidad de producción.
+
 ## Incidente de seguridad o privacidad
 
 1. Cualquier persona reporta al canal interno `[teléfono/correo]`; no borrar logs ni reiniciar sin preservar evidencia cuando sea seguro.

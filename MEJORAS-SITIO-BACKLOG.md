@@ -4244,3 +4244,41 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Este checkpoint agrupa optimización de búsquedas vacías, validación de páginas iniciales y siguientes para Usuarios/Perfiles/Asignaciones, contratos de respuesta y revisión de rutas legacy.
 - Los chequeos estáticos de servidor, frontend, integración y diff pasan. El SQL de listados y las pruebas con más de 100 filas siguen pendientes de PostgreSQL; el entorno local no tiene `psql` ni daemon Docker activo.
+
+### Ronda 850 · Revisar límites de conexiones PostgreSQL
+
+- La API ya configura pool por proceso (`DB_POOL_MAX=10` por defecto, rango 1–50), conexión máxima de 5 s, `statement_timeout=15 s`, `lock_timeout=5 s` y `idle_in_transaction_session_timeout=30 s`. Estos límites protegen el VPS de consultas colgadas y transacciones ociosas; una sola instancia podría abrir hasta 50 conexiones si se configura al máximo, así que el valor debe coordinarse con el límite de conexiones del proveedor y el número de procesos Node.
+- Las búsquedas con término siguen recorriendo texto; no agregué `pg_trgm` porque el repo no configura esa extensión y aún no se conoce el PostgreSQL destino ni sus privilegios. Medir `EXPLAIN ANALYZE` y decidir índice después de disponer del entorno real.
+
+### Ronda 851 · Confirmar documentación operativa del pool
+
+- Revisé `NODE-POSTGRES.md`: ya explica el presupuesto agregado como `DB_POOL_MAX × procesos/réplicas`, los tiempos de conexión/consulta/bloqueo y el límite de solicitudes activas. No dupliqué ese detalle; queda pendiente decidir los números tras elegir PostgreSQL y tamaño de VPS.
+
+### Ronda 852 · Revisar límites de recursos del contenedor
+
+- `compose.portal.yaml` ya aplica usuario no privilegiado, filesystem de solo lectura, límite de procesos, tmpfs y rotación de logs, pero no declara límites de CPU/memoria. No fijé cuotas arbitrarias sin conocer RAM/CPU del VPS y la convivencia con proxy/base de datos.
+- Al elegir el VPS, definir cuotas para el proceso Node, pool HTTP/DB y alertas de OOM/CPU; verificar con carga representativa que las cuotas no corten solicitudes válidas.
+
+### Ronda 853 · Revisar límites de tiempo HTTP
+
+- Contrasté el timeout de recepción HTTP de Node (120 s) con Nginx (15 s para recepción del cuerpo) y el proxy de producción local. No cambié un límite sin datos: Nginx almacena cuerpos pequeños antes de enviarlos y el servicio Node solo acepta al proxy configurado en producción.
+
+### Ronda 854 · Confirmar techo de cuerpos y cargas
+
+- El portal admite cuerpos de hasta 16 KiB tanto en Nginx como en Node; no encontré carga de archivos ni una ruta de streaming que justifique elevarlo. Se conserva el límite actual.
+
+### Ronda 855 · Revisar estructuras de rate limit en memoria
+
+- El registro de consultas de salud tiene tope de 5.000 IPs y limpia ventanas vencidas cada minuto. El rate limit de autenticación se guarda en PostgreSQL con expiración y limpieza acotada; no encontré un mapa sin límite alimentado por clientes.
+
+### Ronda 856 · Revisar exposición de métricas y logs
+
+- Readiness es el único chequeo de salud y consulta la base con caché corta, límite por IP y acceso interno adicional para Docker. No hay endpoint público de métricas ni se exponen estadísticas del pool; no añadí uno que revele estado operacional sin autenticación.
+
+### Ronda 857 · Documentar dimensionamiento del VPS
+
+- Añadí a `RUNBOOK-OPERACION-SEGURA.md` un procedimiento para medir CPU, RAM, OOM, latencia, errores, conexiones PostgreSQL y saturación antes de fijar cuotas. Incluye el presupuesto de conexiones por proceso/réplica y advierte no prometer capacidad hasta probar en el VPS elegido.
+
+### Ronda 858 · Revisar preparación del checkpoint
+
+- El remoto `origin` coincide con `https://github.com/Jesussscy/BHS.git`; la próxima ronda cierra el bloque 850–859. Revisaré el diff y las comprobaciones estáticas antes de crear y subir el checkpoint.
