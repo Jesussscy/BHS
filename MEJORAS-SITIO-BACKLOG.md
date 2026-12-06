@@ -4683,6 +4683,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Quedó registrado el índice de búsqueda en las tablas hijas y la corrección del falso hallazgo sobre intentos de login. La efectividad real debe confirmarse con `EXPLAIN` en una base representativa.
 
+### Ronda 970 · Priorizar seguimiento de derechos
+
+- La lista de salida comercial marcaba como bloqueante la falta de solicitudes de titulares. Revisé los artículos 8, 14 y 15 de la Ley 1581 como contexto para construir una herramienta de seguimiento sin decidir por el colegio la verificación, la representación ni la retención.
+
+### Ronda 971 · Delimitar el canal del prototipo
+
+- La radicación se limita a cuentas autenticadas del portal; una solicitud sobre un estudiante requiere el perfil propio de la cuenta estudiante o una asignación del acudiente. Las personas sin cuenta siguen necesitando un canal institucional.
+
+### Ronda 972 · Crear almacenamiento de casos
+
+- La migración `018_privacy_requests.sql` añade solicitudes, estado/versionado, verificación manual, respuesta y eventos de gestión; las referencias restringen borrados de usuarios/perfiles con casos asociados.
+
+### Ronda 973 · Radicar consultas y reclamos
+
+- `POST /api/privacy-requests` valida tipo, derecho, detalle acotado y el vínculo al estudiante dentro de una transacción autenticada. La API no acepta nombre/correo libre ni archivos adjuntos.
+
+### Ronda 974 · Aislar lecturas por solicitante
+
+- `GET /api/privacy-requests` filtra los casos por titular autenticado; solo administración puede consultar el directorio global, notas internas, verificación y eventos.
+
+### Ronda 975 · Exigir revisión humana antes de responder
+
+- El caso comienza en revisión de identidad; los estados siguen transiciones permitidas, usan control de versión y requieren verificación manual más una resolución antes de responder. Cuando administración pide información adicional, quien radicó puede responder desde su cuenta y el caso vuelve a revisión. El sistema no calcula plazos ni ejecuta cambios/supresiones de datos.
+
+### Ronda 976 · Preservar trazabilidad del caso
+
+- La gestión guarda eventos internos y escribe una referencia en `audit`; las respuestas registradas solo se muestran a quien radicó cuando el estado es respondido o cerrado.
+
+### Ronda 977 · Restringir privilegios de runtime
+
+- El rol de la aplicación no puede borrar solicitudes, modificarlas en columnas de origen ni modificar eventos. Solo inserta los campos de radicación permitidos y actualiza estado, verificación, notas, resolución, versión y fecha; setup y readiness comprueban los grants restringidos.
+
+### Ronda 978 · Integrar con el Portal BHS
+
+- Añadí la vista autenticada “Datos personales” para radicar y consultar casos; el administrador puede verificar identidad, gestionar estados y registrar una respuesta o motivo de cierre.
+
+### Ronda 979 · Cerrar checkpoint 970–979
+
+- `node --check` para servidor y módulos cliente, además de `git diff --check`, pasan. No hay una contraseña local `POSTGRES_PASSWORD` disponible para iniciar Compose, así que la migración, permisos SQL y recorridos HTTP quedan pendientes de verificación en PostgreSQL.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
