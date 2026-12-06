@@ -5168,6 +5168,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Se endurecieron las referencias de acciones externas; la integración PostgreSQL local continúa pendiente y el CI remoto aún no puede confirmarse desde esta sesión.
 
+### Ronda 1090 · Cubrir configuración de arranque de PostgreSQL
+
+- `server/db-config.test.js` importa la configuración en procesos aislados para validar los fallos de inicio sin abrir conexiones a una base.
+
+### Ronda 1091 · Exigir entorno explícito
+
+- La prueba verifica que el proceso rechaza la ausencia de `NODE_ENV`.
+
+### Ronda 1092 · Rechazar URLs inválidas
+
+- Las pruebas cubren `DATABASE_URL` ausente y esquemas que no son PostgreSQL.
+
+### Ronda 1093 · Limitar el tamaño del pool
+
+- Se comprueban valores cero, fraccionarios, mayores que 50 y no numéricos para `DB_POOL_MAX`.
+
+### Ronda 1094 · Exigir TLS fuerte para PostgreSQL remoto
+
+- La suite rechaza URLs remotas sin TLS, con `sslmode=require` o con modos duplicados, y acepta `verify-full`.
+
+### Ronda 1095 · Rechazar secretos de demo en producción
+
+- Una prueba comprueba que el secreto de contraseña local no puede inicializar un pool de producción.
+
+### Ronda 1096 · Validar credenciales de producción
+
+- Se cubren usuario, contraseña, nombre de base y codificación porcentual malformada en `DATABASE_URL`.
+
+### Ronda 1097 · Confirmar configuración productiva válida
+
+- La configuración de un pool remoto con TLS `verify-full` se construye sin necesitar conectividad al host de prueba.
+
+### Ronda 1098 · Verificar regresión unitaria
+
+- `npm test` pasa 17/17 casos; el diff de trabajo pasa `git diff --check`.
+
+### Ronda 1099 · Cerrar checkpoint 1090–1099
+
+- Queda probada localmente la validación de configuración del pool; la integración con PostgreSQL disponible y los checks remotos aún requieren verificación externa.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

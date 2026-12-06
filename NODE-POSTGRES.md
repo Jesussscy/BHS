@@ -199,7 +199,7 @@ Las tablas no implementan RLS: la API Node es la frontera de autorización. No e
 
 ## Pruebas
 
-`npm test` ejecuta las pruebas unitarias de contraseñas, roles, validación, tokens y destino de PostgreSQL. La prueba de integración va por separado para que una ejecución sin PostgreSQL no se confunda con una validación completa. Con el servidor y seed local disponibles, en PowerShell:
+`npm test` ejecuta las pruebas unitarias de contraseñas, roles, validación, tokens, destino de PostgreSQL y configuración de arranque del pool. La prueba de integración va por separado para que una ejecución sin PostgreSQL no se confunda con una validación completa. Con el servidor y seed local disponibles, en PowerShell:
 
 ```powershell
 $env:BHS_TEST_ORIGIN = 'http://localhost:3000'
