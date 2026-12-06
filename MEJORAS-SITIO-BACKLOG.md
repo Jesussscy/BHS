@@ -4402,3 +4402,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 889 · Cerrar checkpoint 880–889
 
 - La revisión de `git diff --check` pasa. `rg` confirmó que la referencia MFA aparece solo en documentación y no existe implementación en `server/` ni `portal/`; el checkpoint recoge la brecha de forma explícita.
+
+### Ronda 890 · Auditar decodificación de cuerpos HTTP
+
+- El parser convertía bytes con `Buffer.toString()`, que sustituye secuencias UTF-8 inválidas por `�`. Esto podía dejar que el validador procesara un texto distinto de los bytes recibidos en JSON o formularios.
+
+### Ronda 891 · Rechazar UTF-8 malformado
+
+- `server/index.js` ahora decodifica los cuerpos con `TextDecoder('utf-8', {fatal:true})`; un cuerpo inválido obtiene `400` y cierra la conexión de la misma manera que otros cuerpos rechazados.
+
+### Ronda 892 · Mantener errores de cliente
+
+- El error de decodificación se convierte explícitamente en `400` y no cae en la ruta genérica `503` de fallos internos. No se registran ni reflejan bytes o contenido sensible de la solicitud.
+
+### Ronda 893 · Preservar el tratamiento del BOM
+
+- Activé `ignoreBOM:true` para que un BOM no se quite silenciosamente y cambie la interpretación histórica del parser; JSON con BOM continúa rechazándose como sintaxis inválida.
+
+### Ronda 894 · Confirmar límites existentes del parser
+
+- La validación nueva ocurre después del límite de 16 KiB y de la comprobación de tipo de contenido, y antes de parsear JSON, detectar claves duplicadas o construir formularios. No se relajaron límites existentes.
+
+### Ronda 895 · Revisar compatibilidad de Node
+
+- El proyecto requiere Node 22 o superior y la imagen usa Node 24; `TextDecoder` está disponible en esos runtimes. No se añadió dependencia externa.
+
+### Ronda 896 · Revisar gestión de cuerpos rechazados
+
+- La función ya cierra conexión para entradas de tipo, tamaño y formato no aceptadas; el caso UTF-8 reutiliza `requestError(400, ...)` y mantiene el mismo camino de respuesta.
+
+### Ronda 897 · Comprobación estática del parser
+
+- `node --check server/index.js` y `git diff --check` pasan. No ejecuté pruebas ni una integración HTTP contra PostgreSQL.
+
+### Ronda 898 · Preparar checkpoint 890–899
+
+- El cambio es acotado al borde de entrada HTTP; revisaré el diff y guardaré el bloque en el próximo checkpoint.
+
+### Ronda 899 · Cerrar checkpoint 890–899
+
+- La revisión final confirma cambio en parser, registro de ronda y ausencia de nuevas dependencias. La sintaxis y el diff pasan; no se probó la ruta con un servidor conectado a base real.
