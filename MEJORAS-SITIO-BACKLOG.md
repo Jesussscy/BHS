@@ -3541,5 +3541,55 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 ### Ronda 709 · Revisar y consolidar checkpoint
 
-- Revisé el diff acumulado de 700–709 y confirmé que solo contiene fuentes, documentación y reglas de exclusión del proyecto; no incluye `deploy/portal.env`, `.env`, dumps ni archivos ignorados. El checkpoint se publicará en `codex/checkpoint-490` según la cadencia acordada.
-- `git diff --check` pasó; la validación queda estática. El sandbox impidió actualizar `FETCH_HEAD`, por lo que antes de publicar se debe confirmar que el remoto siga en el checkpoint esperado.
+- Revisé el diff acumulado de 700–709 y confirmé que solo contiene fuentes, documentación y reglas de exclusión del proyecto; no incluye `deploy/portal.env`, `.env`, dumps ni archivos ignorados. El checkpoint quedó publicado en `codex/checkpoint-490` como `8ebc73c`.
+- `git diff --check` pasó; la validación fue estática. El fetch ordinario fue denegado por el sandbox, pero el fetch autorizado confirmó la base remota `08f40c3` antes de crear el commit.
+
+### Ronda 710 · Cubrir también errores generados por Nginx
+
+- El backend añade HSTS y cabeceras defensivas, pero respuestas creadas en Nginx (como el 429 de `limit_req` o un 413) no las reciben. El vhost TLS ahora aplica HSTS, `nosniff`, `DENY` y `Referrer-Policy` con `always`; oculta las copias iguales del upstream para que cada respuesta tenga un solo valor.
+- Revisión estática de herencia de cabeceras, ubicaciones y proxy; `git diff --check` pasa. Nginx no está instalado en el entorno, así que `nginx -t` queda pendiente antes de instalar el ejemplo en VPS.
+
+### Ronda 711 · Auditar alcance y límites de los gráficos de notas
+
+- Verifiqué el recorrido API → gráfico → tabla/CSV/impresión: el servidor valida acceso al estudiante y usa filtros SQL parametrizados por materia/periodo; ordena por ID y devuelve 201 para que la UI detecte exceso, presenta y exporta como máximo 200. Las vistas comparten el mismo conjunto; la UI identifica promedio simple, escala, mezcla de periodos cuando no hay filtro y que no es boletín oficial.
+- Revisión estática en `server/index.js`, `portal/live.js` y `portal/grades-view.js`; no encontré discrepancias ni cifras inventadas. `git diff --check` pasa; no consulté base de datos ni datos académicos.
+
+### Ronda 712 · Revisar reintento y atomicidad de migraciones
+
+- Revisé el flujo de `db:migrate`: aplica cada lote y su checksum bajo transacción y advisory lock, rechaza migraciones que desaparecen o cambian, y valida por separado la restricción histórica de auditoría con otro lock. Si esa validación falla después del commit principal, el ledger queda registrado pero la siguiente ejecución vuelve a intentar la validación y readiness/bootstrap la rechazan mientras siga pendiente; no encontré un estado que permita operar como listo.
+- Auditoría estática de `server/setup.js`, `migration-files.js`, `011_audit_action_size.sql` y los checks de readiness/bootstrap; no ejecuté migraciones sin PostgreSQL. `git diff --check` pasa.
+
+### Ronda 713 · Auditar descargas CSV y módulos heredados
+
+- Revisé las dos exportaciones del frontend Node: calificaciones y asistencia escapan comillas y anteponen apóstrofo a celdas que podrían iniciar fórmula; ambas limitan el archivo a filas visibles (máximo 200), describen filtros y advierten que los datos son privados y no oficiales. Las extensiones heredadas que descargan respaldos del almacenamiento local no están en la allowlist estática de Node ni se importan desde `live.js`/`app.html`.
+- Auditoría estática de `portal/live.js`, `grades-view.js`, `app.html` y la allowlist en `server/index.js`; no descargué información real ni encontré un cambio necesario. `git diff --check` pasa.
+
+### Ronda 714 · Confirmar antes de conceder acceso a un perfil
+
+- El alta de asignación requería seleccionar una cuenta y un estudiante, pero enviaba el cambio sin una revisión final. Ahora pide confirmar correo y rol de la cuenta, nombre/grado/sede/código del perfil y explica que se habilita la información permitida para ese rol; si se cancela, no se envía la petición.
+- El servidor conserva su control de rol, validación de cuenta y perfil, transacción, cierre de sesiones y auditoría. `node --check portal/manage-users.js` y `git diff --check` pasan; no concedí accesos ni consulté datos personales.
+
+### Ronda 715 · Verificar la confirmación de asignaciones
+
+- Revisé el flujo real en `portal/manage-users.js`: el aviso incluye cuenta, correo, rol, nombre, grado, sede y código del perfil. Una cancelación retorna antes del POST; el `finally` compartido de `submit()` (`portal/live.js`) limpia el estado de guardado y reactiva el botón. La confirmación ya estaba en el archivo, por lo que no fue necesario duplicar el cambio.
+- `node --check portal/manage-users.js` y `git diff --check` pasan. No concedí acceso ni consulté datos personales. No hice una prueba manual en navegador porque requiere cargar cuentas reales y no debo ejecutar una mutación de asignación durante la verificación.
+
+### Ronda 716 · Auditar permisos del API administrativo
+
+- Recorrí las rutas de `server/index.js` para usuarios, perfiles, asignaciones, bitácora y registros. Usuarios/asignaciones exigen administrador; la bitácora vuelve a bloquear actor y sesión activa dentro de la transacción; escrituras administrativas revalidan rol mediante `lockActor`; consulta de estudiantes/registros comprueba acceso por vínculo. La vista de auditoría solo expone ID, acción, actor, registro y fecha, con permisos SQL restringidos de solo lectura al runtime. No encontré una omisión concreta que justifique un cambio de backend en esta ronda.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. Revisión estática; no conecté a PostgreSQL ni usé cuentas/datos reales.
+
+### Ronda 717 · Revalidar la sesión dentro de operaciones transaccionales
+
+- `lockActor()` comprobaba que la cuenta siguiera activa, pero no la sesión concreta. Una solicitud autenticada antes de un cambio de contraseña podía esperar por el lock de usuario y continuar luego de que se borraran todas las sesiones. Ahora bloquea primero la cuenta y después exige/bloquea la misma sesión todavía vigente; el orden coincide con el cambio de contraseña y serializa ambas operaciones.
+- La comprobación también cubre las rutas transaccionales que llaman `lockActor`, como asignaciones, cambios de usuarios/perfiles, entregas, confirmaciones y escrituras de registros. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; sin PostgreSQL no ejecuté una prueba concurrente real.
+
+### Ronda 718 · Comprobar consistencia de la revocación de sesiones
+
+- Revisé todos los usos de `lockActor()` y las rutas que borran sesiones: cambio de contraseña propio, actualización administrativa de usuarios, asignaciones y las operaciones transaccionales académicas/administrativas. La sesión consultada por el middleware incluye `id_hash`; la nueva comprobación confirma que siga vigente y bloquea cuenta y sesión en el orden usado por el cambio de contraseña. Así, operaciones concurrentes quedan serializadas antes de la revocación o fallan al revalidar.
+- `node --check server/index.js` y `git diff --check` pasan. Revisión de código estática, sin PostgreSQL para reproducir carreras con transacciones reales.
+
+### Ronda 719 · Publicar checkpoint de las rondas 710–719
+
+- Revisé el diff completo: cambios limitados a `server/index.js`, `portal/manage-users.js`, `deploy/nginx-portal.conf.example` y este backlog. Respaldos, `.env`, `node_modules` y otros archivos ignorados quedan fuera del commit.
+- `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. Se publicará el checkpoint de las rondas 710–719 en `codex/checkpoint-490` tras verificar que la rama remota no tenga commits nuevos.
