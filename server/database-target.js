@@ -5,6 +5,10 @@ export function databaseTarget(url){
  return JSON.stringify([host,port,database]);
 }
 
+export function databaseUser(url){
+ return url.searchParams.getAll('user').at(-1)||decodeURIComponent(url.username);
+}
+
 export function isLoopbackDatabase(url){
  let host=(url.searchParams.getAll('host').at(-1)||decodeURIComponent(url.hostname.replace(/^\[|\]$/g,''))).toLowerCase();
  if(host.startsWith('::ffff:'))host=host.slice(7);

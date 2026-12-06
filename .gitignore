@@ -9,5 +9,8 @@ _to_delete
 *.log
 backups/
 *.dump
+*.backup
+*.pgdump
+*.sql.gz
 .DS_Store
 Thumbs.db

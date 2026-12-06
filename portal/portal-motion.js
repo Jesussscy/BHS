@@ -153,10 +153,11 @@
         doc.classList.remove('pm-theme-vt');
         return original.call(this, e);
       }
-      vt.finished.then(
-        () => doc.classList.remove('pm-theme-vt'),
-        () => doc.classList.remove('pm-theme-vt')
-      );
+      const cleanup = () => doc.classList.remove('pm-theme-vt');
+      for (const state of ['ready', 'updateCallbackDone', 'finished']) {
+        const promise = vt[state];
+        if (promise && typeof promise.then === 'function') promise.then(cleanup, cleanup);
+      }
     };
   }
 

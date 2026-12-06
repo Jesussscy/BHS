@@ -1,6 +1,7 @@
 const warning=document.getElementById('file-protocol-warning');
-if(window.location.protocol==='file:'){
- if(warning)warning.hidden=false;
+const openedFromFile=window.location.protocol==='file:';
+if(warning)warning.hidden=!openedFromFile;
+if(openedFromFile){
  const form=document.getElementById('login');
  form?.addEventListener('submit',event=>{
   event.preventDefault();

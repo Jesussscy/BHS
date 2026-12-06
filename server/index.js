@@ -131,11 +131,12 @@ const handleRequest=async(req,res)=>{
    const clientAddress=process.env.NODE_ENV==='production'&&normalizeAddress(req.socket.remoteAddress)===trustedProxyAddress?req.headers['x-real-ip']:req.socket.remoteAddress;
    if(typeof clientAddress!=='string'||!isIP(clientAddress))fail(503,'La conexión segura no pudo identificar al cliente.');
    const key=privateDigest(clientAddress+'|'+email),ipKey=privateDigest(clientAddress+'|*');
-   const recordAttempt="INSERT INTO login_attempts(key,attempts,expires_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.expires_at<now() THEN 1 ELSE login_attempts.attempts+1 END, expires_at=CASE WHEN login_attempts.expires_at<now() THEN now()+interval '15 minutes' ELSE login_attempts.expires_at END";
-   const ipAttempts=await db.query(recordAttempt+' RETURNING attempts',[ipKey]);
-   if(ipAttempts.rows[0].attempts>50)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
-   const pairAttempts=await db.query(recordAttempt+' RETURNING attempts',[key]);
-   if(pairAttempts.rows[0].attempts>10)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
+   const recordAttempt="INSERT INTO login_attempts(key,attempts,expires_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.expires_at<now() THEN 1 ELSE login_attempts.attempts+1 END, expires_at=CASE WHEN login_attempts.expires_at<now() THEN now()+interval '15 minutes' ELSE login_attempts.expires_at END WHERE login_attempts.expires_at<now() OR login_attempts.attempts<$2 RETURNING attempts";
+   const countAttempt=async(attemptKey,limit)=>{const result=await db.query(recordAttempt,[attemptKey,limit]);return result.rows[0]?.attempts??limit;};
+   const ipAttempts=await countAttempt(ipKey,51);
+   if(ipAttempts>50)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
+   const pairAttempts=await countAttempt(key,11);
+   if(pairAttempts>10)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
    const authClient=await db.connect();let user,sid,csrf;try{await authClient.query('BEGIN');user=(await authClient.query('SELECT * FROM users WHERE email=$1 FOR SHARE',[email])).rows[0];const valid=await verifyPassword(b.password,user?.password_hash||dummy);if(!valid||!user?.active)fail(401,'Correo o contraseña incorrectos.');sid=token();csrf=token();await authClient.query('INSERT INTO sessions(id_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval \'8 hours\')',[digest(sid),user.id,csrf]);await authClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[[key,ipKey]]);await authClient.query('COMMIT');}catch(e){await authClient.query('ROLLBACK');throw e;}finally{authClient.release();}
    res.setHeader('Set-Cookie',`${sessionCookieName}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${secureCookie}`);if(req.headers.accept?.includes('text/html')&&!req.headers.accept?.includes('application/json')){res.writeHead(303,{Location:'/portal/app.html'});return res.end();}return send(res,200,{csrf});
   }

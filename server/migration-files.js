@@ -1,3 +1,4 @@
+import {operationalError} from './safe-error.js';
 import {readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
@@ -7,9 +8,9 @@ export async function migrationFiles(){
  const entries=await readdir(new URL('./migrations/',import.meta.url),{withFileTypes:true});
  const sqlEntries=entries.filter(entry=>/\.sql$/i.test(entry.name));
  const invalid=sqlEntries.find(entry=>!entry.isFile()||!migrationPattern.test(entry.name));
- if(invalid)throw new Error(`Archivo de migración no válido: ${invalid.name}. Usa un archivo con prefijo numérico y nombre descriptivo opcional.`);
+ if(invalid)throw operationalError(`Archivo de migración no válido: ${invalid.name}. Usa un archivo con prefijo numérico y nombre descriptivo opcional.`);
  const sqlFiles=sqlEntries.map(entry=>entry.name),prefixes=new Set();
- for(const name of sqlFiles){const prefix=Number(name.match(/^\d+/)[0]);if(!Number.isSafeInteger(prefix)||prefixes.has(prefix))throw new Error(`Prefijo de migración inválido o repetido: ${name}. Cada migración debe tener un prefijo numérico único.`);prefixes.add(prefix);}
+ for(const name of sqlFiles){const prefix=Number(name.match(/^\d+/)[0]);if(!Number.isSafeInteger(prefix)||prefixes.has(prefix))throw operationalError(`Prefijo de migración inválido o repetido: ${name}. Cada migración debe tener un prefijo numérico único.`);prefixes.add(prefix);}
  return sqlFiles.sort((a,b)=>Number(a.match(/^\d+/)[0])-Number(b.match(/^\d+/)[0]));
 }
 

@@ -7,6 +7,9 @@ node_modules
 coverage
 backups
 *.dump
+*.backup
+*.pgdump
+*.sql.gz
 *.log
 *.tar
 *.zip

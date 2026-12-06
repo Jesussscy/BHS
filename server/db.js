@@ -11,7 +11,8 @@ export function createDbPool(connectionString,variableName='DATABASE_URL'){
  if(process.env.NODE_ENV==='production'&&(!databaseUrl.username||!databaseUrl.password||!databaseName))throw new Error(`${variableName} en producción debe incluir usuario, contraseña y nombre de base de datos.`);
  if(process.env.NODE_ENV==='production'){let databasePassword='';try{databasePassword=decodeURIComponent(databaseUrl.password);}catch{throw new Error(`${variableName} tiene una contraseña PostgreSQL mal codificada.`);}if(databasePassword==='bhs_local_only')throw new Error(`${variableName} no puede usar la contraseña PostgreSQL local de demostración en producción.`);}
  const localDatabase=isLoopbackDatabase(databaseUrl);
- if(!localDatabase&&databaseUrl.searchParams.get('sslmode')!=='verify-full')throw new Error(`${variableName} remoto requiere sslmode=verify-full para verificar certificado y nombre del servidor.`);
+ const sslModes=databaseUrl.searchParams.getAll('sslmode');
+ if(!localDatabase&&(sslModes.length!==1||sslModes[0]!=='verify-full'))throw new Error(`${variableName} remoto requiere un único sslmode=verify-full para verificar certificado y nombre del servidor.`);
  const pool=new pg.Pool({connectionString,max:poolMax,scramMaxIterations:100_000,connectionTimeoutMillis:5000,statement_timeout:15000,lock_timeout:5000,idle_in_transaction_session_timeout:30000});
  pool.on('error',()=>console.error('Conexión PostgreSQL interrumpida.'));
  return pool;

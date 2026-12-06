@@ -19,6 +19,7 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 
 - Revisar operadores, roles, cuentas inactivas, MFA y accesos de soporte.
 - Revisar registros de acciones, alertas, errores, consumo y cambios de configuración.
+- En logs de consola usar códigos o mensajes operativos aprobados; no volcar objetos `Error`, consultas SQL, parámetros, URL de conexión ni variables de entorno. Los errores externos deben investigarse en un registro protegido, con acceso y retención definidos.
 - Consultar/exportar la tabla `audit` mediante un proceso operativo separado del rol runtime. Definir y aprobar retención antes de producción; archivar según esa regla y alertar sobre crecimiento/capacidad sin conceder lectura ni borrado al runtime.
 - Aplicar parches/dependencias; evaluar advisories, secretos y escaneos; documentar cambios.
 - Verificar éxito de respaldos y hacer prueba de restauración según RPO/RTO acordado.

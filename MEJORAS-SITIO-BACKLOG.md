@@ -3492,3 +3492,54 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Tras `pg_dump` y antes de copiar el archivo fuera del contenedor, el procedimiento ejecuta `pg_restore --list` y aborta/limpia el temporal si el archivo no se reconoce como dump legible. Dejé claro que esa lectura del índice no prueba todos los bloques; la restauración en base desechable sigue siendo la verificación integral y no borra bases preexistentes.
 - `git diff --check` pasa. Revisión estática del comando; no inicié PostgreSQL ni generé/restauré un dump.
+
+### Ronda 700 · Evitar que los CLIs impriman errores externos crudos
+
+- `setup` y `bootstrap-admin` mostraban `error.message` cuando la excepción no tenía código. Eso podía exponer detalles de drivers, filesystem o consultas. Ahora solo se conservan mensajes creados explícitamente como operativos por el proyecto; los errores externos sin código usan el fallback y los errores con código muestran únicamente el código. Documenté la regla para operación en el runbook.
+- `node --check` pasó para los cuatro módulos modificados y `git diff --check` pasó. Revisión estática; no conecté a PostgreSQL ni provoqué fallos para inspeccionar logs.
+
+### Ronda 701 · Acotar contador de intentos de acceso
+
+- El login seguía incrementando cada fila bloqueada durante la ventana de 15 minutos. Ahora el contador satura en 51: conserva la condición de bloqueo por IP (`>50`) y por IP/correo (`>10`) y no puede acercarse al desbordamiento del `integer` por intentos repetidos.
+- `node --check server/index.js` y `git diff --check` pasan. Revisión del SQL de upsert y los umbrales; no ejecuté carga contra PostgreSQL.
+
+### Ronda 702 · Manejar rechazos de View Transitions
+
+- La animación circular del cambio de tema gestionaba el rechazo de `finished`, pero dejaba sin manejar `ready` y `updateCallbackDone`. Ahora los tres estados retiran la clase temporal tanto al completarse como al rechazarse, evitando promesas no atendidas y estilos atascados cuando el navegador aborta la transición.
+- El aviso de `file://` ya existe en la página de acceso; ese error CORS requiere servir el portal desde Node (`http://localhost:3000/portal/index.html`). `node --check portal/portal-motion.js` y `git diff --check` pasan. No abrí un navegador en esta ronda.
+
+### Ronda 703 · Mostrar ayuda al abrir cualquier vista como archivo
+
+- La indicación `file://` solo aparecía en el login y dependía de que el script clásico la revelara. Ahora queda visible por defecto y `file-protocol.js` la oculta cuando se sirve por HTTP; la vista de aplicación también muestra la ruta correcta al arrancar desde un archivo, en vez de quedar vacía al fallar el módulo ES.
+- El portal Node ya desregistra el worker heredado y elimina sus cachés versionadas al cargar; confirmé que no hace falta modificar el shell del worker antiguo para este aviso. Abrí `index.html` y `app.html` con `file://` en Brave: ambas vistas muestran el aviso, cargan estilos y exponen la alerta en el árbol accesible.
+- `node --check portal/file-protocol.js` y `git diff --check` pasan. No confirmé el caso HTTP: no existe `.env` en el workspace y el sandbox rechazó el bind de `npm start` con valores sintéticos (`EACCES`). En el equipo local, crea `.env` desde `.env.example`, ejecuta `npm start` y abre `http://localhost:3000/portal/index.html`.
+
+### Ronda 704 · Aislar el aviso local de la caché heredada
+
+- Inspeccioné el registro de service worker y Cache Storage: `live.js` ya limita la limpieza a registros `/portal/` y cachés `bhs-portal-vN`, y el actual frontend Node no registra el worker viejo. Revertí el cambio tentativo de shell/cache version, porque ese worker heredado no sirve el portal actual y la versión de caché no afecta al nuevo aviso.
+- Confirmé visualmente en `file://` que `live.css` sí aplica y el aviso actual se anuncia como alerta en ambas vistas. El inicio por HTTP queda pendiente de ejecutar fuera de este sandbox por `EACCES`; `git diff --check` y la revisión del estado del worker pasan.
+
+### Ronda 705 · Evitar escrituras repetidas en contadores bloqueados
+
+- El login ya saturaba los intentos, pero cada solicitud adicional de una IP o pareja correo/IP bloqueada seguía creando una nueva versión de fila en PostgreSQL. El upsert ahora usa el umbral como límite y no actualiza filas vencidas aún vigentes que ya llegaron a él; la ausencia de `RETURNING` se interpreta como bloqueada. IP conserva el tope 51 y pareja IP/correo 11.
+- `node --check server/index.js` y `git diff --check` pasan. Revisé condiciones y valores límite estáticamente; no conecté ni generé carga de login en PostgreSQL.
+
+### Ronda 706 · Rechazar modos TLS duplicados en URL PostgreSQL
+
+- El validador consultaba el primer `sslmode`, mientras `pg-connection-string` conserva el último valor repetido. Una URL remota con `sslmode=verify-full&sslmode=disable` pasaba el control y podía desactivar TLS. Ahora se exige exactamente un parámetro `sslmode=verify-full` para destinos remotos; el caso loopback conserva la política local existente.
+- `node --check server/db.js` y `git diff --check` pasan. Revisé la implementación del parser instalada y alineé la validación con su comportamiento; no hice conexión a PostgreSQL.
+
+### Ronda 707 · Comparar el usuario PostgreSQL efectivo
+
+- El comparador de migración verificaba solo el nombre de usuario antes de `@`, pero `pg-connection-string` permite que el query param `user` lo reemplace y usa el último valor repetido. `setup` y `bootstrap-admin` ahora comparan el mismo usuario efectivo que usará el pool, incluida la regla de fallback al username de URL si el query param está vacío.
+- `node --check server/database-target.js`, `node --check server/setup.js`, `node --check server/bootstrap-admin.js` y `git diff --check` pasan. Contrasté la regla con el parser instalado; no conecté a PostgreSQL.
+
+### Ronda 708 · Excluir formatos comunes de backup
+
+- `.gitignore` y `.dockerignore` ya cubrían `backups/` y `*.dump`, pero un dump movido a otra carpeta como `.backup`, `.pgdump` o `.sql.gz` podía entrar al repositorio o a la imagen Docker. Añadí esos patrones para reducir el riesgo de incluir datos accidentales en el siguiente commit o build.
+- `git check-ignore` confirma el control para ejemplos de cada formato; `git diff --check` pasa. No creé dumps ni modifiqué archivos ignorados existentes.
+
+### Ronda 709 · Revisar y consolidar checkpoint
+
+- Revisé el diff acumulado de 700–709 y confirmé que solo contiene fuentes, documentación y reglas de exclusión del proyecto; no incluye `deploy/portal.env`, `.env`, dumps ni archivos ignorados. El checkpoint se publicará en `codex/checkpoint-490` según la cadencia acordada.
+- `git diff --check` pasó; la validación queda estática. El sandbox impidió actualizar `FETCH_HEAD`, por lo que antes de publicar se debe confirmar que el remoto siga en el checkpoint esperado.
