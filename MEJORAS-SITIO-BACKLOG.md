@@ -4522,3 +4522,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 919 · Cerrar checkpoint 910–919
 
 - La revisión final confirma que las tres lecturas administrativas usan `adminRead` y que las mutaciones existentes mantienen sus propias transacciones. El alcance queda registrado para commit directo en `main`.
+
+### Ronda 920 · Auditar lecturas protegidas por rol
+
+- Revisé el listado de estudiantes y las lecturas de registros. Ambos autorizaban datos usando el rol cargado al iniciar sesión, aunque una modificación concurrente podía haber cambiado el rol o revocado la sesión.
+
+### Ronda 921 · Serializar el listado de estudiantes
+
+- `GET /api/students` ahora vuelve a validar actor y sesión dentro de una transacción, deriva de ese actor las columnas permitidas y mantiene el bloqueo hasta terminar la consulta.
+
+### Ronda 922 · Serializar lecturas de registros
+
+- `visible()` valida actor y sesión dentro de la transacción de lectura y decide permisos académicos/financieros y acceso global con el rol vigente. La consulta conserva filtros, paginación y parámetros actuales.
+
+### Ronda 923 · Revisar rutas que consumen registros
+
+- Las rutas de notas, asistencia, pagos, comunicados, tareas y otros módulos pasan por `visible()`. Las lecturas específicas de entrega y las mutaciones ya tenían una transacción propia con `lockActor`.
+
+### Ronda 924 · Mantener límites de resultados
+
+- Se conservaron los límites de 200/201 filas, cursor, filtro por perfil, periodo y materia; la corrección solo cambia la validación transaccional de permisos.
+
+### Ronda 925 · Comprobación estática
+
+- `node --check server/index.js` y `git diff --check` pasan. No se ejecutó una prueba de concurrencia ni una consulta contra PostgreSQL.
+
+### Ronda 926 · Revisar impacto del bloqueo
+
+- Las lecturas terminan confirmando o revirtiendo explícitamente su transacción y liberan el cliente en `finally`; la fila del actor/sesión queda protegida solo durante la consulta.
+
+### Ronda 927 · Confirmar cambios del alcance
+
+- El diff queda limitado a `server/index.js` y este backlog. No se cambiaron contratos de API, campos de respuesta ni datos institucionales.
+
+### Ronda 928 · Preparar checkpoint
+
+- El checkpoint se mantiene sobre `main`, según la instrucción del usuario de publicar allí los avances.
+
+### Ronda 929 · Cerrar checkpoint 920–929
+
+- Registré el endurecimiento de lecturas de perfiles y registros. Queda pendiente su verificación con PostgreSQL real y una prueba concurrente de revocación de rol/sesión.
