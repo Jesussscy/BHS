@@ -131,11 +131,35 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
 
   const firstSession=await login(loginName,initialPassword);
   const secondSession=await login(loginName,initialPassword);
-  const passwordChange=await request(firstSession,'/api/auth/password','POST',{current:initialPassword,password:changedPassword});
+  const deactivate=await request(admin,'/api/users/'+syntheticUserId,'PUT',{
+   version:createdUser.version,name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:false
+  });
+  assert.equal(deactivate.status,200);
+  const deactivatedUser=await deactivate.json();
+  assert.equal(deactivatedUser.version,createdUser.version+1);
+  assert.equal((await request(firstSession,'/api/me')).status,401,'Desactivar la cuenta revoca la sesión que estaba abierta.');
+  assert.equal((await request(secondSession,'/api/me')).status,401,'Desactivar la cuenta revoca todas sus sesiones.');
+  const disabledLogin=await fetch(origin+'/api/auth/login',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:syntheticUserEmail,password:initialPassword})
+  });
+  assert.equal(disabledLogin.status,401,'Una cuenta desactivada no debe iniciar sesión.');
+
+  const reactivate=await request(admin,'/api/users/'+syntheticUserId,'PUT',{
+   version:deactivatedUser.version,name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:true
+  });
+  assert.equal(reactivate.status,200);
+  const reactivatedUser=await reactivate.json();
+  assert.equal(reactivatedUser.version,deactivatedUser.version+1);
+  assert.equal((await request(firstSession,'/api/me')).status,401,'Reactivar la cuenta no debe resucitar cookies revocadas.');
+  const activeSession=await login(loginName,initialPassword);
+  const otherActiveSession=await login(loginName,initialPassword);
+
+  const passwordChange=await request(activeSession,'/api/auth/password','POST',{current:initialPassword,password:changedPassword});
   assert.equal(passwordChange.status,200);
   assert.match(passwordChange.headers.get('set-cookie')||'',/Max-Age=0/,'La contraseña cambiada debe borrar la cookie actual.');
-  assert.equal((await request(firstSession,'/api/me')).status,401,'La sesión que cambió contraseña se revoca.');
-  assert.equal((await request(secondSession,'/api/me')).status,401,'El cambio de contraseña revoca todas las sesiones.');
+  assert.equal((await request(activeSession,'/api/me')).status,401,'La sesión que cambió contraseña se revoca.');
+  assert.equal((await request(otherActiveSession,'/api/me')).status,401,'El cambio de contraseña revoca todas las sesiones.');
 
   const oldPasswordLogin=await fetch(origin+'/api/auth/login',{
    method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},

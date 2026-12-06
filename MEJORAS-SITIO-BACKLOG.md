@@ -5672,6 +5672,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - CI confirmó que el cambio de contraseña crea una fila de auditoría que referencia al usuario; la limpieza de prueba ahora elimina solo ese evento sintético y la cuenta en una transacción.
 
+### Ronda 1216 · Confirmar límite de recuperación
+
+- No existe proveedor de correo ni entrega de enlace de recuperación configurada; un token sin canal de entrega no se habilita como si fuera recuperación funcional.
+
+### Ronda 1217 · Revisar acceso administrativo
+
+- La administración puede desactivar cuentas y el servidor ya elimina sus sesiones al cambiar el estado.
+
+### Ronda 1218 · Extender ciclo de cuenta sintética
+
+- La integración ahora crea una cuenta temporal y la desactiva mientras conserva sesiones abiertas para comprobar el efecto real.
+
+### Ronda 1219 · Confirmar control optimista
+
+- El estado se cambia con la versión inicial retornada por POST; la desactivación y reactivación deben incrementar la versión.
+
+### Ronda 1220 · Revocar sesiones de cuenta inactiva
+
+- El E2E confirma que todas las sesiones abiertas reciben 401 después de desactivar la cuenta.
+
+### Ronda 1221 · Bloquear acceso mientras inactiva
+
+- Una contraseña válida tampoco puede iniciar sesión mientras la cuenta está desactivada.
+
+### Ronda 1222 · No resucitar cookies revocadas
+
+- Tras reactivar la cuenta, cookies previamente revocadas continúan rechazadas y se requiere un nuevo inicio de sesión.
+
+### Ronda 1223 · Preservar acceso tras reactivación
+
+- La contraseña sigue válida después de reactivar; una sesión nueva puede autenticarse y luego completar el cambio con revocación global.
+
+### Ronda 1224 · Conservar aislamiento de pruebas
+
+- La cuenta se crea con correo aleatorio y la limpieza parametrizada usa solo un rol migrador distinto en la misma base loopback.
+
+### Ronda 1225 · Validar ciclo activo/inactivo
+
+- `node --check server/integration.test.js`, `npm test` (26/26) y `git diff --check` pasaron; falta la validación E2E de desactivación en el nuevo CI PostgreSQL.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
