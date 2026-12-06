@@ -56,6 +56,13 @@ server {
     proxy_read_timeout 70s;
     proxy_next_upstream off;
 
+    # Keep backend readiness errors and their diagnostic headers intact.
+    proxy_cache off;
+    proxy_intercept_errors off;
+    proxy_pass_header Cache-Control;
+    proxy_pass_header Retry-After;
+    proxy_pass_header X-Request-ID;
+
     location = /api/auth/login {
         limit_req zone=bhs_login burst=100 nodelay;
         proxy_pass http://127.0.0.1:3000;

@@ -79,7 +79,7 @@ async function api(url,method='GET',body,signal){
  catch(error){if(error.name==='AbortError')throw error;throw Error('No se pudo conectar con el portal. Comprueba tu conexión e inténtalo de nuevo.');}
  let data;
  try{data=await r.json();}
- catch(error){if(error.name==='AbortError')throw error;throw Error('El servidor devolvió una respuesta inesperada. Recarga el portal; si persiste, inténtalo más tarde.');}
+ catch(error){if(error.name==='AbortError')throw error;if(r.status===429)throw Error('El portal está recibiendo muchas solicitudes. Espera un momento y vuelve a intentarlo.');throw Error('El servidor devolvió una respuesta inesperada. Recarga el portal; si persiste, inténtalo más tarde.');}
  if(!r.ok){if(r.status===401&&location.pathname.endsWith('app.html'))location.replace('index.html?session=expired');throw Error(typeof data?.error==='string'?data.error:'No se pudo completar la solicitud. Inténtalo de nuevo.');}
  return data;
 }

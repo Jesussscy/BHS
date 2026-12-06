@@ -146,8 +146,17 @@
       doc.style.setProperty('--pm-cy', cy + 'px');
       doc.style.setProperty('--pm-r', radius + 'px');
       doc.classList.add('pm-theme-vt');
-      const vt = document.startViewTransition(() => original.call(this, e));
-      vt.finished.finally(() => doc.classList.remove('pm-theme-vt'));
+      let vt;
+      try {
+        vt = document.startViewTransition(() => original.call(this, e));
+      } catch {
+        doc.classList.remove('pm-theme-vt');
+        return original.call(this, e);
+      }
+      vt.finished.then(
+        () => doc.classList.remove('pm-theme-vt'),
+        () => doc.classList.remove('pm-theme-vt')
+      );
     };
   }
 

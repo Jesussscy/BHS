@@ -3303,3 +3303,102 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé `GET /api/students` y usos del resultado en gestión/portal: admin y coordinación reciben nombre, grado y sede de todos los perfiles; tesorería recibe solo ID/nombre; los demás roles reciben únicamente perfiles enlazados por `student_access`. El endpoint no expone el `user_id` del estudiante. Las listas se usan como selección académica y la gestión de perfiles/links está dentro de vista admin.
 - No hay estado archivado que filtrar todavía; no añadí un filtro inventado. El retiro/archivo continúa como puerta de salida bloqueante hasta acordar conservación y accesos. Revisión estática; no se probó con sesiones de cada rol.
+
+### Ronda 660 · Verificar CSRF y permisos del endpoint de corrección
+
+- Seguí el `PUT /api/students/:id` desde el dispatcher HTTP: los métodos de escritura requieren `Origin` igual al origen configurado y luego cookie de sesión válida y token `X-CSRF-Token`; el handler exige admin antes del body y vuelve a comprobar el rol bajo bloqueo transaccional antes de actualizar. El frontend llama por `api()` con token, `Content-Type` JSON y `cache: no-store`.
+- Revisión estática de `server/index.js` y `portal/live.js`; `node --check server/index.js` y `git diff --check` pasan. No intenté bypass HTTP ni sesiones de roles distintos.
+
+### Ronda 661 · Comprobar invariantes de asignación y cambio de rol
+
+- Seguí la toma/liberación de `students.user_id` junto con `student_access`: las altas y asignaciones escriben/eliminan ambas referencias dentro de una transacción; antes de cambiar rol el endpoint exige retirar todas las filas de acceso. Los cambios de usuario y asignación bloquean la fila del usuario, lo que serializa transiciones de rol y POST/DELETE; el cambio de estado de cuenta también revoca sesiones.
+- No encontré una mutación activa que deje esas referencias a medias si termina correctamente. El esquema no impone por sí solo que `students.user_id` corresponda a un usuario con rol estudiante; la aplicación lo mantiene por transacción, pero cambios manuales de SQL podrían romper esa relación y readiness no la comprueba. No añadí trigger sin caso de migración/legado probado.
+- Revisión estática de `server/index.js`, migraciones 001–002 y setup; `git diff --check` pasa. No se probó concurrencia real.
+
+### Ronda 662 · Detectar vínculos de estudiante inconsistentes en readiness
+
+- Readiness no comprobaba cambios manuales que separaran `students.user_id`, el rol `estudiante` y `student_access`. Añadí una consulta de solo lectura para detectar ambas direcciones de la inconsistencia: perfiles enlazados a cuentas que no son estudiante/no tienen acceso, y asignaciones de cuentas estudiante que no apuntan de vuelta a su perfil. Ante deriva devuelve 503 con categoría interna genérica; nunca corrige datos automáticamente.
+- Documenté que el operador debe reconciliar una inconsistencia mediante procedimiento controlado antes de volver a marcar listo. La verificación añade joins/existencias sobre claves existentes; falta validar su costo y sintaxis contra la versión PostgreSQL desplegada.
+- `node --check server/index.js` y `git diff --check` pasan. No se ejecutó PostgreSQL.
+
+### Ronda 663 · Hacer diagnosticable la alerta de vínculos
+
+- Revisé ambas ramas de la consulta de readiness: las cuentas estudiante sin ningún perfil/acceso no disparan la alarma; los perfiles sin `user_id` también son válidos. Cada comprobación relaciona claves únicas/primarias; la lectura completa de perfiles y asignaciones puede crecer con la base, aunque el resultado compartido se cachea dos segundos y se limita por IP. No hay volumen real para justificar un índice nuevo.
+- Añadí a `NODE-POSTGRES.md` dos consultas SQL de solo lectura que exponen IDs y rol, no nombres ni registros, para localizar perfiles no espejados y asignaciones sin perfil de vuelta. El procedimiento advierte no actualizar/borrar hasta revisar identidad y retención.
+- `node --check server/index.js` y `git diff --check` pasan. La consulta de readiness y las de diagnóstico siguen sin ejecutarse en PostgreSQL.
+
+### Ronda 664 · Revisar exposición y correlación de readiness
+
+- Seguí la alerta de vínculos desde el resultado SQL hasta el HTTP: readiness registra por máximo una vez/minuto la categoría fija `vinculos_estudiante_inconsistentes` con el request ID; el cuerpo público contiene solo `Servicio no disponible.` y el ID de solicitud, además de `Retry-After: 5`. No incluye IDs afectados, nombres, rol concreto ni SQL. La documentación ofrece diagnóstico manual por separado con el usuario operativo autorizado.
+- La categoría está en un conjunto finito y la bitácora se limita por tipo; no crea un mapa creciente por cada vínculo defectuoso. Revisión estática; `git diff --check` pasa. No se simuló una respuesta HTTP.
+
+### Ronda 665 · Alinear las consultas operativas con readiness
+
+- Comparé las dos ramas `EXISTS` de readiness con las dos consultas manuales del runbook. Los casos cubiertos coinciden: perfil con cuenta que no es estudiante o carece de la asignación reflejo; asignación de cuenta estudiante que no vuelve al perfil vinculado. El diagnóstico usa `IS DISTINCT FROM`, por lo que también muestra cuenta ausente/rol NULL si se viola una FK manualmente; perfiles sin cuenta quedan válidos.
+- No encontré un tipo de inconsistencia detectado por readiness que quede invisible en las consultas documentadas. Revisión lógica/estática y `git diff --check`; sin ejecución PostgreSQL.
+
+### Ronda 666 · Limitar logs y espaciar reintentos ante fallo de readiness
+
+- Si fallaba la consulta SQL de salud, el rechazo compartido llegaba al handler genérico y cada petición podía registrar una línea de error. Ahora `GET /api/health` convierte esa falla en la categoría fija `consulta_health_fallida`, aplica el límite existente de un log por minuto/tipo, devuelve 503 genérico con ID de solicitud y `Retry-After: 5`, igual que las demás fallas de preparación. El detalle SQL no se registra ni devuelve.
+- Actualicé `NODE-POSTGRES.md` para describir la limitación también para errores de consulta. `node --check server/index.js` y `git diff --check` pasan. No se simuló indisponibilidad PostgreSQL ni se midió el límite de logs en ejecución.
+
+### Ronda 667 · Revisar limpieza de promesa y correlación concurrente
+
+- Seguí el rechazo de la promesa compartida `healthQueryPromise`: su `finally` limpia la referencia tanto al resolverse como al fallar, así una consulta futura puede reintentarse; cada handler captura el rechazo y llama al limitador de categoría, que amortigua el log común. El manejador HTTP construye respuesta con el `requestId` local de cada petición, aunque el log rate-limited conserve solo el ID de la primera que detectó la falla.
+- No encontré una promesa rechazada que permanezca atascada ni un ID compartido entre respuestas. `node --check server/index.js` y `git diff --check` pasan; no se simuló concurrencia.
+
+### Ronda 668 · Fijar el esquema de las consultas de integridad
+
+- La base de la app se reserva en `public`, pero la consulta nueva dependía implícitamente de `search_path`. Califiqué `students`, `users` y `student_access` como `public.*` en readiness y en las consultas operativas del manual. Así el control mide el esquema de aplicación y no objetos temporales/de otro esquema que tengan el mismo nombre.
+- `node --check server/index.js` y `git diff --check` pasan. No se validó `search_path` con PostgreSQL.
+
+### Ronda 669 · Confirmar permisos runtime requeridos por el chequeo
+
+- Contrasté columnas consultadas por `student_link_integrity_drift` (`students.id/user_id`, `users.id/role`, `student_access.user_id/student_id`) con setup: al runtime se le concede SELECT sobre tablas de `public`; solo se restringen DELETE en algunas tablas, UPDATE en relaciones concretas y UPDATE de sesiones. El nuevo chequeo es de solo lectura y no requiere grants adicionales.
+- Los grants de SELECT excesivos/intencionales se mantienen dentro del modelo actual del portal; setup/readiness fallarían si se revocara acceso mínimo y la consulta pasara a 503 seguro. Revisión estática de query y grants; sin verificación de privilegios efectivos en PostgreSQL. `git diff --check` pasa.
+
+### Ronda 670 · Alinear timeout del healthcheck con PostgreSQL
+
+- El healthcheck interno de Compose tenía timeout de 5 s, menor que `connectionTimeoutMillis=5000` más `statement_timeout=15000`; una consulta lenta podía hacer expirar el proceso de sondeo antes de recibir el 503 de readiness. Aumenté el timeout del healthcheck a 25 s y documenté el margen. Los límites de conexión/consulta no cambian y readiness sigue marcando fallo antes del timeout cuando PostgreSQL devuelve error o excede statement timeout.
+- Revisión estática de `compose.portal.yaml`, `server/db.js` y `NODE-POSTGRES.md`; `git diff --check` pasa. No ejecuté Docker Compose ni medí tiempos reales.
+
+### Ronda 671 · Revisar interacción de timeout del healthcheck y apagado
+
+- Confirmé que `healthcheck.timeout` solo limita el comando de sondeo y no altera `stop_grace_period`, señales, política `restart: unless-stopped` ni el cierre de Node. `start_period=45s`, `interval=30s` y `retries=3` permanecen intactos. El timeout 25s permite recibir el 503 normal tras los límites 5+15s; no reinicia el contenedor por sí solo.
+- Revisión estática de Compose, shutdown del servidor y guía; `git diff --check` pasa. No ejecuté Docker Compose ni simulé una parada.
+
+### Ronda 672 · Dar pasos de diagnóstico a las alertas de readiness
+
+- Documenté comandos de solo inspección para `docker compose ps`, logs recientes y respuesta HTTPS de `/api/health`, aclarando que el cuerpo es genérico y que los logs limitan cada categoría a una línea/minuto (el ID de respuesta solo correlaciona si aparece una línea). Añadí una tabla de siguiente paso por categoría: revisar conectividad PostgreSQL, migrar, diagnosticar vínculos solo lectura, revisar grants o contrato de auditoría.
+- Aclaré que `unhealthy` no reinicia el contenedor por sí solo con la política actual y que hay que exigir 200 de readiness antes de declarar listo. `git diff --check` pasa; no ejecuté Docker, curl ni comandos sobre un despliegue real.
+
+### Ronda 673 · Alinear la guía con categorías emitidas
+
+- Comparé las categorías de `readinessUnavailable()` con la tabla operativa: están las ocho razones emitidas actualmente, con los mismos nombres exactos, agrupando solo las tres relacionadas con privilegios. Los pasos distinguen error de consulta, migración, vínculos, privilegios, vista y constraint; los casos que requieren cambio de grants indican revisar membresías y remover grants antes de reintentar setup.
+- Revisión estática de logger y guía; `git diff --check` pasa. No reproduje cada tipo de falla.
+
+### Ronda 674 · Validar Compose y separar diagnóstico de PostgreSQL administrado
+
+- Docker Compose v5.7.1 está disponible. `docker compose -f compose.portal.yaml config --no-env-resolution --quiet` terminó con código 0, validando la estructura/YAML y el timeout sin crear contenedores ni secretos. `deploy/portal.env` no existe en este checkout, por eso se omitió resolver env files; la validación no prueba valores de despliegue.
+- Aclaré que `docker compose ps/logs` se ejecutan en el host del portal y no presuponen una base local. Para PostgreSQL administrado, la guía indica usar el panel/proveedor o cliente autorizado para correr los SELECT de diagnóstico, y reservar `docker compose exec database` para cuando exista ese servicio local.
+- `git diff --check` pasa; no se iniciaron servicios ni se contactó un proveedor de base.
+
+### Ronda 675 · Preservar respuestas de readiness en Nginx
+
+- El proxy de ejemplo no tenía caché ni interceptación de errores configurados, y Nginx pasa los encabezados de upstream por defecto. Dejé esos comportamientos explícitos (`proxy_cache off`, `proxy_intercept_errors off`) y declaré el paso de `Cache-Control`, `Retry-After` y `X-Request-ID` para que una configuración futura no esconda el diagnóstico de readiness.
+- Revisión estática del bloque HTTPS y `git diff --check` pasan. No se ejecutó Nginx ni se verificó un proxy desplegado.
+
+### Ronda 676 · Precisar los dos límites de login
+
+- La guía afirmaba que todo `429` de login incluía `Retry-After`, aunque el limitador de ráfagas de Nginx puede responder antes de Node y no añade ese encabezado. Separé ese rechazo de borde (ráfaga, esperar con backoff) del límite persistente por IP/cuenta de la API (15 minutos y `Retry-After`). Evita que un cliente trate ambos bloqueos como si tuvieran la misma duración.
+- Revisión estática de `deploy/nginx-portal.conf.example`, handler de login y guía; `git diff --check` pasa. No se generaron respuestas reales de Nginx/Node.
+
+### Ronda 677 · Dar un mensaje útil al 429 del proxy
+
+- El `429` de ráfaga que Nginx puede emitir antes de Node usa una respuesta HTML; el helper JSON del portal la convertía en “respuesta inesperada”. Si el cuerpo no es JSON y el estado es 429, ahora el login informa que hay una ráfaga y pide esperar brevemente. Las respuestas 429 JSON de Node siguen mostrando su mensaje y `Retry-After` mediante el flujo existente.
+- `node --check portal/live.js` y `git diff --check` pasan. No se generó un 429 en Nginx activo.
+
+### Ronda 678 · Evitar rechazo sin manejar en transición de tema
+
+- `portal/portal-motion.js` llamaba `document.startViewTransition()` sin fallback si el navegador rechazaba la invocación por falta de opt-in, y usaba `.finally()` sobre `finished`, lo que podía crear un rechazo sin manejar. Ahora una excepción aplica el cambio de tema directamente; una transición abortada limpia su clase tanto al resolver como al rechazar.
+- `node --check portal/portal-motion.js` y `git diff --check` pasan. El módulo es del portal visual anterior y no está incluido por el acceso Node actual; no se reprodujo el error en navegador, así que queda pendiente confirmar si la captura venía de esa versión/caché.

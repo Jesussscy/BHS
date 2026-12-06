@@ -68,9 +68,51 @@ El proceso deja de aceptar conexiones nuevas y cierra el pool PostgreSQL cuando 
 
 ## Salud del servicio
 
-`GET /api/health` comprueba conexión a PostgreSQL, que el ledger `schema_migrations` coincida en nombres y checksums con todos los archivos de migración presentes en esta versión y que en producción el rol runtime no tenga privilegios DDL/cluster, opciones para delegar permisos, grants excesivos en tablas/secuencias, permisos de lectura/modificación sobre la tabla base `audit`, ni permisos distintos de SELECT sobre `audit_admin_view`. También valida que runtime pueda proyectar sus columnas, que el contrato mantenga exactamente los cinco nombres y tipos esperados y que no escriba en el ledger. Devuelve `200 {"ok":true}` cuando la base está lista; si la base falla, hay una migración faltante/sobrante o cambió su checksum, o se detecta deriva de permisos, responde `503` con un mensaje genérico y un identificador de solicitud, sin revelar la causa ni detalles SQL. Las fallas de readiness conocidas incluyen `Retry-After: 5` para espaciar reintentos. La categoría interna de una falla de readiness se registra localmente como máximo una vez por minuto y por tipo; los errores de consulta siguen el registro genérico existente. No requiere sesión. Úsalo como readiness check del proxy/monitor. Antes de actualizar la aplicación, ejecuta `npm run db:migrate`; si la app arranca antes, no se considera lista hasta aplicar el esquema requerido.
+`GET /api/health` comprueba conexión a PostgreSQL, que el ledger `schema_migrations` coincida en nombres y checksums con todos los archivos de migración presentes en esta versión y que en producción el rol runtime no tenga privilegios DDL/cluster, opciones para delegar permisos, grants excesivos en tablas/secuencias, permisos de lectura/modificación sobre la tabla base `audit`, ni permisos distintos de SELECT sobre `audit_admin_view`. También valida que runtime pueda proyectar sus columnas, que el contrato mantenga exactamente los cinco nombres y tipos esperados y que no escriba en el ledger. Devuelve `200 {"ok":true}` cuando la base está lista; si la base falla, hay una migración faltante/sobrante o cambió su checksum, o se detecta deriva de permisos, responde `503` con un mensaje genérico y un identificador de solicitud, sin revelar la causa ni detalles SQL. Las fallas de readiness conocidas incluyen `Retry-After: 5` para espaciar reintentos. La categoría interna de las fallas conocidas de readiness, incluidas las consultas fallidas, se registra localmente como máximo una vez por minuto y por tipo; no se registra el detalle SQL. No requiere sesión. Úsalo como readiness check del proxy/monitor. Antes de actualizar la aplicación, ejecuta `npm run db:migrate`; si la app arranca antes, no se considera lista hasta aplicar el esquema requerido.
 
-Las respuestas `429` por exceso de intentos de login o consultas de salud incluyen `Retry-After` en segundos para ayudar a clientes y monitores a esperar antes de reintentar.
+Readiness también detecta vínculos de estudiante inconsistentes entre `students.user_id`, el rol `estudiante` y `student_access`. Una inconsistencia devuelve `503` y no se repara automáticamente; el operador debe reconciliarla mediante una migración o procedimiento controlado antes de poner el portal listo. El healthcheck interno de Compose tiene timeout de 25 s, suficiente para los máximos del pool (5 s al obtener conexión) y sentencia (15 s); un estado no listo sigue respondiendo 503 antes de ese límite.
+
+Para diagnosticar el motivo sin leer nombres ni contenido académico, ejecuta estas consultas de solo lectura con el rol operativo autorizado. La primera lista perfiles vinculados a una cuenta con rol incorrecto o sin fila de acceso; la segunda lista asignaciones de cuentas estudiante que no apuntan de vuelta al perfil. No apliques `DELETE`/`UPDATE` hasta confirmar la identidad y la retención aplicable.
+
+```sql
+SELECT s.id AS student_id, s.user_id, u.role AS user_role,
+       (a.user_id IS NOT NULL) AS access_row_exists
+FROM public.students s
+LEFT JOIN public.users u ON u.id = s.user_id
+LEFT JOIN public.student_access a ON a.user_id = s.user_id AND a.student_id = s.id
+WHERE s.user_id IS NOT NULL
+  AND (u.role IS DISTINCT FROM 'estudiante' OR a.user_id IS NULL);
+
+SELECT a.user_id, a.student_id, u.role AS user_role
+FROM public.student_access a
+JOIN public.users u ON u.id = a.user_id
+LEFT JOIN public.students s ON s.id = a.student_id AND s.user_id = a.user_id
+WHERE u.role = 'estudiante' AND s.id IS NULL;
+```
+
+Los `429` emitidos por la API por exceso de intentos de login o consultas de salud incluyen `Retry-After` en segundos. El proxy Nginx de ejemplo también puede rechazar ráfagas de login antes de que lleguen a Node; ese `429` de borde no garantiza `Retry-After`, por lo que los clientes deben aplicar una espera breve con backoff si falta el encabezado. No confundas ese límite por segundo de Nginx con el bloqueo de credenciales de 15 minutos de la API.
+
+### Diagnosticar readiness 503
+
+La API devuelve una causa genérica para visitantes. En el host, consulta el estado del contenedor y las categorías limitadas en el log; usa el ID de la respuesta para correlacionar cuando haya una línea correspondiente (se registra como máximo una por categoría/minuto). No publiques logs ni incluyas secretos en tickets.
+
+Los comandos Docker siguientes aplican al host que ejecuta el contenedor del portal; no presuponen que PostgreSQL corra allí. Si PostgreSQL es administrado, revisa su panel/alertas o ejecuta los SELECT de diagnóstico con un cliente autorizado desde un entorno confiable. No uses `docker compose exec database` salvo que tengas ese servicio local en Compose.
+
+```powershell
+docker compose -f compose.portal.yaml ps
+docker compose -f compose.portal.yaml logs --since=10m portal
+curl.exe -i https://portal.example.com/api/health
+```
+
+| Categoría de log | Siguiente paso seguro |
+|---|---|
+| `consulta_health_fallida` | Revisar disponibilidad/TLS de PostgreSQL y errores operativos del pool; el log no guarda el SQL ni la causa específica. Validar conectividad con el proveedor o administrador de la base. |
+| `migraciones_pendientes` | Comparar versión desplegada y ledger; ejecutar `npm run db:migrate` con el rol/secretos de migración según el procedimiento de despliegue. |
+| `vinculos_estudiante_inconsistentes` | Ejecutar primero los SELECT de diagnóstico del apartado anterior; reconciliar solo después de confirmar la cuenta/perfil y preservar historial. |
+| `privilegios_runtime`, `privilegios_publicos`, `privilegios_sesion` | Revisar grants directos/heredados y membresías del rol; retirar privilegios indebidos y volver a ejecutar el setup controlado. |
+| `vista_auditoria`, `limite_bitacora_pendiente` | Revisar el ledger y la migración correspondiente; ejecutar migrate y volver a comprobar readiness. |
+
+Si el healthcheck de Docker marca el contenedor como `unhealthy`, eso no reinicia por sí solo el proceso con `restart: unless-stopped`. Resuelve la causa y verifica que `GET /api/health` devuelva 200 antes de anunciar el servicio listo.
 
 ## Seguridad implementada
 
