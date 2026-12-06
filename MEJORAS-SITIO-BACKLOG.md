@@ -3593,3 +3593,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé el diff completo: cambios limitados a `server/index.js`, `portal/manage-users.js`, `deploy/nginx-portal.conf.example` y este backlog. Respaldos, `.env`, `node_modules` y otros archivos ignorados quedan fuera del commit.
 - `node --check server/index.js`, `node --check portal/manage-users.js` y `git diff --check` pasan. Se publicará el checkpoint de las rondas 710–719 en `codex/checkpoint-490` tras verificar que la rama remota no tenga commits nuevos.
+
+### Ronda 720 · Indexar revocaciones de sesiones por usuario
+
+- El backend revoca todas las sesiones con `DELETE FROM sessions WHERE user_id=$1` al cambiar una contraseña, actualizar una cuenta o asignar acceso. La tabla solo tenía clave primaria por `id_hash` e índice de vencimiento, así que esas revocaciones podían recorrer toda la tabla. Añadí `012_sessions_user_index.sql` con un índice por `user_id`, que también ayuda al borrado en cascada al eliminar usuarios.
+- El cargador reconoce la migración 012 en orden y sin prefijos repetidos; `node --check server/index.js` y `git diff --check` pasan. No ejecuté la migración contra PostgreSQL; se aplicará en el siguiente `npm run db:migrate`.
+
+### Ronda 721 · Revisar aplicación y control de la migración 012
+
+- Verifiqué que `migrationFiles()` ordena por prefijo numérico, rechaza prefijos repetidos y el runner serializa cada migración con advisory lock y transacción, guardando checksum. La 012 se detecta como la siguiente y no altera migraciones previas. El índice acelera revocaciones, que ocurren dentro de transacciones existentes.
+- El cargador devuelve `012_sessions_user_index.sql`; `node --check server/index.js` y `git diff --check` pasan. No ejecuté `db:migrate`: el entorno no tiene credenciales/instancia PostgreSQL configurada. La ejecución y latencia de creación quedan por confirmar al desplegar.
+
+### Ronda 722 · Auditar límites y limpieza del login
+
+- Revisé el límite por IP y por pareja IP/correo, la ventana de 15 minutos, el tope saturado, el upsert concurrente y la limpieza acotada por lotes. `login_attempts(expires_at)` ya tiene índice; además, la misma limpieza es compartida entre solicitudes concurrentes y se ejecuta periódicamente. No encontré una omisión puntual que justifique cambiar umbrales sin telemetría de carga.
+- Revisión estática de `server/index.js` y migraciones 001–003; no hice carga ni conecté a PostgreSQL. `node --check server/index.js` y `git diff --check` pasan.
+
+### Ronda 723 · Auditar logs, errores y acciones de bitácora
+
+- Revisé los logs del runtime, fallos de readiness, errores HTTP y acciones de auditoría. La consola registra request ID, código/error interno o razón operacional acotada; las respuestas 5xx no exponen mensajes internos y validaciones usan textos controlados. La bitácora registra tipo de acción, identificadores y nombres de campos modificados, sin contraseñas, correos ni contenido académico. No encontré una exposición concreta que requiera cambio.
+- Revisión estática de `server/index.js`, `server/setup.js`, `server/bootstrap-admin.js`, `server/safe-error.js` y `RUNBOOK-OPERACION-SEGURA.md`. `node --check` y `git diff --check` pasan; no provoqué errores ni conecté a producción.
+
+### Ronda 724 · Contrastar cabeceras y caché entre Node y Nginx
+
+- Comparé ambos límites HTTP: Node aplica `private, no-store` al portal/API, CSP por tipo de ruta, cookies HttpOnly/SameSite y Secure en producción; Nginx desactiva caché e interceptación, conserva `Cache-Control`/diagnóstico y aplica cabeceras defensivas `always` también en respuestas propias. No hay `add_header` por ubicación que rompa la herencia en el ejemplo. No encontré discrepancias que requieran cambio.
+- Revisión estática de `server/index.js` y `deploy/nginx-portal.conf.example`; no hay Nginx/runtime en este entorno para inspeccionar respuestas reales. `node --check server/index.js` y `git diff --check` pasan.
+
+### Ronda 725 · Revisar pool y liberación de conexiones PostgreSQL
+
+- Audité `createDbPool()` y las adquisiciones explícitas en rutas y CLIs: las conexiones se liberan en `finally`; hay límites de conexión/consulta/lock/transacción y el servidor limita solicitudes HTTP activas. `DB_POOL_MAX` acepta 1–50 por proceso; `NODE-POSTGRES.md` ya explica multiplicarlo por réplicas y reservar capacidad operativa, así que no dupliqué documentación en el `.env`.
+- Revisión estática de `server/db.js`, `server/index.js`, `setup.js`, `bootstrap-admin.js`, `.env.example`, `deploy/portal.env.example` y `NODE-POSTGRES.md`. `node --check server/db.js`, `node --check server/index.js` y `git diff --check` pasan; no hay instancia PostgreSQL disponible para medir carga.
+
+### Ronda 726 · Completar la recuperación de roles PostgreSQL
+
+- La guía de respaldo advertía que `pg_dump` no incluye roles globales, pero no daba un procedimiento seguro. Documenté que en un servicio administrado se use el mecanismo del proveedor y que en PostgreSQL propio se pueda exportar globals con `pg_dumpall --globals-only --no-role-passwords`; los roles/grants se deben recrear con secretos nuevos antes de restaurar/arrancar. Si se preservan hashes, el archivo requiere controles de secreto.
+- Contraste con la documentación oficial de PostgreSQL 17 para `pg_dump` y `pg_dumpall`. `git diff --check` pasa; no ejecuté comandos de backup ni restore.
+
+### Ronda 727 · Auditar el orden de actualización en VPS
+
+- Revisé la secuencia documentada: validar Compose sin imprimir secretos, construir, ejecutar migraciones con rol separado en contenedor efímero, bootstrap solo para base vacía, configurar Nginx/TLS y después iniciar/verificar la app por HTTPS. El healthcheck loopback no se confunde con readiness pública. No encontré un orden que exponga una versión incompatible ni que inicialice datos durante una actualización normal.
+- Revisión estática de `NODE-POSTGRES.md`, `compose.portal.yaml`, `Dockerfile`, `server/setup.js` y `package.json`; no ejecuté despliegue. `git diff --check` pasa.
+
+### Ronda 728 · Añadir auditoría de dependencias al despliegue
+
+- El proceso usaba `package-lock.json` y `npm ci`, pero no verificaba avisos conocidos antes de construir/promover una versión. Añadí `npm audit --omit=dev` al paso previo al build de VPS y a la rutina operativa; se pide revisar el reporte y el diff del lockfile, sin aplicar `npm audit fix --force` a ciegas.
+- Contraste con la documentación oficial de npm sobre `npm audit` y `--omit`. `git diff --check` pasa; no ejecuté el escaneo de red ni modifiqué dependencias.
+
+### Ronda 729 · Publicar checkpoint de las rondas 720–729
+
+- Revisé el diff: contiene `server/migrations/012_sessions_user_index.sql`, la actualización de `NODE-POSTGRES.md`, el control `npm audit --omit=dev` en guías de despliegue/operación y este backlog. No se incluyen `.env`, dumps ni respaldos ignorados.
+- `migrationFiles()` reconoce 012 como última migración y calcula su checksum; `node --check server/index.js`, `node --check server/db.js` y `git diff --check` pasan. Publicaré luego de comparar la rama remota.
