@@ -5628,6 +5628,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `node --check` para ambos tests y `npm test` (26/26) pasaron; `git diff --check` pasó. La prueba contra una base PostgreSQL poblada espera el CI de este checkpoint.
 
+### Ronda 1205 · Revisar respuestas de alta
+
+- El endpoint POST `/api/users` creaba cuentas, pero no devolvía `version`, aunque el flujo de edición requiere esa versión.
+
+### Ronda 1206 · Corregir contrato de usuario
+
+- La inserción ahora devuelve `id,version`, manteniendo el contrato que la UI necesita para ediciones optimistas posteriores.
+
+### Ronda 1207 · Verificar ciclo de credenciales
+
+- Amplié la integración para crear una cuenta sintética temporal, iniciar dos sesiones y cambiar su contraseña por la ruta autenticada.
+
+### Ronda 1208 · Revocar sesiones al cambiar clave
+
+- El E2E comprueba que ambas sesiones antiguas quedan invalidadas y que la cookie actual se borra al rotar la contraseña.
+
+### Ronda 1209 · Rechazar clave anterior
+
+- El test verifica que la contraseña anterior ya no permite un inicio de sesión después del cambio.
+
+### Ronda 1210 · Confirmar nueva clave
+
+- La cuenta solo acepta una nueva autenticación con la contraseña rotada.
+
+### Ronda 1211 · Comprobar salida explícita
+
+- El flujo también cierra sesión, comprueba `Max-Age=0` y confirma que la cookie revocada ya no abre `/api/me`.
+
+### Ronda 1212 · Limitar limpieza de pruebas
+
+- La eliminación de la cuenta temporal se ejecuta solo con un rol migrador distinto en la misma base loopback ya validada por el test runner.
+
+### Ronda 1213 · Evitar residuos sintéticos
+
+- El identificador/email aleatorio se usa como filtro parametrizado al limpiar la cuenta; no se incorpora capacidad de borrar usuarios a la API.
+
+### Ronda 1214 · Validar ciclo de sesión
+
+- `node --check` de los tests, `npm test` (26/26) y `git diff --check` pasan. El flujo E2E de alta, cambio, revocación y limpieza espera validación CI PostgreSQL.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

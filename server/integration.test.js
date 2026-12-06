@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {isLoopbackDatabase} from './database-target.js';
+import pg from 'pg';
+import {databaseTarget,databaseUser,isLoopbackDatabase} from './database-target.js';
 
 const origin=process.env.BHS_TEST_ORIGIN;
+let migrationDatabaseUrl=null;
 
 function isLocalTestOrigin(value){
  try{
@@ -18,6 +21,12 @@ if(origin){
  if(!isLocalTestOrigin(origin)||process.env.NODE_ENV!=='development'||!isLoopbackDatabase(databaseUrl)||process.env.BHS_ALLOW_INTEGRATION_MUTATIONS!=='1'||typeof process.env.DEMO_PASSWORD!=='string'||process.env.DEMO_PASSWORD.length<12){
   throw new Error('La integración requiere origen y PostgreSQL locales, NODE_ENV=development, contraseña demo válida y autorización explícita de mutación sintética.');
  }
+ if(process.env.MIGRATION_DATABASE_URL){
+  try{migrationDatabaseUrl=new URL(process.env.MIGRATION_DATABASE_URL);}catch{throw new Error('MIGRATION_DATABASE_URL debe apuntar a la misma base sintética local.');}
+  if(!isLoopbackDatabase(migrationDatabaseUrl)||databaseTarget(migrationDatabaseUrl)!==databaseTarget(databaseUrl)||!databaseUser(migrationDatabaseUrl)||databaseUser(migrationDatabaseUrl)===databaseUser(databaseUrl)){
+   throw new Error('La integración solo acepta MIGRATION_DATABASE_URL loopback en la misma base y con un rol distinto.');
+  }
+ }
 }
 
 test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos privados',{skip:!origin},async t=>{
@@ -25,11 +34,11 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});
  assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
 
- async function login(email){
+ async function login(email,password=process.env.DEMO_PASSWORD){
   const response=await fetch(origin+'/api/auth/login',{
    method:'POST',
    headers:{Origin:origin,'Content-Type':'application/json'},
-   body:JSON.stringify({email:email+'@demo.invalid',password:process.env.DEMO_PASSWORD})
+   body:JSON.stringify({email:email+'@demo.invalid',password})
   });
   assert.equal(response.status,200,`No se pudo iniciar sesión de demo: ${email}.`);
   const session={cookie:response.headers.get('set-cookie').split(';')[0],csrf:''};
@@ -47,7 +56,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  }
 
  const sessions=[];
- let admin=null,recordId=null,recordVersion=1;
+ let admin=null,recordId=null,recordVersion=1,syntheticUserId=null,syntheticUserEmail='';
  t.after(async()=>{
   const cleanupFailures=[];
   if(recordId!==null&&admin){
@@ -66,6 +75,15 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
   }));
   for(const result of logoutResults){
    if(result.status==='rejected'||![200,401].includes(result.value.status))cleanupFailures.push('No se pudo confirmar el cierre de una sesión de prueba.');
+  }
+  if(syntheticUserId!==null&&migrationDatabaseUrl){
+   const cleanupClient=new pg.Client({connectionString:migrationDatabaseUrl.href});
+   try{
+    await cleanupClient.connect();
+    const deleted=await cleanupClient.query('DELETE FROM users WHERE id=$1 AND email=$2',[syntheticUserId,syntheticUserEmail]);
+    if(deleted.rowCount!==1)cleanupFailures.push('No se eliminó la cuenta sintética de ciclo de sesión.');
+   }catch{cleanupFailures.push('Falló la limpieza transaccional de la cuenta sintética de ciclo de sesión.');}
+   finally{try{await cleanupClient.end();}catch{cleanupFailures.push('No se pudo cerrar la conexión de limpieza de la cuenta sintética.');}}
   }
   if(cleanupFailures.length)throw new Error(cleanupFailures.join(' '));
  });
@@ -92,6 +110,41 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
   assert.equal(bootstrap.status,1,bootstrap.stderr||bootstrap.stdout||'El bootstrap debe rechazar una base con datos existentes.');
   assert.match(bootstrap.stderr,/base de aplicación vacía/);
   assert.ok(!bootstrap.stderr.includes(bootstrapPassword),'La contraseña del intento sintético no debe aparecer en logs.');
+ }
+
+ if(migrationDatabaseUrl){
+  const loginName='session-'+randomUUID();
+  const initialPassword=process.env.DEMO_PASSWORD;
+  const changedPassword='Synthetic-password-rotated-2026';
+  syntheticUserEmail=loginName+'@demo.invalid';
+  const createdUserResponse=await request(admin,'/api/users','POST',{
+   name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:true,password:initialPassword
+  });
+  assert.equal(createdUserResponse.status,200);
+  const createdUser=await createdUserResponse.json();
+  syntheticUserId=createdUser.id;
+  assert.ok(Number.isSafeInteger(syntheticUserId)&&syntheticUserId>0);
+  assert.ok(Number.isSafeInteger(createdUser.version)&&createdUser.version>0,'La creación debe devolver la versión inicial de la cuenta.');
+
+  const firstSession=await login(loginName,initialPassword);
+  const secondSession=await login(loginName,initialPassword);
+  const passwordChange=await request(firstSession,'/api/auth/password','POST',{current:initialPassword,password:changedPassword});
+  assert.equal(passwordChange.status,200);
+  assert.match(passwordChange.headers.get('set-cookie')||'',/Max-Age=0/,'La contraseña cambiada debe borrar la cookie actual.');
+  assert.equal((await request(firstSession,'/api/me')).status,401,'La sesión que cambió contraseña se revoca.');
+  assert.equal((await request(secondSession,'/api/me')).status,401,'El cambio de contraseña revoca todas las sesiones.');
+
+  const oldPasswordLogin=await fetch(origin+'/api/auth/login',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:syntheticUserEmail,password:initialPassword})
+  });
+  assert.equal(oldPasswordLogin.status,401,'La contraseña anterior no debe seguir autenticando.');
+  const rotatedSession=await login(loginName,changedPassword);
+  assert.equal((await request(rotatedSession,'/api/me')).status,200);
+  const logout=await request(rotatedSession,'/api/auth/logout','POST',{});
+  assert.equal(logout.status,200);
+  assert.match(logout.headers.get('set-cookie')||'',/Max-Age=0/,'Cerrar sesión debe borrar la cookie del navegador.');
+  assert.equal((await request(rotatedSession,'/api/me')).status,401,'Una sesión cerrada no debe volver a autenticarse.');
  }
 
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);

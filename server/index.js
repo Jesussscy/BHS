@@ -229,7 +229,7 @@ const handleRequest=async(req,res)=>{
      if(changedFields.length&&old.version>=2147483647)fail(409,'La versión de esta cuenta llegó al límite y no se puede modificar.');
      result=changedFields.length?await c.query('UPDATE users SET name=$1,email=$2,role=$3,active=$4,password_hash=coalesce($5,password_hash),version=version+1 WHERE id=$6 AND version=$7 RETURNING id,version',[b.name,b.email,b.role,b.active,b.password?await hashPassword(b.password):null,id,expectedVersion]):{rows:[{id,version:old.version}],rowCount:1};
       if(changedFields.length)await c.query('DELETE FROM sessions WHERE user_id=$1',[id]);
-    }else result=await c.query('INSERT INTO users(name,email,role,active,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING id',[b.name,b.email,b.role,b.active,await hashPassword(b.password)]);
+     }else result=await c.query('INSERT INTO users(name,email,role,active,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING id,version',[b.name,b.email,b.role,b.active,await hashPassword(b.password)]);
     const action=id?`UPDATE user ${result.rows[0].id} fields ${changedFields.join(',')||'none'}`:`CREATE user ${result.rows[0].id}`;
     await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,action]);await c.query('COMMIT');return send(res,200,{ok:true,id:result.rows[0].id,changed:!id||changedFields.length>0,version:result.rows[0].version});
    }catch(e){await c.query('ROLLBACK');if(e.code==='23505')fail(409,'Ese correo ya está registrado.');throw e;}finally{c.release();}
