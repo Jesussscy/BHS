@@ -2531,3 +2531,49 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Publicado el checkpoint `81d2255` con los cambios acumulados en las rondas 491–499 sobre `codex/checkpoint-490`; siguiente checkpoint en la ronda 510.
 - Se excluyen `.env`, respaldos y volcados locales; `main` no se actualiza mientras el destino de producción Node/VPS siga separado del despliegue estático Vercel.
+
+### Ronda 501 · Evitar crecimiento de contadores tras límite de IP
+
+- El login actualizaba el contador IP+correo aun cuando la IP ya había superado su límite global, permitiendo generar filas temporales con correos arbitrarios desde un mismo origen. Ahora primero incrementa y evalúa el contador HMAC de IP; tras superar 50 intentos en 15 minutos responde `429` sin crear más contadores por correo. El límite por cuenta y el periodo no cambian.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que el límite de IP se evalúe antes del UPSERT por correo. No hubo PostgreSQL activo para revisar tamaño de tabla ni concurrencia.
+
+### Ronda 502 · Readiness en un solo viaje a PostgreSQL
+
+- El endpoint `/api/health` consultaba `SELECT 1` y luego verificaba las migraciones. La consulta del ledger ya depende de una conexión y falla si la base o la tabla no están disponibles; eliminé el viaje duplicado y conservo la respuesta `503` ante migraciones faltantes.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que la consulta del ledger detecte tanto PostgreSQL inaccesible como migraciones faltantes sin un `SELECT 1` separado. No se ejerció el endpoint contra PostgreSQL activo.
+
+### Ronda 503 · Límite explícito a desafíos SCRAM
+
+- La versión instalada `pg@8.23.1` limita por defecto los desafíos SCRAM a 100.000 iteraciones, y su parser crea objetos de fila sin prototipo. El rango de `package.json` aún permitía que una regeneración del lockfile eligiera una versión anterior a la opción de límite. Subí el mínimo declarado a 8.21, alineé el lockfile y configuré explícitamente `scramMaxIterations: 100_000`.
+- `npm ls --omit=dev --depth=0` confirma `pg@8.23.1` y una comprobación local confirma que manifiesto y lockfile coinciden. `npm audit --omit=dev` no pudo llegar a `registry.npmjs.org` (DNS no disponible); no afirmo que se haya completado el inventario remoto de advisories. Falta validar la conexión TLS/SCRAM contra PostgreSQL staging.
+
+### Ronda 504 · Límite de salud por IP real detrás del proxy
+
+- `/api/health` usaba la dirección TCP del socket, que en VPS detrás de Nginx es normalmente `127.0.0.1` para todos los visitantes. Una persona podía agotar la cuota compartida con el monitor. Producción ahora usa `X-Real-IP` validado (el proxy debe sobrescribirlo, no reenviar valor del cliente); desarrollo continúa usando la dirección TCP. El mapa de cuotas se limita a 5.000 IPs para acotar memoria ante muchas IP únicas.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné la selección de IP por entorno, validación con `isIP` y borrado del registro más antiguo al alcanzar 5.000 entradas. No se simuló el proxy ni carga distribuida.
+
+### Ronda 505 · Unicidad de correo sin distinguir mayúsculas
+
+- `userInput` normaliza correos a minúsculas, pero la restricción única de PostgreSQL diferenciaba mayúsculas y minúsculas. Añadí migración que detecta duplicados normalizados y aborta antes de cambiar datos, normaliza los existentes cuando no hay conflicto, crea índice único sobre `lower(email)` y exige minúsculas con un CHECK para escrituras directas futuras.
+- Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que el nombre `009_user_email_case_insensitive.sql` coincide con el filtro de migraciones. No se revisó una base real; si existen colisiones, la transacción se detiene para resolverlas explícitamente.
+
+### Ronda 506 · Mayor detalle seguro en auditoría de cuentas
+
+- Las operaciones de administración registraban solo `UPDATE user <id>`, sin distinguir cambio de rol, estado, correo o restablecimiento de contraseña. Ahora la acción de auditoría lista los nombres de los campos cambiados (o `none`); no guarda sus valores, contraseñas ni hashes. La creación conserva el evento `CREATE user <id>`.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que el evento se inserta antes del COMMIT y que solo contiene nombres de campos e ID, nunca valores ni secretos. No se validó contra PostgreSQL ni se consultó la interfaz del registro.
+
+### Ronda 507 · Separar rol de migración y rol de runtime
+
+- El mismo `DATABASE_URL` se usaba para migrar esquema y atender solicitudes; eso podía dar al proceso web permisos para modificar DDL. Añadí `MIGRATION_DATABASE_URL` para `db:migrate`, obligatoria en producción, con usuario distinto y mismo nombre de base. El setup exige que ambos roles sean no-superusuario, otorga al rol de runtime `USAGE` en `public`, DML en tablas y `USAGE/SELECT` en secuencias; retira DML del ledger `schema_migrations`. `/api/health` ahora valida en una sola consulta que el rol de runtime no sea superusuario, no pueda crear en `public` ni sea miembro/dueño de objetos del esquema.
+- Actualicé NODE-POSTGRES.md y `.env.example`. Las bases existentes cuyos objetos pertenecen al antiguo usuario runtime requieren transferencia de propiedad planificada; no se automatiza.
+- Verificación estática: `node --check server/db.js`, `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. Revisé que en producción falte de forma cerrada `MIGRATION_DATABASE_URL`, que los nombres de rol se citen como identificadores SQL y que readiness use una sola consulta para comprobar migraciones y privilegios. No se probaron grants, transferencia de ownership ni permisos con PostgreSQL real; el readiness `503` debe validarse en staging.
+
+### Ronda 508 · Detectar privilegios peligrosos heredados por membresía
+
+- La validación de roles PostgreSQL detectaba privilegios directos y membresía en roles superusuario, pero no membresía en roles con `CREATEDB`, `CREATEROLE`, `REPLICATION` o `BYPASSRLS`. Ahora el setup valida los privilegios directos y heredados de los roles de migración/runtime, y `/api/health` aplica la misma detección al usuario conectado. Así evita aceptar un usuario aparentemente limitado que hereda capacidades elevadas de otro rol.
+- Verificación estática: `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé que ambas validaciones enumeren los cinco atributos de rol y usen `pg_has_role(..., 'MEMBER')`. No se probó con roles reales de PostgreSQL; revisar membresías anidadas y resultados de readiness en una base de staging sigue pendiente.
+
+### Ronda 509 · Detectar falta de CONNECT antes de desplegar
+
+- La guía exigía que el rol runtime tuviera `CONNECT`, pero el setup solo comprobaba que pudiera iniciar sesión y luego concedía permisos de esquema/tablas. Ahora consulta `has_database_privilege(..., 'CONNECT')` durante la preparación y falla con una instrucción clara si el administrador no lo concedió, evitando descubrir el problema cuando el servicio ya se está desplegando.
+- Actualicé NODE-POSTGRES.md para describir esta comprobación. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé que el permiso se consulta para el usuario runtime y la base conectada. No se probó con PostgreSQL activo.

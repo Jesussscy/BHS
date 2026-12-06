@@ -1,17 +1,25 @@
 import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {db} from './db.js';
+import {db,createDbPool} from './db.js';
 import {hashPassword,modules} from './security.js';
 import {todayInBogota} from './validation.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
+let migrationDb=db;
 try{
  const setupMode=process.argv[2]||'migrate';
  if(!['migrate','seed'].includes(setupMode)||process.argv.length>3)throw new Error('Modo inválido. Usa `migrate` o `seed`.');
  const seedMode=setupMode==='seed';
  if(seedMode&&process.env.NODE_ENV==='production')throw new Error('Seed deshabilitado en producción.');
+ if(!seedMode&&process.env.MIGRATION_DATABASE_URL){
+  const appUrl=new URL(process.env.DATABASE_URL),migrationUrl=new URL(process.env.MIGRATION_DATABASE_URL);
+  const appUser=decodeURIComponent(appUrl.username),migrationUser=decodeURIComponent(migrationUrl.username);
+  if(appUrl.pathname!==migrationUrl.pathname)throw new Error('DATABASE_URL y MIGRATION_DATABASE_URL deben apuntar a la misma base de datos.');
+  if(appUser&&appUser===migrationUser)throw new Error('MIGRATION_DATABASE_URL debe usar un rol distinto al de DATABASE_URL.');
+  migrationDb=createDbPool(process.env.MIGRATION_DATABASE_URL,'MIGRATION_DATABASE_URL');
+ }else if(process.env.NODE_ENV==='production'&&!seedMode)throw new Error('MIGRATION_DATABASE_URL es obligatoria para migrar en producción; usa un rol distinto al de la API.');
  const demoPassword=process.env.DEMO_PASSWORD;
  if(seedMode&&(!demoPassword||demoPassword.length<12))throw new Error('Define DEMO_PASSWORD con al menos 12 caracteres.');
- const migrationClient=await db.connect();
+ const migrationClient=await migrationDb.connect();
  try{
   await migrationClient.query('BEGIN');
   await migrationClient.query('SELECT pg_advisory_xact_lock(48273619)');
@@ -30,6 +38,20 @@ try{
     await migrationClient.query(sql);
     await migrationClient.query('INSERT INTO schema_migrations(name,checksum) VALUES($1,$2)',[name,checksum]);
    }
+  }
+  if(migrationDb!==db){
+   const appUser=decodeURIComponent(new URL(process.env.DATABASE_URL).username);
+   if(!appUser)throw new Error('DATABASE_URL debe incluir el usuario PostgreSQL de runtime para asignar privilegios.');
+   const migrationRole=(await migrationClient.query(`SELECT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(current_user,s.oid,'MEMBER'))) AS elevated,n.nspowner=r.oid AS owns_schema FROM pg_roles r CROSS JOIN pg_namespace n WHERE r.rolname=current_user AND n.nspname='public'`)).rows[0];
+   if(!migrationRole||migrationRole.elevated||!migrationRole.owns_schema)throw new Error('El rol de migración debe ser propietario de public, sin superusuario ni privilegios de clúster.');
+   const appRole=(await migrationClient.query(`SELECT r.rolcanlogin,has_database_privilege(r.rolname,current_database(),'CONNECT') AS can_connect,(r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(r.rolname,s.oid,'MEMBER'))) AS elevated FROM pg_roles r WHERE r.rolname=$1`,[appUser])).rows[0];
+   if(!appRole?.rolcanlogin||appRole.elevated)throw new Error('El rol de runtime debe permitir login y carecer de privilegios de clúster.');
+   if(!appRole.can_connect)throw new Error('El rol de runtime necesita CONNECT en esta base de datos; concédelo antes de migrar.');
+   const quotedAppUser='"'+appUser.replace(/"/g,'""')+'"';
+   await migrationClient.query(`GRANT USAGE ON SCHEMA public TO ${quotedAppUser}`);
+   await migrationClient.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quotedAppUser}`);
+   await migrationClient.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${quotedAppUser}`);
+   await migrationClient.query(`REVOKE INSERT, UPDATE, DELETE ON TABLE schema_migrations FROM ${quotedAppUser}`);
   }
   await migrationClient.query('COMMIT');
  }catch(e){await migrationClient.query('ROLLBACK');throw e;}finally{migrationClient.release();}
@@ -62,4 +84,4 @@ try{
   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
  }
  console.log('Migración aplicada.');
-}catch(e){console.error(e.message);process.exitCode=1;}finally{await db.end();}
+}catch(e){console.error(e.message);process.exitCode=1;}finally{const closing=await Promise.allSettled((migrationDb===db?[db]:[migrationDb,db]).map(pool=>pool.end()));if(closing.some(result=>result.status==='rejected')){console.error('No se pudieron cerrar todos los pools PostgreSQL.');process.exitCode=1;}}

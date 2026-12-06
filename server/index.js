@@ -54,12 +54,21 @@ const server=http.createServer({maxHeaderSize:16*1024},async(req,res)=>{
   if(pathname==='/api/health'&&req.method==='GET'){
    // El endpoint es público para readiness checks, pero el chequeo consulta la BD.
    // Limitar su frecuencia por IP evita que un monitor defectuoso o abuso ocupe el pool.
-   const address=req.socket.remoteAddress||'unknown',now=Date.now(),windowMs=60_000,maxChecks=30;
+   const address=process.env.NODE_ENV==='production'?req.headers['x-real-ip']:req.socket.remoteAddress;
+   if(typeof address!=='string'||!isIP(address))fail(503,'La conexión segura no pudo identificar al cliente.');
+   const now=Date.now(),windowMs=60_000,maxChecks=30,maxTrackedIps=5_000;
    if(now-lastHealthCleanup>=60_000){lastHealthCleanup=now;for(const [ip,state] of healthChecks)if(now-state.startedAt>=windowMs)healthChecks.delete(ip);}
    const state=healthChecks.get(address);
    if(state&&now-state.startedAt<windowMs&&state.count>=maxChecks)fail(429,'Verificación de estado limitada; intenta más tarde.',{retryAfter:Math.max(1,Math.ceil((windowMs-(now-state.startedAt))/1000))});
-   if(!state||now-state.startedAt>=windowMs)healthChecks.set(address,{startedAt:now,count:1});else state.count++;
-   await db.query('SELECT 1');const pending=(await db.query(`SELECT expected.name FROM unnest($1::text[]) AS expected(name) WHERE NOT EXISTS(SELECT 1 FROM schema_migrations applied WHERE applied.name=expected.name) LIMIT 1`,[migrationNames])).rows[0];if(pending)fail(503,'Base de datos pendiente de migración.');return send(res,200,{ok:true});
+   if(!state||now-state.startedAt>=windowMs){if(healthChecks.size>=maxTrackedIps)healthChecks.delete(healthChecks.keys().next().value);healthChecks.set(address,{startedAt:now,count:1});}else state.count++;
+   const health=(await db.query(`SELECT
+    EXISTS(SELECT 1 FROM unnest($1::text[]) expected(name) WHERE NOT EXISTS(SELECT 1 FROM schema_migrations applied WHERE applied.name=expected.name)) AS pending_migrations,
+    COALESCE((SELECT r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR EXISTS(SELECT 1 FROM pg_roles s WHERE (s.rolsuper OR s.rolcreatedb OR s.rolcreaterole OR s.rolreplication OR s.rolbypassrls) AND pg_has_role(r.rolname,s.oid,'MEMBER')) FROM pg_roles r WHERE r.rolname=current_user),true) AS elevated_role,
+    has_schema_privilege(current_user,'public','CREATE') AS can_create_public,
+    EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S','v','m','f') AND pg_has_role(current_user,c.relowner,'MEMBER')) AS owns_public_objects`,[migrationNames])).rows[0];
+   if(health.pending_migrations)fail(503,'Base de datos pendiente de migración.');
+   if(process.env.NODE_ENV==='production'&&(health.elevated_role||health.can_create_public||health.owns_public_objects))fail(503,'El rol PostgreSQL de runtime requiere privilegios excesivos.');
+   return send(res,200,{ok:true});
   }
    if(pathname==='/api/auth/login'&&req.method==='POST'){
    const b=await body(req,true);if(typeof b.email!=='string'||typeof b.password!=='string'||b.email.length>254||b.password.length>128)fail(400,'Credenciales inválidas.');const email=b.email.trim().toLowerCase();
@@ -68,8 +77,10 @@ const server=http.createServer({maxHeaderSize:16*1024},async(req,res)=>{
    if(typeof clientAddress!=='string'||!isIP(clientAddress))fail(503,'La conexión segura no pudo identificar al cliente.');
    const key=privateDigest(clientAddress+'|'+email),ipKey=privateDigest(clientAddress+'|*');
    const recordAttempt="INSERT INTO login_attempts(key,attempts,expires_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.expires_at<now() THEN 1 ELSE login_attempts.attempts+1 END, expires_at=CASE WHEN login_attempts.expires_at<now() THEN now()+interval '15 minutes' ELSE login_attempts.expires_at END";
-   const [pairAttempts,ipAttempts]=await Promise.all([db.query(recordAttempt+' RETURNING attempts',[key]),db.query(recordAttempt+' RETURNING attempts',[ipKey])]);
-   if(pairAttempts.rows[0].attempts>10||ipAttempts.rows[0].attempts>50)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
+   const ipAttempts=await db.query(recordAttempt+' RETURNING attempts',[ipKey]);
+   if(ipAttempts.rows[0].attempts>50)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
+   const pairAttempts=await db.query(recordAttempt+' RETURNING attempts',[key]);
+   if(pairAttempts.rows[0].attempts>10)fail(429,'Espera 15 minutos antes de reintentar.',{retryAfter:900});
    const authClient=await db.connect();let user,sid,csrf;try{await authClient.query('BEGIN');user=(await authClient.query('SELECT * FROM users WHERE email=$1 FOR SHARE',[email])).rows[0];const valid=await verifyPassword(b.password,user?.password_hash||dummy);if(!valid||!user?.active)fail(401,'Correo o contraseña incorrectos.');sid=token();csrf=token();await authClient.query('DELETE FROM sessions WHERE expires_at<now()');await authClient.query('INSERT INTO sessions(id_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval \'8 hours\')',[digest(sid),user.id,csrf]);await authClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[[key,ipKey]]);await authClient.query('COMMIT');}catch(e){await authClient.query('ROLLBACK');throw e;}finally{authClient.release();}
    res.setHeader('Set-Cookie',`bhs_session=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${secureCookie}`);if(req.headers.accept?.includes('text/html')&&!req.headers.accept?.includes('application/json')){res.writeHead(303,{Location:'/portal/app.html'});return res.end();}return send(res,200,{csrf});
   }
@@ -128,16 +139,18 @@ const server=http.createServer({maxHeaderSize:16*1024},async(req,res)=>{
    if((req.method==='POST'&&id)||(req.method==='PUT'&&!id))fail(405,'Operación inválida.');
    const b=userInput(await body(req),!id);
    if(id===session.id&&(!b.active||b.role!=='admin'))fail(400,'No puedes desactivar tu cuenta ni retirarte la administración.');
-   const c=await db.connect();try{await c.query('BEGIN');let result;
+   const c=await db.connect();try{await c.query('BEGIN');let result,changedFields=[];
     // Serialize administrator changes so two requests cannot remove the last administrator.
     await c.query('SELECT pg_advisory_xact_lock(48273620)');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');
     if(id){const old=(await c.query('SELECT * FROM users WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!old)fail(404,'Usuario inexistente.');
      if(old.role==='admin'&&old.active&&(b.role!=='admin'||!b.active)&&(await c.query("SELECT id FROM users WHERE role='admin' AND active")).rowCount<=1)fail(409,'Debe quedar un administrador activo.');
      if(old.role!==b.role&&(await c.query('SELECT 1 FROM student_access WHERE user_id=$1',[id])).rowCount)fail(409,'Retira las asignaciones antes de cambiar el rol.');
+     changedFields=[...(old.name!==b.name?['name']:[]),...(old.email!==b.email?['email']:[]),...(old.role!==b.role?['role']:[]),...(old.active!==b.active?['active']:[]),...(b.password?['password']:[])];
      result=await c.query('UPDATE users SET name=$1,email=$2,role=$3,active=$4,password_hash=coalesce($5,password_hash) WHERE id=$6 RETURNING id',[b.name,b.email,b.role,b.active,b.password?await hashPassword(b.password):null,id]);
      await c.query('DELETE FROM sessions WHERE user_id=$1',[id]);
     }else result=await c.query('INSERT INTO users(name,email,role,active,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING id',[b.name,b.email,b.role,b.active,await hashPassword(b.password)]);
-    await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,`${id?'UPDATE':'CREATE'} user ${result.rows[0].id}`]);await c.query('COMMIT');return send(res,200,{ok:true,id:result.rows[0].id});
+    const action=id?`UPDATE user ${result.rows[0].id} fields ${changedFields.join(',')||'none'}`:`CREATE user ${result.rows[0].id}`;
+    await c.query('INSERT INTO audit(user_id,action) VALUES($1,$2)',[actor.id,action]);await c.query('COMMIT');return send(res,200,{ok:true,id:result.rows[0].id});
    }catch(e){await c.query('ROLLBACK');if(e.code==='23505')fail(409,'Ese correo ya está registrado.');throw e;}finally{c.release();}
   }
   if(pathname==='/api/assignments'&&req.method==='GET'){if(session.role!=='admin')fail(403,'Solo administración.');return send(res,200,(await db.query('SELECT a.user_id,a.student_id,u.name AS user_name,u.role AS user_role,s.name AS student_name FROM student_access a JOIN users u ON u.id=a.user_id JOIN students s ON s.id=a.student_id ORDER BY a.user_id,a.student_id')).rows);}
