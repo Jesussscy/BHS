@@ -29,7 +29,7 @@ if(origin){
  }
 }
 
-test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos privados',{skip:!origin},async t=>{
+test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas privadas',{skip:!origin},async t=>{
  assert.ok(isLocalTestOrigin(origin),'Solo se permiten pruebas contra un origen HTTP local exacto.');
  const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});
  assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
@@ -56,7 +56,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  }
 
  const sessions=[];
- let admin=null,recordId=null,recordVersion=1,syntheticUserId=null,syntheticUserEmail='';
+ let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,syntheticUserId=null,syntheticUserEmail='';
  t.after(async()=>{
   const cleanupFailures=[];
   if(recordId!==null&&admin){
@@ -64,6 +64,12 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
     const response=await request(admin,'/api/records/notas/'+recordId,'DELETE',{version:recordVersion});
     if(response.status!==200)cleanupFailures.push('No se eliminó el registro sintético '+recordId+'.');
    }catch{cleanupFailures.push('Falló la limpieza del registro sintético '+recordId+'.');}
+  }
+  if(taskId!==null&&admin){
+   try{
+    const response=await request(admin,'/api/records/tareas/'+taskId,'DELETE',{version:taskVersion});
+    if(response.status!==200)cleanupFailures.push('No se eliminó la tarea sintética '+taskId+'.');
+   }catch{cleanupFailures.push('Falló la limpieza de la tarea sintética '+taskId+'.');}
   }
   const logoutResults=await Promise.allSettled(sessions.map(async session=>{
    let csrf=session.csrf;
@@ -173,6 +179,35 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
   assert.match(logout.headers.get('set-cookie')||'',/Max-Age=0/,'Cerrar sesión debe borrar la cookie del navegador.');
   assert.equal((await request(rotatedSession,'/api/me')).status,401,'Una sesión cerrada no debe volver a autenticarse.');
  }
+
+ const studentOwner=await trackedLogin('estudiante8');
+ const studentOther=await trackedLogin('estudiante9');
+ const ownerProfilesResponse=await request(studentOwner,'/api/students');
+ assert.equal(ownerProfilesResponse.status,200);
+ const ownerProfiles=await ownerProfilesResponse.json();
+ assert.equal(ownerProfiles.length,1,'La cuenta de estudiante debe ver solo su perfil vinculado.');
+ const taskCreated=await request(admin,'/api/records/tareas','POST',{
+  title:'Synthetic task isolation test',detail:'Tarea sintética para probar la privacidad de entregas.',studentId:ownerProfiles[0].id,metadata:{subject:'Integración',due:'2099-01-01'}
+ });
+ assert.equal(taskCreated.status,200);
+ taskId=(await taskCreated.json()).id;
+ assert.ok(Number.isSafeInteger(taskId)&&taskId>0);
+
+ const initialSubmission=await request(studentOwner,'/api/records/tareas/'+taskId+'/submit');
+ assert.equal(initialSubmission.status,200);
+ assert.deepEqual(await initialSubmission.json(),[]);
+ assert.equal((await request(studentOther,'/api/records/tareas/'+taskId+'/submit')).status,404,'Otro estudiante no debe leer una entrega ajena.');
+ assert.equal((await request(guardian,'/api/records/tareas/'+taskId+'/submit')).status,404,'Un acudiente sin acceso al perfil no debe leer la entrega.');
+ assert.equal((await request(studentOther,'/api/records/tareas/'+taskId+'/submit','POST',{content:'Intento ajeno de entregar trabajo.'})).status,404);
+ const submitted=await request(studentOwner,'/api/records/tareas/'+taskId+'/submit','POST',{content:'Respuesta sintética privada del estudiante propietario.'});
+ assert.equal(submitted.status,200);
+ const ownerSubmission=await request(studentOwner,'/api/records/tareas/'+taskId+'/submit');
+ assert.equal(ownerSubmission.status,200);
+ assert.equal((await ownerSubmission.json())[0]?.content,'Respuesta sintética privada del estudiante propietario.');
+ assert.equal((await request(studentOther,'/api/records/tareas/'+taskId+'/submit')).status,404);
+ const adminSubmission=await request(admin,'/api/records/tareas/'+taskId+'/submit');
+ assert.equal(adminSubmission.status,200,'Administración autorizada puede consultar la entrega.');
+ assert.equal((await adminSubmission.json())[0]?.content,'Respuesta sintética privada del estudiante propietario.');
 
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);
  assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);

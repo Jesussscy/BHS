@@ -5712,6 +5712,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `node --check server/integration.test.js`, `npm test` (26/26) y `git diff --check` pasaron; falta la validación E2E de desactivación en el nuevo CI PostgreSQL.
 
+### Ronda 1226 · Revisar manejo de archivos
+
+- No existe endpoint de carga/descarga de archivos binarios; las entregas académicas actuales almacenan texto en PostgreSQL.
+
+### Ronda 1227 · Revisar ruta de entregas
+
+- Las rutas GET/POST `tareas/:id/submit` comprueban rol, perfil actual, asignación y coincidencia entre tarea y estudiante.
+
+### Ronda 1228 · Crear tarea aislada de prueba
+
+- La integración crea una tarea temporal para el perfil propio del estudiante sintético, sin reutilizar ni modificar las tareas sembradas.
+
+### Ronda 1229 · Verificar entrega vacía del dueño
+
+- El E2E confirma que el propietario puede consultar inicialmente una lista de entregas vacía.
+
+### Ronda 1230 · Bloquear lectura cruzada
+
+- Otro estudiante y un acudiente sin acceso deben recibir 404 al intentar consultar la entrega ajena.
+
+### Ronda 1231 · Bloquear entrega cruzada
+
+- Un estudiante distinto no puede publicar contenido en la tarea ajena.
+
+### Ronda 1232 · Probar escritura del dueño
+
+- El estudiante asignado puede enviar texto de prueba y recuperarlo por su sesión autenticada.
+
+### Ronda 1233 · Confirmar lectura administrativa
+
+- La administración puede consultar la entrega cuando tiene acceso global autorizado.
+
+### Ronda 1234 · Limpiar el fixture de tarea
+
+- La limpieza E2E elimina la tarea temporal mediante la API; la FK de entregas elimina el contenido asociado en cascada.
+
+### Ronda 1235 · Validar aislamiento de entregas
+
+- Sintaxis, `npm test` (26/26) y `git diff --check` pasaron. El aislamiento E2E de entregas espera validación PostgreSQL en CI; esto no cubre adjuntos binarios porque el producto aún no los soporta.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
