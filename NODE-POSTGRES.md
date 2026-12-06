@@ -243,6 +243,8 @@ Un `pg_dump` de una base no incluye roles globales ni tablespaces del clúster. 
 
 Para crear un dump sintético y comprobar la restauración en una sola operación, ejecuta `./scripts/backup-and-verify-postgres.ps1 -ConfirmSyntheticDatabase` desde la raíz del repositorio en PowerShell, con Docker y el servicio `database` local disponibles. La confirmación explícita evita ejecutar el ensayo por accidente. El script crea un archivo con nombre único, calcula SHA-256, restaura a una base de ensayo también única, compara el ledger y conteos entre origen y restauración, y elimina la base de ensayo solo tras una comparación correcta. Si la prueba falla, conserva el archivo de respaldo completo y la base aislada para diagnóstico. No usar este script para respaldos ni restauraciones de producción; no cifra el dump ni guarda copias fuera del host.
 
+El CI también hace un ciclo dump/restore con la base PostgreSQL sintética efímera antes de las pruebas HTTP, compara el ledger (incluidas las huellas de migración) y conteos de las tablas críticas, y elimina sus artefactos al terminar. Esto prueba la mecánica sobre el esquema de CI, pero no verifica respaldos gestionados, cifrado, copias externas, recuperación de roles ni el VPS de una institución.
+
 ```powershell
 $backupId = (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N')
 $backupPath = "backups/bhs-$backupId.dump"

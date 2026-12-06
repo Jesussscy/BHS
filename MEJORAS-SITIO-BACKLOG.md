@@ -5548,6 +5548,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El parser de PowerShell aceptó el script, la confirmación y el preflight fallaron de forma segura como se esperaba, `npm test` pasó 22/22 y `git diff --check` pasó. La restauración integral aún no se ha ejecutado: falta un daemon Docker local disponible.
 
+### Ronda 1185 · Revisar evidencia de recuperación
+
+- El restore local era ejecutable, pero no se podía completar en este equipo por falta del daemon Docker; además, el CI no ensayaba aún la restauración.
+
+### Ronda 1186 · Aprovechar base PostgreSQL efímera
+
+- El job ya crea una base PostgreSQL aislada para migraciones, seed y pruebas HTTP; extendí ese mismo entorno temporal sin usar datos persistentes.
+
+### Ronda 1187 · Generar dump en CI
+
+- El workflow exporta la base sintética en formato custom de PostgreSQL y calcula SHA-256 dentro del job.
+
+### Ronda 1188 · Validar el archivo creado
+
+- Antes de restaurar, el pipeline comprueba que el archivo no esté vacío y que `pg_restore --list` pueda leer el índice.
+
+### Ronda 1189 · Aislar la base de ensayo
+
+- El job crea una base temporal con nombre por ejecución; no restaura sobre la base fuente ni sobre datos persistentes.
+
+### Ronda 1190 · Restaurar con error estricto
+
+- El restore usa `--exit-on-error --no-owner`; cualquier error detiene el pipeline y activa la limpieza del entorno efímero.
+
+### Ronda 1191 · Comparar integridad sintética
+
+- CI compara ledger y checksums de migraciones, usuarios, estudiantes, registros, entregas, solicitudes de privacidad, eventos y auditoría.
+
+### Ronda 1192 · Limpiar artefactos de CI
+
+- Un `trap` elimina base temporal, dump del contenedor y directorio temporal tanto si la verificación termina bien como si falla.
+
+### Ronda 1193 · Precisar alcance del ensayo
+
+- La documentación distingue la prueba técnica del CI y del script local frente a respaldos cifrados, externos y recuperación real de proveedor/VPS.
+
+### Ronda 1194 · Validar el pipeline de recuperación
+
+- `git diff --check` pasa; la ejecución de dump/restore del CI se considera pendiente hasta que termine la acción del commit de esta ronda. No se presenta como una prueba de restauración de producción.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

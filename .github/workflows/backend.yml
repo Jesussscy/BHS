@@ -83,6 +83,48 @@ jobs:
           npm run db:migrate
           npm run db:seed
 
+      - name: Verify synthetic PostgreSQL backup restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t postgres_containers < <(docker ps --filter 'ancestor=postgres:17-alpine' --format '{{.ID}}')
+          if [[ "${#postgres_containers[@]}" -ne 1 ]]; then
+            echo "Expected exactly one PostgreSQL service container, found ${#postgres_containers[@]}." >&2
+            exit 1
+          fi
+          container_id="${postgres_containers[0]}"
+          backup_dir="$(mktemp -d)"
+          backup_file="$backup_dir/bhs-ci.dump"
+          container_dump="/tmp/bhs-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.dump"
+          restore_db="bhs_restore_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          restore_created=false
+          cleanup() {
+            if [[ "$restore_created" == true ]]; then
+              docker exec "$container_id" dropdb -U bhs_admin "$restore_db" || true
+            fi
+            docker exec "$container_id" rm -f "$container_dump" >/dev/null 2>&1 || true
+            rm -rf -- "$backup_dir"
+          }
+          trap cleanup EXIT
+
+          docker exec "$container_id" pg_dump -U bhs_admin -d bhs -Fc > "$backup_file"
+          test -s "$backup_file"
+          sha256sum "$backup_file"
+          docker cp "$backup_file" "$container_id:$container_dump"
+          docker exec "$container_id" pg_restore --list "$container_dump" >/dev/null
+
+          docker exec "$container_id" createdb -U bhs_admin "$restore_db"
+          restore_created=true
+          docker exec "$container_id" pg_restore --exit-on-error --no-owner -U bhs_admin -d "$restore_db" "$container_dump"
+
+          count_sql="SELECT COALESCE((SELECT string_agg(name||':'||checksum,',' ORDER BY name) FROM schema_migrations),''),(SELECT count(*) FROM users),(SELECT count(*) FROM students),(SELECT count(*) FROM records),(SELECT count(*) FROM submissions),(SELECT count(*) FROM privacy_requests),(SELECT count(*) FROM privacy_request_events),(SELECT count(*) FROM audit);"
+          source_counts="$(docker exec "$container_id" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U bhs_admin -d bhs -c "$count_sql")"
+          restored_counts="$(docker exec "$container_id" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U bhs_admin -d "$restore_db" -c "$count_sql")"
+          if [[ "$restored_counts" != "$source_counts" ]]; then
+            echo "Restored ledger or table counts differ from the source database." >&2
+            exit 1
+          fi
+
       - name: Run PostgreSQL-backed integration
         shell: bash
         run: |
