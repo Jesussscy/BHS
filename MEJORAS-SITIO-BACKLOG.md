@@ -5368,6 +5368,18 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El siguiente push vuelve a probar crear, leer, actualizar con versión, rechazar una edición obsoleta y borrar el registro sintético.
 
+### Ronda 1140 · Revisar la siguiente aserción de integración
+
+- El run pasó la actualización válida y falló porque el test esperaba `400` al pedir la ruta paginada de usuarios sin filtros.
+
+### Ronda 1141 · Alinear el test con el contrato de listado
+
+- `GET /api/users` conserva la respuesta predeterminada de primera página; el test ahora provoca el `400` con un parámetro realmente desconocido.
+
+### Ronda 1142 · Mantener cobertura de primera página
+
+- La prueba sigue comprobando la respuesta normal de listado, paginación y límite de resultados sin exigir un filtro vacío.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

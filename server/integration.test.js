@@ -160,8 +160,8 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,409);
 
  assert.equal((await request(guardian,'/api/users')).status,403);
- assert.equal((await request(admin,'/api/users')).status,400);
- const userPageResponse=await request(admin,'/api/users?q=');
+  assert.equal((await request(admin,'/api/users?unexpected=1')).status,400);
+  const userPageResponse=await request(admin,'/api/users');
  assert.equal(userPageResponse.status,200);
  const userPage=await userPageResponse.json();
  assert.ok(Array.isArray(userPage.items));
