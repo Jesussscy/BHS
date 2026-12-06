@@ -4194,3 +4194,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Este checkpoint integra las rutas administrativas paginadas de perfiles y vínculos, búsqueda/cursores en Asignaciones, validación del contrato de respuesta y retiro del GET ilimitado de vínculos; también registra la falta de entorno PostgreSQL local.
 - Chequeos estáticos de servidor, cliente, integración y diff pasan. La consulta real con PostgreSQL y el recorrido interactivo del selector/listas quedan pendientes.
+
+### Ronda 840 · Omitir búsqueda textual en páginas iniciales
+
+- Ajusté las consultas paginadas de perfiles y asignaciones: cuando `q` está vacío, el SQL ya no normaliza y compara textos por cada fila. Los resultados y cursores mantienen el mismo orden; las búsquedas con término siguen usando coincidencia literal y normalización de acentos.
+- La mejora reduce trabajo en la carga inicial, aunque la búsqueda no vacía sigue siendo un recorrido textual y se debe medir con PostgreSQL representativo antes de estimar capacidad.
+
+### Ronda 841 · Asegurar respuestas administrativas sin caché
+
+- Verifiqué que las rutas `/api/*` reciben `Cache-Control: private, no-store` antes de despachar; agregué aserción de integración para la respuesta paginada de vínculos, que contiene datos personales y escolares. No hizo falta añadir una cabecera local duplicada.
+- `node --check server/integration.test.js` pasa. La aserción requiere el entorno de integración; no se ejecutó PostgreSQL en esta ronda.
+
+### Ronda 842 · Optimizar el primer listado de usuarios
+
+- La primera página de Usuarios también omite ahora la normalización/comparación textual cuando `q` está vacío; la búsqueda escrita y filtros por elegibilidad conservan su comportamiento. Alinea el caso común con las nuevas rutas paginadas de perfiles y vínculos.
+- La consulta mantiene el cursor por ID y límite 101 para entregar 100. La ganancia necesita medición con PostgreSQL; sin datos representativos solo se confirma el cambio lógico y sintaxis.
+
+### Ronda 843 · Validar también la página inicial
+
+- Detecté que `validatedPage()` se usaba en cursores siguientes, pero la primera respuesta de perfiles y vínculos se renderizaba directamente. Ahora ambas respuestas iniciales pasan por la misma validación de máximo 100 filas, `hasMore`, cursor nulo/coherente y correspondencia con la última fila antes de construir la vista.
+- `node --check portal/manage-users.js` pasa. No hay prueba de interfaz automatizada para simular contrato malformado; PostgreSQL y recorrido de navegador siguen pendientes.
+
+### Ronda 844 · Confirmar consumidores legacy restantes
+
+- Búsqueda estática confirma que Asignaciones ya no usa GET completo de vínculos: el viejo `/api/assignments` queda solo para POST/DELETE y su GET responde 400. `/api/students` continúa en `portal/live.js` para el catálogo global que alimenta inicio y módulos académicos; no se limita sin migrar esas pantallas.
+- No cambié contrato en esta auditoría. El siguiente análisis de escala debe migrar el catálogo global a selección/paginación por módulo, preservando búsquedas, gráficas y formularios de todos los roles.
+
+### Ronda 845 · Validar forma de cada fila administrativa
+
+- Amplié la validación del cliente para revisar cada fila de las páginas iniciales y siguientes: perfiles requieren ID/version enteros positivos y nombre/grado/sede textuales; vínculos requieren ambos IDs positivos y ambos nombres textuales. Un registro parcial o corrupto pasa al estado de error/reintento, sin romper el renderizado ni la acción de retirar acceso.
+- `node --check portal/manage-users.js` pasa. No se simuló respuesta malformada en navegador; la verificación de contrato SQL sigue pendiente de PostgreSQL.
+
+### Ronda 846 · Comprobar continuidad del cursor en integración
+
+- Extendí integración para verificar que `hasMore` corresponda a `nextAfter`, que las páginas con continuación tengan exactamente 100 filas y que el cursor coincida con la última fila: ID para perfiles y pareja de IDs para vínculos.
+- `node --check server/integration.test.js` pasa. La comprobación necesita ejecutar la integración con PostgreSQL y más de 100 elementos para cubrir la rama de continuación.
+
+### Ronda 847 · Validar también páginas de usuarios
+
+- Extendí `validatedPage()` al listado de Usuarios y a los selectores remotos de cuentas: cada fila requiere ID/versión enteros positivos y campos de cuenta esperados, además de coherencia del cursor. La integración ahora comprueba la relación entre `hasMore` y `nextAfter` de `/api/users`.
+- `node --check portal/manage-users.js` y `node --check server/integration.test.js` pasan. La rama real de más de 100 cuentas requiere PostgreSQL con suficientes filas.
+
+### Ronda 848 · Fijar el esquema de fila de usuario
+
+- Añadí a integración aserciones del esquema entregado por `/api/users`: `id`, `version`, `name`, `email`, `role` y `active` deben cumplir los tipos que el cliente paginado necesita para renderizar y editar.
+- `node --check server/integration.test.js` pasa. La validación requiere base conectada y no se ejecutó en este entorno.
+
+### Ronda 849 · Publicar checkpoint 840–849
+
+- Este checkpoint agrupa optimización de búsquedas vacías, validación de páginas iniciales y siguientes para Usuarios/Perfiles/Asignaciones, contratos de respuesta y revisión de rutas legacy.
+- Los chequeos estáticos de servidor, frontend, integración y diff pasan. El SQL de listados y las pruebas con más de 100 filas siguen pendientes de PostgreSQL; el entorno local no tiene `psql` ni daemon Docker activo.
