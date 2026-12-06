@@ -3,7 +3,13 @@ services:
     build: .
     image: bhs-portal:local
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
     init: true
+    pids_limit: 128
     env_file:
       - ./deploy/portal.env
     environment:

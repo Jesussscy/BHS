@@ -163,7 +163,7 @@ const handleRequest=async(req,res)=>{
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   }
   if(pathname==='/api/students'&&req.method==='POST'){
-   if(session.role!=='admin')fail(403,'Solo administración.');const b=studentProfile(await body(req));
+   if(session.role!=='admin')fail(403,'Solo administración.');const b=studentProfile(await body(req),true);
    const uid=b.userId?identifier(b.userId):null,c=await db.connect();try{await c.query('BEGIN');const actor=await lockActor(c,session);if(actor.role!=='admin')fail(403,'Solo administración.');
     if(uid&&!(await c.query("SELECT id FROM users WHERE id=$1 AND role='estudiante' FOR UPDATE",[uid])).rowCount)fail(400,'La cuenta debe tener rol estudiante.');
     const created=(await c.query('INSERT INTO students(name,grade,site,user_id) VALUES($1,$2,$3,$4) RETURNING id',[b.name.trim(),b.grade.trim(),b.site.trim(),uid])).rows[0];
@@ -227,7 +227,7 @@ const handleRequest=async(req,res)=>{
    if(!canWrite(session.role,module))fail(403,'No puedes modificar este módulo.');
    if(!['POST','PUT','DELETE'].includes(req.method)||(req.method==='POST'&&id)||(req.method!=='POST'&&!id))fail(405,'Operación no permitida.');
    const payload=req.method==='DELETE'?null:await body(req);let data;
-   try{data=payload?validateRecord(payload):null;}catch(e){fail(400,e.message);}
+   try{data=payload?validateRecord(payload,req.method==='PUT'):null;}catch(e){fail(400,e.message);}
    const metadata=data?details(module,payload.metadata):{};
    if(req.method==='PUT'&&(!Number.isInteger(payload.version)||payload.version<1))fail(400,'Versión requerida para editar.');
    if(data&&!(module==='comunicados'&&data.studentId===null)&&!await access(session,data.studentId))fail(403,'Estudiante no autorizado.');

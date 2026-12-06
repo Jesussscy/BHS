@@ -3402,3 +3402,49 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `portal/portal-motion.js` llamaba `document.startViewTransition()` sin fallback si el navegador rechazaba la invocación por falta de opt-in, y usaba `.finally()` sobre `finished`, lo que podía crear un rechazo sin manejar. Ahora una excepción aplica el cambio de tema directamente; una transición abortada limpia su clase tanto al resolver como al rechazar.
 - `node --check portal/portal-motion.js` y `git diff --check` pasan. El módulo es del portal visual anterior y no está incluido por el acceso Node actual; no se reprodujo el error en navegador, así que queda pendiente confirmar si la captura venía de esa versión/caché.
+
+### Ronda 680 · Verificar revocación de sesión y carrera con login
+
+- Revisé el cambio administrativo de cuenta, cambio de contraseña y asignación: cada operación bloquea la fila de usuario cuando aplica, revoca las sesiones en la misma transacción y registra auditoría antes de confirmar. El login toma `FOR SHARE` sobre esa fila antes de emitir cookie; por tanto, una desactivación/cambio de clave que gana la carrera impide emitir sesión antigua, y si el login termina primero, la transacción administrativa elimina esa sesión.
+- Las escrituras críticas vuelven a validar el actor con `lockActor`; una solicitud ya iniciada puede terminar solo según sus propias comprobaciones/locks, por eso revocar sesión no cancela trabajo que ya estaba en vuelo. No encontré una inconsistencia que justifique cambiar código en esta ronda.
+- Revisión estática de transacciones, locks y orden de revocación; `git diff --check` pasa. No se probaron carreras reales con PostgreSQL.
+
+### Ronda 681 · Rechazar campos no reconocidos en usuarios
+
+- El handler de administración construye su lista de columnas de forma explícita, pero `userInput` aceptaba silenciosamente propiedades extra. Ahora rechaza claves que no sean `name`, `email`, `role`, `active` o `password`, manteniendo el contrato alineado con `manage-users.js` y fallando cerrado ante campos desconocidos.
+- `node --check server/validation.js` y `git diff --check` pasan. Revisé que el formulario envíe solo los campos permitidos; no hice solicitudes HTTP ni añadí/ejecuté pruebas.
+
+### Ronda 682 · Rotar logs JSON del contenedor
+
+- Compose usaba el controlador `json-file` predeterminado sin límite local, por lo que los logs podían crecer indefinidamente y consumir disco del VPS. Limité los logs del servicio `portal` a tres archivos de 10 MB y documenté que la retención local máxima es aproximada de 30 MB; para conservar historial debe configurarse un recolector externo.
+- `docker compose -f compose.portal.yaml config --no-env-resolution --quiet` y `git diff --check` pasan. La validación ignora la resolución de `deploy/portal.env` (no está en este checkout); no inició contenedores ni probó rotación real.
+
+### Ronda 683 · Limitar procesos del contenedor del portal
+
+- Añadí `pids_limit: 128` al servicio Node para limitar cuántos procesos/hilos Linux puede crear el contenedor. El tope queda por encima de las necesidades normales de Node, pero contiene crecimiento anómalo; no reemplaza límites HTTP, CPU/memoria ni conexiones PostgreSQL.
+- Documenté el alcance junto a logging rotation. `docker compose -f compose.portal.yaml config --no-env-resolution --quiet` y `git diff --check` pasan. No se levantó el contenedor ni se midió el uso real de procesos.
+
+### Ronda 684 · Validar Compose antes de desplegar
+
+- Añadí al procedimiento de VPS `docker compose -f compose.portal.yaml config --quiet` antes del build. El modo silencioso valida la configuración combinada sin imprimir valores de entorno; el texto delimita que no comprueba placeholders, secretos válidos, certificados, DNS ni conectividad PostgreSQL.
+- `docker compose -f compose.portal.yaml config --no-env-resolution --quiet` y `git diff --check` pasan sobre este checkout. La validación local no resuelve `deploy/portal.env` porque ese archivo de producción no existe aquí; el comando final documentado debe correrse en el VPS tras preparar el archivo.
+
+### Ronda 685 · Rechazar contraseñas presentes pero inválidas
+
+- Al actualizar usuarios, `userInput` trataba `password: false`, `null` o cadena vacía como si el campo se hubiera omitido. El formulario ya elimina la clave vacía antes de enviar, así que ahora el backend valida la presencia con `Object.hasOwn`: si la propiedad viene, debe ser cadena de 12–128 caracteres; si no viene, conserva la clave actual.
+- `node --check server/validation.js` y `git diff --check` pasan. Revisión del contrato UI/API; no envié solicitudes HTTP ni añadí/ejecuté pruebas.
+
+### Ronda 686 · Limitar campos de perfiles de estudiante
+
+- `studentProfile` antes devolvía todas las propiedades del JSON y dejaba que `userId: false`, `null` u otros valores falsy se interpretaran como “sin cuenta”. Ahora el alta permite solo `name`, `grade`, `site` y opcionalmente `userId` (cadena vacía significa sin cuenta; si tiene valor debe ser un ID positivo válido); la edición acepta solo los tres campos del perfil. El resultado del validador también se construye con campos explícitos.
+- Contrasté el alta/edición de `server/index.js` y los formularios de `manage-users.js`. `node --check server/validation.js`, `node --check server/index.js` y `git diff --check` pasan. No probé peticiones HTTP ni añadí/ejecuté pruebas.
+
+### Ronda 687 · Validar estrictamente payloads académicos
+
+- `details()` aceptaba e ignoraba propiedades de metadatos no definidas; ahora cada módulo permite solo sus campos actuales (notas, asistencia, tareas, pagos; comunicados y observaciones no admiten metadatos adicionales). `validateRecord()` también rechaza propiedades superiores desconocidas y solo permite `version` en PUT, no en POST. La versión sigue validándose como entero positivo por el handler.
+- `node --check server/validation.js`, `node --check server/security.js`, `node --check server/index.js` y `git diff --check` pasan. Contrasté campos con `academic-fields.js` y el editor; no envié solicitudes ni ejecuté pruebas.
+
+### Ronda 688 · Confirmar compatibilidad de allowlists de registros
+
+- Contrasté las claves permitidas con `takeMetadata()`/`academicFields()` y el editor: POST envía título, detalle, estudiante y metadata; PUT agrega `version`; DELETE no requiere cuerpo. La seed vigente usa metadatos de notas/tareas/asistencia/pagos compatibles; `currency` de pagos se genera en escritura y el formulario no lo reenvía. Comunicados/observaciones guardan metadata vacía. El allowlist no bloquea los datos que el editor actual produce.
+- `node --check server/validation.js`, `node --check server/security.js`, `node --check server/index.js` y `git diff --check` pasan. Revisión estática de contrato, seed y UI; no se probó contra una base con datos históricos.
