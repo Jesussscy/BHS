@@ -2803,6 +2803,56 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - `/api/health` revelaba si faltaba una migración o qué grupo de privilegios PostgreSQL fallaba. Ahora todos esos casos responden con el mismo `503` genérico y el identificador de solicitud; el servidor conserva solo una categoría interna en el log, con límite de un registro por minuto y tipo de falla.
 - Actualicé `NODE-POSTGRES.md` para describir el contrato público y el registro local. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se conectó PostgreSQL ni se simuló una respuesta de deriva.
 
+### Ronda 560 · Acotar solicitudes simultáneas del proceso Node
+
+- El pool PostgreSQL expiraba una solicitud en espera a los 5 s, pero no definía un máximo de solicitudes HTTP simultáneas en proceso. Añadí `MAX_IN_FLIGHT_REQUESTS` (100 predeterminado, rango 25–1000); al llegar al límite responde `503` con `Retry-After: 1` antes de iniciar otra consulta y drena el cuerpo entrante. El handler decrementa el contador tanto si termina bien como si rechaza inesperadamente.
+- Documenté el ajuste y añadí la variable a `.env.example`. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé las dos ramas de finalización del contador y que la saturación responda antes del handler. No realicé prueba de carga; el valor debe ajustarse con mediciones del VPS.
+
+### Ronda 561 · Ajustar la protección de concurrencia al VPS inicial
+
+- La revisión del valor por defecto de la ronda 560 mostró que 500 solicitudes activas podía ser demasiado alto para un VPS pequeño sin mediciones. Bajé el predeterminado a 100 y el máximo configurable a 1000; el servicio sigue rechazando con `503`/`Retry-After` antes de entrar al handler. Añadí nosniff, anti-frame y referrer policy también a esa respuesta rápida.
+- Actualicé `.env.example` y `NODE-POSTGRES.md`. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que documentación, validación de entorno y respuesta de saturación usan los valores/cabeceras consistentes. No hice prueba de carga ni asigné un tamaño de VPS como supuesto.
+
+### Ronda 562 · Espaciar reintentos de readiness no disponible
+
+- Los fallos conocidos de `/api/health` respondían `503` sin indicar cuándo reintentar, así que un monitor podía consultar repetidamente durante una migración pendiente o deriva de permisos. Ahora esas respuestas incluyen `Retry-After: 5`, conservando mensaje genérico e identificador de solicitud.
+- Actualicé la guía de salud. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que `fail` propaga `retryAfter` al header en el manejador común. No se probó un monitor externo.
+
+### Ronda 563 · Cerrar conexiones rechazadas por saturación
+
+- La ruta de sobrecarga leía y drenaba cuerpos HTTP rechazados aunque el servidor ya respondía `503`, permitiendo consumir ancho de banda y mantener conexiones abiertas mientras estaba lleno. Ahora devuelve `503` con `Connection: close`; no entra al handler normal, no consulta PostgreSQL y no drena el cuerpo. Mantiene las cabeceras de seguridad y `Retry-After`.
+- Actualicé la guía operativa. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné que la rama de saturación termina antes de `handleRequest`. No se realizó prueba de carga ni de socket HTTP real.
+
+### Ronda 564 · Cortar pronto cuerpos de API excesivos
+
+- El parser limitaba el buffer a 16 KiB, pero continuaba leyendo y descartando el resto de un cuerpo `chunked` de tamaño ilimitado hasta que terminara o venciera el timeout de 120 s. Ahora pausa la lectura al exceder el límite, responde `413` con `Connection: close` y evita reservar más memoria o ancho de banda de entrada para esa solicitud. Los tipos de contenido no admitidos también se rechazan cerrando la conexión.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné limpieza de listeners en las rutas de fin, error y aborto. No se simuló transmisión chunked con un socket activo.
+
+### Ronda 565 · Mantener cupo durante el envío de respuesta
+
+- El límite de concurrencia liberaba un cupo cuando el handler ejecutaba `res.end`, antes de que la respuesta terminara de salir al socket. Clientes lentos podían acumular respuestas grandes fuera del límite. Ahora un cupo se libera solo cuando terminaron tanto el handler como el evento `finish` o `close` de la respuesta; el cierre temprano del cliente tampoco libera mientras quede trabajo del handler.
+- Actualicé la documentación del pool/concurrencia. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné liberación idempotente para ambos órdenes de finalización. No se midió comportamiento con clientes lentos ni carga real.
+
+### Ronda 566 · Cerrar sockets HTTP inactivos
+
+- `headersTimeout` y `requestTimeout` acotan la recepción inicial, pero el timeout de socket de Node queda desactivado por defecto; un socket que quedara inactivo después de entrar al handler podía permanecer abierto sin límite. Configuré 60 s y destrucción explícita del socket en el evento `timeout`; se mantienen los límites existentes de cabeceras, cuerpo y keep-alive.
+- Actualicé NODE-POSTGRES.md. La [documentación oficial de Node HTTP](https://nodejs.org/api/http.html) distingue estos límites y advierte que, al usar el evento `timeout`, la aplicación debe manejarlo. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; no se abrió una conexión deliberadamente inactiva para medir el cierre.
+
+### Ronda 567 · Preparar contenedor Node para el VPS
+
+- El repositorio solo tenía Compose para PostgreSQL local y no tenía una forma reproducible de ejecutar Node bajo el proxy del VPS. Añadí una imagen Node 24 LTS, usuario sin privilegios, filesystem solo lectura, capacidades descartadas, healthcheck y publicación del puerto host únicamente en loopback. `HOST` conserva `127.0.0.1` por defecto y acepta `0.0.0.0` solo cuando se solicita explícitamente para la red interna del contenedor.
+- Añadí `.dockerignore`, plantilla de entorno no secreta y exclusión Git para el archivo real. Documenté migración con credencial temporal en contenedor efímero, PostgreSQL remoto con TLS y límites de lo que la plantilla no cubre. Contraste de versión: Node oficial marca v24 LTS ([ciclo de releases](https://nodejs.org/en/about/previous-releases)); el orden de precedencia para `docker compose run -e` y la forma de pasar variables se verificaron en la [documentación oficial de Docker Compose](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/). Pendiente validar el build/config con Docker Engine y desplegar/recuperar en VPS real.
+
+### Ronda 568 · Excluir archivos de entorno de la imagen
+
+- La primera versión del `.dockerignore` negaba la regla `.env.*` para volver a incluir `.env.example`, y copiaba `deploy/portal.env.example`; aunque son plantillas con valores ficticios, no se necesitan en runtime y podían confundir al operador o revelar valores de demo al distribuir la imagen. Eliminé esas excepciones y excluí todo `deploy/` del contexto Docker. Los ejemplos siguen versionados en el repositorio, fuera de la imagen.
+- Verificación estática: `git diff --check` pasa; inspeccioné todas las reglas de entorno/contexto y confirmé que `deploy/portal.env` ya está además excluido por Git. No se construyó imagen porque Docker Engine no está disponible en el equipo.
+
+### Ronda 569 · Instalar dependencias Docker sin root
+
+- El primer Dockerfile ejecutaba `npm ci` como root durante la construcción; un lifecycle script de dependencia tendría privilegios innecesarios. La instalación de producción ahora se ejecuta con el usuario `node` y el directorio de trabajo es suyo. Las dependencias actuales del lockfile no requieren herramientas nativas; si una futura dependencia necesita permisos/build tools adicionales, habrá que revisarla explícitamente.
+- Verificación estática: revisé el orden de ownership → `USER node` → `npm ci` y `git diff --check` pasa. No se construyó la imagen: el Docker Engine de este equipo sigue apagado.
+
 ### Ronda 530 · Checkpoint de backend y seguridad
 
 - Publico el checkpoint acumulado de las rondas 521–529 en la rama `codex/checkpoint-490`; el siguiente checkpoint corresponde a la ronda 540. Se mantiene fuera de `main` mientras backend Node/VPS y despliegue estático Vercel sigan separados.

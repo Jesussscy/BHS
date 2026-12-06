@@ -1,6 +1,7 @@
 .vercel
 .env*
 !.env.example
+deploy/portal.env
 node_modules
 _backup_pre_animaciones
 _to_delete
