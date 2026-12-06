@@ -5248,6 +5248,18 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `npm test` pasa 17/17; `node --check` pasa para servidor y prueba; `git diff --check` pasa. El resultado definitivo depende del nuevo run remoto tras publicar este ajuste.
 
+### Ronda 1110 · Leer el segundo fallo de CI
+
+- El paso de preparación de roles falló antes de migrar: el URL del administrador usaba `bhs_admin`, pero el servicio PostgreSQL todavía inicializaba el rol `bhs`.
+
+### Ronda 1111 · Alinear usuario del contenedor
+
+- `POSTGRES_USER` ahora inicializa el contenedor temporal con el mismo `bhs_admin` usado por el paso de roles.
+
+### Ronda 1112 · Confirmar que el fallo no era de auditoría
+
+- El log del mismo run muestra `npm audit` con cero vulnerabilidades y las pruebas unitarias previas pasan 17/17.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

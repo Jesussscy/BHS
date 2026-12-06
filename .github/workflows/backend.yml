@@ -21,7 +21,7 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: bhs
+          POSTGRES_USER: bhs_admin
           POSTGRES_PASSWORD: bhs_ci_only
           POSTGRES_DB: bhs
         ports:
