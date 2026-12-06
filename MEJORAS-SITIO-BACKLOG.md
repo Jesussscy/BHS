@@ -5316,6 +5316,18 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Las comprobaciones locales no ejecutan una base PostgreSQL; el siguiente run remoto debe verificar migración, grants, seed y el recorrido HTTP completo.
 
+### Ronda 1127 · Revisar lock requerido por el seed
+
+- `LOCK TABLE ... IN SHARE MODE` requiere privilegios que el runtime restringido no tiene en todas las tablas; el seed necesita proteger la comprobación de base vacía.
+
+### Ronda 1128 · Ejecutar el seed como dueño del esquema
+
+- `db:seed` usa el pool migrador cuando existe; con la configuración local de una sola cuenta sigue usando ese mismo pool.
+
+### Ronda 1129 · Mantener el runtime sin grants adicionales
+
+- No se conceden privilegios de lock/alteración al rol web solo para habilitar una herramienta administrativa de datos sintéticos.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

@@ -124,7 +124,7 @@ try{
  }catch(e){await migrationClient.query('ROLLBACK');throw e;}finally{migrationClient.release();}
  if(seedMode){
    operationStage='seed de datos sintéticos';
-  const c=await db.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(48273619)');
+   const c=await migrationDb.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(48273619)');
    const migrationNames=await migrationFiles();
    const applied=new Map((await c.query('SELECT name,checksum FROM schema_migrations')).rows.map(row=>[row.name,row.checksum]));
    if(applied.size!==migrationNames.length||migrationNames.some(name=>!applied.has(name)))throw operationalError('El historial de migraciones no coincide con esta versión; el seed se cancela.');
