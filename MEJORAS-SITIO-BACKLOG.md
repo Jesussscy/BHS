@@ -5797,3 +5797,57 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - La integración PostgreSQL detectó que el rol runtime no puede usar `FOR KEY SHARE` sobre `student_access`; el endpoint de consulta/entrega devolvía 503 con el rol restringido.
 - Cambié la serialización de lecturas y cambios de asignación a bloqueos advisory transaccionales, manteniendo SELECT de lectura y sin ampliar permisos SQL del runtime.
 - `node --check` en servidor e integración, `npm test` (26/26) y `git diff --check` pasan localmente. La corrección requiere confirmación en la integración PostgreSQL de CI; esta máquina no ejecuta esa base de datos.
+
+### Ronda 1237 · Cubrir límites de intentos de acceso en PostgreSQL
+
+- Añadí al flujo E2E intentos sintéticos contra un correo inexistente para comprobar el límite por pareja IP/correo (10 intentos) y por IP (50 intentos), junto con `Retry-After: 900`.
+- El caso corre al final para no bloquear inicios de sesión que usan otros pasos del mismo escenario.
+- Sintaxis e integración saltada localmente (no hay origen/PostgreSQL local configurado), suite unitaria 26/26 y `git diff --check` pasan; la confirmación real requiere el job PostgreSQL de CI.
+
+### Ronda 1238 · Verificar repetición de migraciones en CI
+
+- Añadí una segunda ejecución de `db:migrate` en la base PostgreSQL sintética después del seed para confirmar que el despliegue puede volver a evaluar una base poblada sin alterar datos ni fallar por reaplicación.
+- La cobertura se ejecutará en CI junto con la integración real; localmente no hay PostgreSQL configurado.
+
+### Ronda 1239 · Acotar carga de autenticación en VPS
+
+- Encerré el flujo completo de login (incluidas las consultas PostgreSQL y Scrypt) en una puerta de concurrencia por proceso: máximo 8 activos y 24 en cola; al llenarse devuelve 503 con `Retry-After: 1`.
+- Así las solicitudes en cola no ocupan conexiones PostgreSQL ni lanzan verificaciones Scrypt adicionales. Documenté el límite y que su ajuste depende de mediciones del VPS.
+- Añadí pruebas unitarias de límite activo, cola justa, sobrecupo y liberación del cupo ante errores.
+- `npm test` pasa con 28/28 casos; `node --check` del servidor y de la integración, y `git diff --check` también pasan. No pude correr el E2E PostgreSQL local porque Docker no está disponible.
+
+### Ronda 1240 · Probar restablecimiento administrativo de contraseña
+
+- Amplié el ciclo E2E con una cuenta sintética: el admin cambia la contraseña, las sesiones previas quedan revocadas, la clave anterior ya no inicia sesión, y la cuenta puede entrar con la nueva y cambiarla por sí misma.
+- La prueba cubre el flujo de soporte sin introducir tokens de recuperación ni servicios de correo que aún no existen.
+- Pendiente de CI con PostgreSQL sintético; no hay Docker local disponible.
+
+### Ronda 1241 · Verificar revocación al cambiar roles
+
+- Añadí al escenario E2E el cambio de la cuenta sintética de acudiente a docente mientras mantiene dos sesiones; se comprueba que ambas cookies dejan de autenticar y que el rol se puede restablecer.
+- Esta comprobación cubre la invalidación inmediata de privilegios antiguos al cambiar un rol.
+- `node --check` y `git diff --check` pasan; el flujo PostgreSQL espera el job CI.
+
+### Ronda 1242 · Limpiar las solicitudes sintéticas de integración
+
+- El teardown ahora elimina por ID la solicitud de privacidad sintética, sus eventos y solo las acciones de auditoría asociadas a ese ID, además de limpiar la cuenta E2E.
+- Hice obligatorio el rol de migración local separado para la suite, validando loopback, misma base y usuario distinto; las solicitudes HTTP siguen probando el rol runtime.
+- Documenté la precondición para que el E2E no deje datos de prueba huérfanos en una base sintética local.
+- `node --check` en integración, harness y servidor, `npm test` (28/28) y `git diff --check` pasan. El teardown requiere CI o un PostgreSQL loopback local para comprobarse en ejecución.
+
+### Ronda 1243 · Aislar efectos colaterales de integración
+
+- La limpieza quita acciones de auditoría asociadas a los IDs sintéticos de usuario, registros, tareas y solicitud de privacidad; elimina eventos de privacidad antes de su solicitud.
+- Moví la prueba de revocación de sesiones desde un docente de seed a la cuenta temporal del escenario, para que la integración no modifique cuentas compartidas.
+- Sintaxis del E2E y `git diff --check` pasan; PostgreSQL local/CI debe confirmar las FKs y la transacción de teardown.
+
+### Ronda 1244 · Exigir dos roles explícitos en integración
+
+- El harness ahora rechaza DATABASE_URL/MIGRATION_DATABASE_URL que no sean esquemas PostgreSQL, apunten fuera de loopback o no incluyan usuarios explícitos y distintos en la misma base.
+- Esta validación ocurre antes de iniciar el servidor o abrir conexiones de prueba.
+- La comprobación del E2E con PostgreSQL continúa pendiente por falta de Docker local.
+
+### Ronda 1245 · Restaurar estado del limitador tras E2E
+
+- La prueba de rate limit guarda sus correos sintéticos; el teardown calcula las claves HMAC para direcciones loopback y borra únicamente esas entradas junto con el contador IP de prueba.
+- Una ejecución ya no deja la IP local bloqueada durante 15 minutos ni conserva pares de correos sintéticos en `login_attempts`.

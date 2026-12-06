@@ -83,6 +83,9 @@ jobs:
           npm run db:migrate
           npm run db:seed
 
+      - name: Verify migration repeatability on populated database
+        run: npm run db:migrate
+
       - name: Verify synthetic PostgreSQL backup restore
         shell: bash
         run: |

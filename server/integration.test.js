@@ -4,9 +4,11 @@ import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import pg from 'pg';
 import {databaseTarget,databaseUser,isLoopbackDatabase} from './database-target.js';
+import {privateDigest} from './security.js';
 
 const origin=process.env.BHS_TEST_ORIGIN;
 let migrationDatabaseUrl=null;
+const isPostgresUrl=url=>url.protocol==='postgres:'||url.protocol==='postgresql:';
 
 function isLocalTestOrigin(value){
  try{
@@ -18,12 +20,12 @@ function isLocalTestOrigin(value){
 if(origin){
  let databaseUrl;
  try{databaseUrl=new URL(process.env.DATABASE_URL);}catch{throw new Error('La integración requiere DATABASE_URL local.');}
- if(!isLocalTestOrigin(origin)||process.env.NODE_ENV!=='development'||!isLoopbackDatabase(databaseUrl)||process.env.BHS_ALLOW_INTEGRATION_MUTATIONS!=='1'||typeof process.env.DEMO_PASSWORD!=='string'||process.env.DEMO_PASSWORD.length<12){
-  throw new Error('La integración requiere origen y PostgreSQL locales, NODE_ENV=development, contraseña demo válida y autorización explícita de mutación sintética.');
+ if(!isLocalTestOrigin(origin)||process.env.NODE_ENV!=='development'||!isPostgresUrl(databaseUrl)||!isLoopbackDatabase(databaseUrl)||!databaseUser(databaseUrl)||process.env.BHS_ALLOW_INTEGRATION_MUTATIONS!=='1'||typeof process.env.DEMO_PASSWORD!=='string'||process.env.DEMO_PASSWORD.length<12||!process.env.MIGRATION_DATABASE_URL){
+  throw new Error('La integración requiere origen/PostgreSQL loopback, rol de migración distinto, NODE_ENV=development, contraseña demo válida y autorización explícita de mutación sintética.');
  }
- if(process.env.MIGRATION_DATABASE_URL){
+ {
   try{migrationDatabaseUrl=new URL(process.env.MIGRATION_DATABASE_URL);}catch{throw new Error('MIGRATION_DATABASE_URL debe apuntar a la misma base sintética local.');}
-  if(!isLoopbackDatabase(migrationDatabaseUrl)||databaseTarget(migrationDatabaseUrl)!==databaseTarget(databaseUrl)||!databaseUser(migrationDatabaseUrl)||databaseUser(migrationDatabaseUrl)===databaseUser(databaseUrl)){
+  if(!isPostgresUrl(migrationDatabaseUrl)||!isLoopbackDatabase(migrationDatabaseUrl)||databaseTarget(migrationDatabaseUrl)!==databaseTarget(databaseUrl)||!databaseUser(migrationDatabaseUrl)||databaseUser(migrationDatabaseUrl)===databaseUser(databaseUrl)){
    throw new Error('La integración solo acepta MIGRATION_DATABASE_URL loopback en la misma base y con un rol distinto.');
   }
  }
@@ -56,7 +58,8 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  }
 
  const sessions=[];
- let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,syntheticUserId=null,syntheticUserEmail='';
+ let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,privacyRequestId=null,syntheticUserId=null,syntheticUserEmail='';
+ const syntheticLoginEmails=[];
  t.after(async()=>{
   const cleanupFailures=[];
   if(recordId!==null&&admin){
@@ -82,14 +85,31 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   for(const result of logoutResults){
    if(result.status==='rejected'||![200,401].includes(result.value.status))cleanupFailures.push('No se pudo confirmar el cierre de una sesión de prueba.');
   }
-  if(syntheticUserId!==null&&migrationDatabaseUrl){
+  if((privacyRequestId!==null||syntheticUserId!==null||syntheticLoginEmails.length>0)&&migrationDatabaseUrl){
    const cleanupClient=new pg.Client({connectionString:migrationDatabaseUrl.href});
    try{
     await cleanupClient.connect();
     await cleanupClient.query('BEGIN');
-    await cleanupClient.query("DELETE FROM audit WHERE user_id=$1 AND action='CHANGE password'",[syntheticUserId]);
-    const deleted=await cleanupClient.query('DELETE FROM users WHERE id=$1 AND email=$2',[syntheticUserId,syntheticUserEmail]);
-    if(deleted.rowCount!==1)cleanupFailures.push('No se eliminó la cuenta sintética de ciclo de sesión.');
+    if(syntheticLoginEmails.length){
+     const localAddresses=['127.0.0.1','::1','::ffff:127.0.0.1'];
+     const loginAttemptKeys=localAddresses.flatMap(address=>[privateDigest(address+'|*'),...syntheticLoginEmails.map(email=>privateDigest(address+'|'+email))]);
+     await cleanupClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[loginAttemptKeys]);
+    }
+    const syntheticRecordIds=[recordId,taskId].filter(id=>id!==null);
+    if(syntheticRecordIds.length)await cleanupClient.query('DELETE FROM audit WHERE record_id=ANY($1::integer[])',[syntheticRecordIds]);
+    if(privacyRequestId!==null){
+     const auditActions=[`CREATE privacy request ${privacyRequestId}`,`UPDATE privacy request ${privacyRequestId} status awaiting_information`,`UPDATE privacy request ${privacyRequestId} status answered`];
+     await cleanupClient.query('DELETE FROM audit WHERE action=ANY($1::text[])',[auditActions]);
+     await cleanupClient.query('DELETE FROM privacy_request_events WHERE request_id=$1',[privacyRequestId]);
+     const deletedRequest=await cleanupClient.query('DELETE FROM privacy_requests WHERE id=$1',[privacyRequestId]);
+     if(deletedRequest.rowCount!==1)cleanupFailures.push('No se eliminó la solicitud sintética de privacidad.');
+    }
+    if(syntheticUserId!==null){
+     const userAuditActions=[`CREATE user ${syntheticUserId}`,`UPDATE user ${syntheticUserId} fields active`,`UPDATE user ${syntheticUserId} fields password`,`UPDATE user ${syntheticUserId} fields role`];
+     await cleanupClient.query("DELETE FROM audit WHERE action=ANY($1::text[]) OR (user_id=$2 AND action IN ('CHANGE password','REVOKE other sessions'))",[userAuditActions,syntheticUserId]);
+     const deletedUser=await cleanupClient.query('DELETE FROM users WHERE id=$1 AND email=$2',[syntheticUserId,syntheticUserEmail]);
+     if(deletedUser.rowCount!==1)cleanupFailures.push('No se eliminó la cuenta sintética de ciclo de sesión.');
+    }
     await cleanupClient.query('COMMIT');
    }catch{try{await cleanupClient.query('ROLLBACK');}catch{}cleanupFailures.push('Falló la limpieza transaccional de la cuenta sintética de ciclo de sesión.');}
    finally{try{await cleanupClient.end();}catch{cleanupFailures.push('No se pudo cerrar la conexión de limpieza de la cuenta sintética.');}}
@@ -106,7 +126,6 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  admin=await trackedLogin('admin1');
  const guardian=await trackedLogin('acudiente7');
  const teacher=await trackedLogin('docente5');
- const teacherOther=await trackedLogin('docente5');
 
  if(process.env.MIGRATION_DATABASE_URL){
   const bootstrapPassword='synthetic-bootstrap-attempt-must-not-be-created';
@@ -158,10 +177,40 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   const reactivatedUser=await reactivate.json();
   assert.equal(reactivatedUser.version,deactivatedUser.version+1);
   assert.equal((await request(firstSession,'/api/me')).status,401,'Reactivar la cuenta no debe resucitar cookies revocadas.');
-  const activeSession=await login(loginName,initialPassword);
-  const otherActiveSession=await login(loginName,initialPassword);
+  const temporaryPassword='Synthetic-admin-reset-2026';
+  const adminReset=await request(admin,'/api/users/'+syntheticUserId,'PUT',{
+   version:reactivatedUser.version,name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:true,password:temporaryPassword
+  });
+  assert.equal(adminReset.status,200,'Un administrador puede emitir una nueva contraseña para recuperar la cuenta.');
+  const resetUser=await adminReset.json();
+  assert.equal(resetUser.version,reactivatedUser.version+1);
+  assert.equal((await request(firstSession,'/api/me')).status,401,'El reset administrativo revoca las sesiones anteriores.');
+  assert.equal((await request(secondSession,'/api/me')).status,401,'El reset administrativo revoca todas las sesiones anteriores.');
+  const preResetPasswordLogin=await fetch(origin+'/api/auth/login',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:syntheticUserEmail,password:initialPassword})
+  });
+  assert.equal(preResetPasswordLogin.status,401,'La contraseña reemplazada por administración deja de autenticar.');
+  const roleSession=await login(loginName,temporaryPassword);
+  const secondRoleSession=await login(loginName,temporaryPassword);
+  const roleChange=await request(admin,'/api/users/'+syntheticUserId,'PUT',{
+   version:resetUser.version,name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'docente',active:true
+  });
+  assert.equal(roleChange.status,200,'El cambio de rol debe poder aplicarse al perfil sintético sin asignaciones.');
+  const roleChangedUser=await roleChange.json();
+  assert.equal(roleChangedUser.version,resetUser.version+1);
+  assert.equal((await request(roleSession,'/api/me')).status,401,'Cambiar el rol revoca la sesión activa.');
+  assert.equal((await request(secondRoleSession,'/api/me')).status,401,'Cambiar el rol revoca todas las sesiones de la cuenta.');
+  const roleRestore=await request(admin,'/api/users/'+syntheticUserId,'PUT',{
+   version:roleChangedUser.version,name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:true
+  });
+  assert.equal(roleRestore.status,200);
+  const restoredRoleUser=await roleRestore.json();
+  assert.equal(restoredRoleUser.version,roleChangedUser.version+1);
+  const activeSession=await login(loginName,temporaryPassword);
+  const otherActiveSession=await login(loginName,temporaryPassword);
 
-  const passwordChange=await request(activeSession,'/api/auth/password','POST',{current:initialPassword,password:changedPassword});
+  const passwordChange=await request(activeSession,'/api/auth/password','POST',{current:temporaryPassword,password:changedPassword});
   assert.equal(passwordChange.status,200);
   assert.match(passwordChange.headers.get('set-cookie')||'',/Max-Age=0/,'La contraseña cambiada debe borrar la cookie actual.');
   assert.equal((await request(activeSession,'/api/me')).status,401,'La sesión que cambió contraseña se revoca.');
@@ -172,8 +221,21 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
    body:JSON.stringify({email:syntheticUserEmail,password:initialPassword})
   });
   assert.equal(oldPasswordLogin.status,401,'La contraseña anterior no debe seguir autenticando.');
+  const temporaryPasswordLogin=await fetch(origin+'/api/auth/login',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:syntheticUserEmail,password:temporaryPassword})
+  });
+  assert.equal(temporaryPasswordLogin.status,401,'La contraseña temporal administrativa deja de autenticar tras cambiarla.');
   const rotatedSession=await login(loginName,changedPassword);
+  const otherRotatedSession=await login(loginName,changedPassword);
   assert.equal((await request(rotatedSession,'/api/me')).status,200);
+  assert.equal((await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);
+  assert.equal((await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);
+  const sessionRevocation=await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{});
+  assert.equal(sessionRevocation.status,200);
+  assert.ok((await sessionRevocation.json()).revoked>=1);
+  assert.equal((await request(otherRotatedSession,'/api/me')).status,401,'La revocación deja inactiva la otra sesión sintética.');
+  assert.equal((await request(rotatedSession,'/api/me')).status,200,'La sesión actual permanece activa tras revocar las otras.');
   const logout=await request(rotatedSession,'/api/auth/logout','POST',{});
   assert.equal(logout.status,200);
   assert.match(logout.headers.get('set-cookie')||'',/Max-Age=0/,'Cerrar sesión debe borrar la cookie del navegador.');
@@ -209,13 +271,6 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.equal(adminSubmission.status,200,'Administración autorizada puede consultar la entrega.');
  assert.equal((await adminSubmission.json())[0]?.content,'Respuesta sintética privada del estudiante propietario.');
 
- assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);
- assert.equal((await request(teacher,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);
- const sessionRevocation=await request(teacher,'/api/auth/revoke-other-sessions','POST',{});
- assert.equal(sessionRevocation.status,200);
- assert.ok((await sessionRevocation.json()).revoked>=1);
- assert.equal((await request(teacherOther,'/api/me')).status,401);
- assert.equal((await request(teacher,'/api/me')).status,200);
  assert.equal((await request(guardian,'/api/me')).status,200);
 
  const privacyRequest=await request(guardian,'/api/privacy-requests','POST',{
@@ -223,6 +278,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  });
  assert.equal(privacyRequest.status,201);
  const privacyRequestCreated=await privacyRequest.json();
+ privacyRequestId=privacyRequestCreated.id;
  assert.match(String(privacyRequestCreated.id),/^[1-9]\d{0,18}$/,'El identificador BIGINT debe conservarse como decimal positivo.');
  assert.equal(privacyRequestCreated.status,'identity_check');
  assert.equal((await request(guardian,'/api/privacy-requests/'+privacyRequestCreated.id,'PUT',{
@@ -387,4 +443,38 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.equal((await request(admin,'/api/audit?unexpected=1')).status,400);
  assert.equal((await request(admin,'/api/audit?before=1&before=2')).status,400);
  assert.equal((await fetch(origin+'/server/db.js')).status,404);
+
+ const throttledEmail='rate-limit-'+randomUUID()+'@demo.invalid';
+ syntheticLoginEmails.push(throttledEmail);
+ for(let attempt=1;attempt<=10;attempt++){
+  const failedLogin=await fetch(origin+'/api/auth/login',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:throttledEmail,password:'incorrect-synthetic-password'})
+  });
+  assert.equal(failedLogin.status,401,`El intento fallido ${attempt} debe conservar el mensaje de credenciales genérico.`);
+ }
+ const throttledLogin=await fetch(origin+'/api/auth/login',{
+  method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+  body:JSON.stringify({email:throttledEmail,password:'incorrect-synthetic-password'})
+ });
+ assert.equal(throttledLogin.status,429,'El undécimo intento para el mismo correo e IP debe quedar limitado.');
+ assert.equal(throttledLogin.headers.get('retry-after'),'900');
+ assert.match((await throttledLogin.json()).error,/Espera 15 minutos/);
+ for(let attempt=1;attempt<=39;attempt++){
+  const distributedEmail=`ip-limit-${attempt}-${randomUUID()}@demo.invalid`;
+  syntheticLoginEmails.push(distributedEmail);
+  const distributedLogin=await fetch(origin+'/api/auth/login',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify({email:distributedEmail,password:'incorrect-synthetic-password'})
+  });
+  assert.equal(distributedLogin.status,401,`El intento sintético de IP ${attempt} debe permanecer bajo el límite de 50.`);
+ }
+ const finalIpLimitEmail='ip-limit-final-'+randomUUID()+'@demo.invalid';
+ syntheticLoginEmails.push(finalIpLimitEmail);
+ const ipThrottledLogin=await fetch(origin+'/api/auth/login',{
+  method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+  body:JSON.stringify({email:finalIpLimitEmail,password:'incorrect-synthetic-password'})
+ });
+ assert.equal(ipThrottledLogin.status,429,'El intento 51 desde la misma IP debe quedar limitado aunque use otro correo.');
+ assert.equal(ipThrottledLogin.headers.get('retry-after'),'900');
 });
