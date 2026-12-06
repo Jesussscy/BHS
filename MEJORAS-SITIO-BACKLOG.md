@@ -5128,6 +5128,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Queda preparado el primer CI backend con integración PostgreSQL y auditoría npm; falta la ejecución autoritativa en GitHub para validar el propio workflow.
 
+### Ronda 1080 · Revisar versiones de acciones oficiales
+
+- La documentación de GitHub recomienda fijar acciones a SHA completo para mayor estabilidad y seguridad; los releases oficiales consultados son checkout v7.0.0 y setup-node v7.2.0.
+
+### Ronda 1081 · Fijar checkout a commit inmutable
+
+- El workflow fija `actions/checkout` al commit completo `9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0` de su release verificado v7.0.0.
+
+### Ronda 1082 · Fijar setup-node a commit inmutable
+
+- El workflow fija `actions/setup-node` al commit completo `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` de su release verificado v7.2.0.
+
+### Ronda 1083 · Conservar actualizaciones controladas
+
+- Dependabot permanece habilitado para identificar nuevas versiones de acciones y abrir propuestas revisables para actualizar estos SHA.
+
+### Ronda 1084 · Revisar ejecución en pull requests
+
+- El workflow no usa `pull_request_target`, no carga secretos y entrega al job solo permiso `contents: read`, incluso cuando el cambio viene de un fork.
+
+### Ronda 1085 · Confirmar referencias inmutables
+
+- Los SHA del checkout y setup-node tienen 40 caracteres y corresponden a commits de releases oficiales con firma verificada.
+
+### Ronda 1086 · Repetir pruebas unitarias
+
+- `npm test` pasa 10/10 casos con las referencias actualizadas del workflow.
+
+### Ronda 1087 · Comprobar formato del cambio
+
+- `git diff --check` pasa sin errores de espacios o líneas.
+
+### Ronda 1088 · Registrar límite de validación local
+
+- Este entorno no tiene un validador YAML ni acceso al estado de ejecuciones de GitHub; la validez final del workflow debe confirmarse con el check remoto.
+
+### Ronda 1089 · Cerrar checkpoint 1080–1089
+
+- Se endurecieron las referencias de acciones externas; la integración PostgreSQL local continúa pendiente y el CI remoto aún no puede confirmarse desde esta sesión.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
