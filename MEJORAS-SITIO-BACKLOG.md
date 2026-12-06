@@ -4642,3 +4642,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 949 · Cerrar checkpoint 940–949
 
 - Registré evidencia de artefactos, configuración del contenedor, apagado del servidor y dependencias sin avisos. No se modificaron versiones ni se presentaron estas comprobaciones como certificación o aprobación de producción.
+
+### Ronda 950 · Revisar plantilla del proxy
+
+- Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
+
+### Ronda 951 · Confirmar alcance de la directiva
+
+- La documentación oficial de Nginx permite `server_tokens` en contexto `http`, además de `server` y `location`; aplicarla globalmente cubre las respuestas de todos los bloques incluidos.
+
+### Ronda 952 · Ocultar versión en todos los hosts
+
+- Moví `server_tokens off` al nivel `http` de `deploy/nginx-portal.conf.example`, para evitar exponer la versión de Nginx en respuestas generadas por sus virtual hosts.
+
+### Ronda 953 · Conservar límites de login
+
+- Dejé intactos la zona por IP, el límite de solicitudes y el `429` de login; este ajuste no cambia el comportamiento de limitación.
+
+### Ronda 954 · Revisar alcance TLS/HTTP
+
+- La plantilla incluye explícitamente HTTP, TLS predeterminado y TLS del dominio; la directiva global se hereda en cada uno de esos contextos.
+
+### Ronda 955 · Comprobación de diff
+
+- `git diff --check` pasa. No ejecuté `nginx -t`: la plantilla requiere reemplazar el dominio y certificados de ejemplo antes de validar una configuración de host real.
+
+### Ronda 956 · Mantener límites de evidencia
+
+- El cambio reduce divulgación de versión en el ejemplo; no sustituye actualización de Nginx, escaneo del VPS ni revisión de TLS en el despliegue.
+
+### Ronda 957 · Confirmar archivos del cambio
+
+- El alcance es la plantilla Nginx y el registro de mejoras. No cambié la configuración de un servidor activo ni datos de dominio/certificado.
+
+### Ronda 958 · Preparar checkpoint en `main`
+
+- Verifiqué que el worktree seguía en `main`; el cambio se enviará al repositorio según la instrucción de publicar allí los checkpoints.
+
+### Ronda 959 · Cerrar checkpoint 950–959
+
+- Quedó documentado el ocultamiento global de la versión en la plantilla de proxy, con validación estática del diff y sin afirmar que la plantilla ya fue aplicada en un VPS.
