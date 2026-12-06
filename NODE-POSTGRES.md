@@ -62,6 +62,38 @@ En desarrollo `MIGRATION_DATABASE_URL` puede quedar vacía y `db:migrate` usa `D
 
 No uses el rol de runtime como dueño de las tablas, miembro del rol propietario, superusuario, con privilegios de clúster ni con permiso `CREATE` en `public`. En una base dedicada actualizada desde PostgreSQL 14 o anterior, verifica si `PUBLIC` conserva `CREATE` en `public`; si es así, revócalo en esa base antes de desplegar. `/api/health` mantiene la aplicación fuera de readiness (`503`) si detecta privilegios DDL o de clúster en ese rol. Para una base ya existente donde el rol de runtime sea dueño de tablas, hay que transferir la propiedad al rol de migración durante una ventana controlada antes de activar esta separación; no se cambia propiedad automáticamente. En producción, ambas URL PostgreSQL deben incluir usuario, contraseña y nombre de base; el pool también rechaza la contraseña local de demostración tanto para runtime como para migraciones. Las URLs remotas además deben incluir `sslmode=verify-full`. La validación TLS también usa el host efectivo si se especifica mediante `?host=`. Proporciona `MIGRATION_DATABASE_URL` solo al trabajo administrativo de despliegue/migración, no al servicio Node que atiende solicitudes; la API aborta al inicio si esa variable se filtra al proceso HTTP.
 
+### Aprovisionar roles en una base nueva
+
+Ejecuta estos pasos desde `psql` conectado con la cuenta administrativa del proveedor. Usa un nombre de base dedicado y sustituye `bhs` si corresponde. No pongas contraseñas en el archivo SQL, en `DATABASE_URL` escrito en la terminal ni en argumentos del proceso: crea primero los roles y asígnales contraseña de manera interactiva con `\password` para que `psql` no la muestre ni la guarde en el historial.
+
+```sql
+CREATE ROLE bhs_migrator LOGIN;
+CREATE ROLE bhs_runtime LOGIN;
+```
+
+En la consola interactiva de `psql`, asigna las credenciales solicitadas:
+
+```text
+\password bhs_migrator
+\password bhs_runtime
+```
+
+Luego, como administrador, crea la base dedicada (si aún no existe) y otorga conexión. La base recién creada puede tener `public` propiedad de otro rol; asígnala al rol de migración para que el setup pueda mantener migraciones y ledger. Revoca `CREATE` de `PUBLIC` en esa base. No concedas al runtime membresía en `bhs_migrator` ni privilegios de creación.
+
+```sql
+CREATE DATABASE bhs OWNER bhs_migrator;
+GRANT CONNECT ON DATABASE bhs TO bhs_runtime, bhs_migrator;
+```
+
+Conéctate a esa base y ejecuta:
+
+```sql
+ALTER SCHEMA public OWNER TO bhs_migrator;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+```
+
+Después, configura `DATABASE_URL` con `bhs_runtime` y `MIGRATION_DATABASE_URL` con `bhs_migrator`; ambas deben usar host, puerto y base iguales, TLS `sslmode=verify-full` para PostgreSQL remoto y secretos de un gestor seguro. Ejecuta la migración siguiendo el procedimiento de despliegue. El setup concede los permisos mínimos de runtime y readiness verifica que no haya deriva. En una base administrada, el proveedor puede impedir crear roles, crear bases o transferir la propiedad de `public`: confirma esas capacidades antes de contratarla; no sustituyas este modelo entregando el rol propietario al proceso web. Para una base existente, no ejecutes `ALTER SCHEMA` ni transfieras tablas a ciegas: prepara ventana, inventario de propietarios/grants y plan de reversión con el operador autorizado.
+
 ## Cierre y reinicio
 
 El proceso deja de aceptar conexiones nuevas y cierra el pool PostgreSQL cuando recibe `SIGINT` o `SIGTERM`, señal habitual durante reinicios y despliegues administrados. El plazo de salida forzada de 20 segundos cubre tanto el cierre HTTP como el pool; si se agota, se cierran conexiones HTTP y el proceso sale con error. Un fallo de escucha HTTP (por ejemplo, puerto ocupado) también produce salida no cero y cierra el pool. En una unidad systemd configura `TimeoutStopSec=25s` como margen mínimo de referencia, o usa un `stop_grace_period` de Compose superior a 20 segundos. Si amplías el plazo de cierre del servidor, aumenta también el del supervisor.

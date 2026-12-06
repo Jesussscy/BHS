@@ -4282,3 +4282,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 858 · Revisar preparación del checkpoint
 
 - El remoto `origin` coincide con `https://github.com/Jesussscy/BHS.git`; la próxima ronda cierra el bloque 850–859. Revisaré el diff y las comprobaciones estáticas antes de crear y subir el checkpoint.
+
+### Ronda 860 · Auditar el aislamiento de roles PostgreSQL
+
+- Revisé `server/setup.js`, `server/db.js`, las migraciones y readiness: producción exige roles distintos, dueño de esquema dedicado para migrar, runtime sin membresía/DDL ni acceso de lectura a la tabla base de auditoría. El proceso web rechaza que se filtre `MIGRATION_DATABASE_URL`.
+
+### Ronda 861 · Detectar hueco de aprovisionamiento
+
+- La guía describía con detalle los privilegios esperados, pero pedía crear roles sin dar una secuencia operativa inicial. Esto podía llevar a entregar el rol propietario al proceso web por confusión, debilitando la separación ya exigida por el código.
+
+### Ronda 862 · Documentar creación de roles sin revelar claves
+
+- Añadí a `NODE-POSTGRES.md` un flujo para una base nueva: roles distintos, `psql \password` interactivo, base dedicada, conexión, propiedad de `public` y revocación de `CREATE` a `PUBLIC`. No se incluyen contraseñas en SQL ni en comandos.
+
+### Ronda 863 · Alinear el ejemplo con las validaciones del setup
+
+- Contrasté el ejemplo con `databaseTarget`, `databaseUser` y las verificaciones de propietario/permisos en `server/setup.js`. La guía exige mismo servidor/puerto/base, dueño de `public` como rol migrador y runtime sin membresía de ese rol.
+
+### Ronda 864 · Revisar restricciones de proveedores administrados
+
+- La guía ahora señala que algunos proveedores pueden impedir crear roles o transferir el esquema; pide confirmar esas capacidades antes de contratar y no degradar al usar propietario como runtime. Para bases existentes, advierte preparar inventario, ventana y reversión.
+
+### Ronda 865 · Verificar secretos y acceso de runtime
+
+- El ejemplo `deploy/portal.env.example` usa `bhs_runtime`, y el runbook pasa `MIGRATION_DATABASE_URL` solo al trabajo efímero de migración/bootstrap. La nueva secuencia conserva esa separación y recomienda gestor de secretos y TLS verificado en conexiones remotas.
+
+### Ronda 866 · Comprobar sintaxis documental y diff
+
+- Revisé que los comandos `\password`, `CREATE DATABASE`, `GRANT CONNECT`, `ALTER SCHEMA` y `REVOKE CREATE` aparezcan legibles y en el orden operativo descrito. `git diff --check` pasa; no ejecuté SQL contra una base real.
+
+### Ronda 867 · Confirmar límites de validación
+
+- La guía explica el caso de base nueva y marca como controlado el cambio de propiedad en una base existente. No afirma que PostgreSQL administrado acepte esos comandos ni que el procedimiento haya sido ejecutado; eso depende del proveedor y del entorno real.
+
+### Ronda 868 · Preparar checkpoint 860–869
+
+- Los cambios de este bloque son documentación de aprovisionamiento, sin cambios de esquema ni permisos aplicados a bases externas. En la ronda 869 revisaré el diff final y subiré el checkpoint acordado.
+
+### Ronda 869 · Cerrar checkpoint 860–869
+
+- Revisé el diff de `NODE-POSTGRES.md` y el registro de rondas; `git diff --check` pasa. El bloque queda listo para commit y push al remoto configurado.
