@@ -78,6 +78,7 @@ Las respuestas `429` por exceso de intentos de login o consultas de salud incluy
 - Cookie de sesión HttpOnly y SameSite Strict; tokens aleatorios almacenados como SHA256. En producción exige origen HTTPS y usa `__Host-bhs_session` con Secure y `Path=/`, sin atributo Domain; en desarrollo mantiene `bhs_session`.
 - Al desplegar ese cambio en una instalación que ya usaba `bhs_session`, se requiere iniciar sesión de nuevo; el nombre anterior deja de autenticar.
 - Los candidatos de sesión se limitan a tokens hexadecimales de 32 bytes antes de PostgreSQL y se verifican juntos contra sesiones activas; si ninguno coincide, la cookie se limpia y se rechaza.
+- La limpieza de sesiones e intentos vencidos elimina como máximo 1.000 filas por tabla en cada pasada y usa `SKIP LOCKED`, para acotar el trabajo y evitar competir por las mismas filas si hay varias réplicas.
 - El rol runtime puede modificar únicamente `sessions.last_seen`; setup y `/api/health` rechazan en cualquier entorno permisos efectivos de `UPDATE` en el resto de columnas, en la tabla completa o la ausencia del permiso mínimo.
 - Cabeceras HTTP de CSP, anti-frame, nosniff, referrer policy, permisos reducidos y aislamiento COOP/CORP; HSTS solo en producción.
 - HSTS se limita al host del portal (`max-age=31536000`); no incluye subdominios de la institución sin confirmar que todos publican exclusivamente por HTTPS.

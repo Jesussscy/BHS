@@ -3197,3 +3197,56 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Revisé el guard global de API: métodos de escritura requieren `Origin` exacto y token CSRF de sesión; las lecturas GET/HEAD no aceptan escritura de módulos. Las acciones secundarias por GET (`submit`) solo leen entregas dentro de transacción; marcar comunicado leído requiere POST. No encontré operación de negocio que cambie datos por GET.
 - `node --check server/index.js` y `git diff --check` pasan; no se ejecutaron peticiones reales ni pruebas automatizadas.
+
+### Ronda 640 · Alinear filtros del gráfico de notas con la API
+
+- Seguí filtros de materia y periodo desde `grades-view.js` al query de `/api/records/notas`: el estudiante es obligatorio y se valida acceso antes de leer; materia se compara exacta tras recortar espacios y periodo se limita a 1–4. La respuesta viene por ID descendente, el cliente señala cuando supera 200 y aplica los mismos filtros/datos válidos a gráfica, tabla, impresión y CSV; el gráfico declara promedio simple sin ponderación y escala 0–5.
+- Revisión estática de UI y backend; no se contrastó el resultado con datos PostgreSQL ni navegador.
+
+### Ronda 641 · Revisar aislamiento entre perfiles y entregas
+
+- Seguí lecturas generales y por ID, el resumen de tareas, creación de estudiantes, asignaciones y entrega/confirmación de tarea. Acudiente/estudiante/docente quedan filtrados por `student_access`; los listados de estudiantes devuelven perfiles asignados, y lecturas/escrituras sensibles de tarea vuelven a comprobar acceso bajo bloqueo transaccional. La FK compuesta de migración 008 obliga a que cada entrega pertenezca a la misma tarea/estudiante y módulo `tareas`.
+- No encontré ruta que permita cruzar perfiles asignados. Revisión estática de `server/index.js` y migración 008; no se probaron concurrencia o aislamiento con roles reales en PostgreSQL.
+
+### Ronda 642 · Acotar limpieza de tablas de autenticación
+
+- Las filas expiradas se borraban sin límite en cada pasada, lo que podía concentrar I/O y locks tras una ráfaga distribuida. Ahora se eliminan hasta 1.000 intentos y 1.000 sesiones por pasada, en orden de vencimiento, con `FOR UPDATE SKIP LOCKED` para que procesos concurrentes tomen filas diferentes. Los índices por `expires_at` ya existían. Documenté el límite operacional.
+- Sintaxis y semántica de `SKIP LOCKED` contrastadas con [documentación oficial SELECT de PostgreSQL](https://www.postgresql.org/docs/current/sql-select.html). `node --check server/index.js` y `git diff --check` pasan; falta ejecutar las consultas contra PostgreSQL. No ejecuté pruebas.
+
+### Ronda 643 · Clasificar crecimiento y retención por tipo de dato
+
+- `sessions` y `login_attempts` son transitorios: tienen índices de vencimiento y limpieza acotada, con capacidad de 1.000 filas por tabla y por proceso cada minuto; una acumulación mayor se drena gradualmente. `records`, `submissions` y `receipts` son datos académicos/operativos con borrados ligados a acciones del producto; no deben purgarse automáticamente sin política institucional. `audit` no se purga ni se archiva desde el runtime, y puede crecer indefinidamente; hace falta un procedimiento externo controlado con plazo de conservación acordado antes de producción.
+- Revisión estática de migraciones y flujos `DELETE`; no se midió crecimiento con volumen real ni se definió retención institucional. No cambié la retención de datos académicos o de auditoría.
+
+### Ronda 644 · Revisar índices de consultas de registros
+
+- Revisé `visible()` y los listados de `/api/records`: `records_module_id(module,id DESC)` sirve el filtro principal y la paginación; `records_student_module(student_id,module)` sirve la selección por perfil; `student_access` tiene la clave `(user_id,student_id)` y el índice inverso `(student_id,user_id)`; `submissions` y `receipts` tienen claves únicas que respaldan sus comprobaciones `EXISTS`.
+- Los filtros opcionales por fecha/materia/periodo consultan expresiones de `metadata`. No añadí índices especulativos: la cláusula tiene filtros opcionales y no hay estadísticas de volumen ni planes reales. En VPS, medir las consultas representativas con `EXPLAIN (ANALYZE, BUFFERS)` y tamaño/uso de tablas; añadir índices solo si el plan muestra lecturas o sort costosos que ameriten el costo adicional de almacenamiento y escritura.
+- Revisión estática de `server/index.js` y migraciones 001–002; no se conectó PostgreSQL ni se ejecutaron pruebas.
+
+### Ronda 645 · Verificar límites de recursos HTTP y PostgreSQL
+
+- Seguí los límites desde la entrada HTTP hasta la base: encabezados de hasta 16 KiB/100 campos, cuerpo JSON o formulario de máximo 16 KiB, solicitudes activas acotadas por `MAX_IN_FLIGHT_REQUESTS`, timeouts de recepción/socket, y en el pool PostgreSQL límites de conexión, espera, sentencia, lock y transacción inactiva. La guía ya explica que la concurrencia escala por proceso y que los valores de VPS requieren medición; no encontré una ausencia que justificara endurecer límites sin conocer el proxy y la latencia real.
+- Revisión estática de `server/index.js`, `server/db.js` y `NODE-POSTGRES.md`; no se ejecutaron pruebas de carga ni mediciones del VPS. Validé formato con `git diff --check`.
+
+### Ronda 646 · Revisar barreras del seed sintético y bootstrap inicial
+
+- Confirmé que `db:seed` falla en `production`, solo acepta destino PostgreSQL loopback, exige contraseña exclusiva de prueba, comprueba que migraciones y checksums estén al día y bloquea las tablas de aplicación antes de verificar que estén vacías. Crea cuentas y registros explícitamente sintéticos; no imprime la contraseña. El bootstrap de administrador es un comando distinto, requiere producción, migraciones/constraint válidas y tablas vacías, y registra el alta en auditoría.
+- Las diez cuentas de seed comparten la contraseña `DEMO_PASSWORD`; queda restringida a la demo local y no debe reutilizarse ni compartirse como credencial para un VPS. Documentación ya lo advierte. No encontré un bypass obvio de aislamiento ni una modificación necesaria en el código.
+- Revisión estática de `server/setup.js`, `server/bootstrap-admin.js`, `server/database-target.js` y guía de operación; no se ejecutaron scripts ni se conectó a PostgreSQL.
+
+### Ronda 647 · Revisar cierre ordenado y despliegues
+
+- Confirmé el flujo ante `SIGINT`/`SIGTERM`: detiene el timer de limpieza, deja de aceptar conexiones nuevas, espera al cierre HTTP, espera una limpieza activa y termina el pool; un límite de 20 segundos fuerza el cierre con salida de error. Los fallos del listener también asignan salida no cero. Compose reserva 25 segundos y la guía da el mismo margen mínimo para `systemd`.
+- No encontré una carrera evidente en el cierre a partir del flujo estático. En despliegue, el supervisor debe permitir más de 20 segundos y cualquier cambio de ese límite debe sincronizarse; no se simuló una señal con solicitudes PostgreSQL activas.
+- Revisión estática de `server/index.js`, `compose.portal.yaml` y `NODE-POSTGRES.md`; no se ejecutaron pruebas.
+
+### Ronda 648 · Revisar readiness de producción y ruta interna
+
+- Seguí `GET /api/health` y `/internal/health`: la ruta interna requiere GET desde loopback y el proxy Nginx no la expone; la pública aplica proxy confiable, rate limit por IP y caché breve de una consulta compartida. Readiness contrasta ledger/checksums, contrato de auditoría y privilegios efectivos del rol runtime; devuelve detalle genérico al cliente y mantiene 503 si detecta deriva.
+- No encontré un camino obvio para que `/internal/health` salte las validaciones de preparación; cambiar las comprobaciones exige ajustar conjuntamente setup, query y guía. Revisión estática; no se ejecutó PostgreSQL ni se probaron reglas de red del VPS.
+
+### Ronda 649 · Revisar errores operativos y exposición de datos
+
+- Seguí los errores del API, readiness, limpieza, migraciones y bootstrap: los fallos inesperados de solicitudes devuelven mensaje genérico e ID de solicitud, mientras el servidor registra código y correlación sin incluir SQL, body, correo ni contraseña; la conexión del pool y la limpieza también registran solo texto genérico/código. Los comandos administrativos conservan mensajes explícitos propios para corregir validación/configuración y sanitizan errores PostgreSQL mediante `safeOperationalError`.
+- No detecté exposición directa de excepciones o credenciales al visitante en las rutas revisadas. Los logs actuales son locales a stdout/stderr; antes del VPS hace falta definir retención y acceso a esos logs en el supervisor/servicio. Revisión estática, sin reproducir fallos reales.
