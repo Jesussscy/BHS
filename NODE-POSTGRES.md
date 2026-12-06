@@ -188,7 +188,15 @@ Las tablas no implementan RLS: la API Node es la frontera de autorización. No e
 
 ## Pruebas
 
-`npm test` ejecuta pruebas de contraseñas, roles, validación y tokens. Con el servidor y seed disponibles: `BHS_TEST_ORIGIN=http://localhost:3000` y `DEMO_PASSWORD` en el entorno, ejecutar `node --env-file-if-exists=.env --test server/integration.test.js`. Esa prueba crea y elimina un registro propio de prueba. Ejecutarla solo contra la base sintética.
+`npm test` ejecuta pruebas de contraseñas, roles, validación y tokens; omite la prueba de integración si `BHS_TEST_ORIGIN` no está configurado. Con el servidor y seed local disponibles, en PowerShell:
+
+```powershell
+$env:BHS_TEST_ORIGIN = 'http://localhost:3000'
+node --env-file-if-exists=.env --test server/integration.test.js
+Remove-Item Env:BHS_TEST_ORIGIN
+```
+
+La prueba de integración crea y elimina un registro sintético, inicia sesiones, prueba permisos/CSRF y revoca sesiones adicionales; al finalizar cierra las sesiones que creó. Ejecutarla únicamente contra la base sintética local, nunca contra datos del colegio.
 
 ## VPS posterior
 

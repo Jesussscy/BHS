@@ -122,22 +122,25 @@ try{
    const appTables=(await c.query(`SELECT format('%I.%I',n.nspname,r.relname) AS name FROM pg_class r JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public' AND r.relkind IN ('r','p') AND r.relpersistence<>'t' AND r.relname<>'schema_migrations' ORDER BY r.relname`)).rows;
    for(const {name} of appTables)await c.query(`LOCK TABLE ${name} IN SHARE MODE`);
    for(const {name} of appTables){const present=(await c.query(`SELECT EXISTS(SELECT 1 FROM ${name} LIMIT 1) AS present`)).rows[0].present;if(present)throw operationalError('Seed requiere tablas de aplicación vacías; no se vincularán datos existentes con cuentas demo.');}
-   for(const role of ['admin','coordinacion','tesoreria','docente','docente','acudiente','acudiente','estudiante','estudiante','estudiante']){
+    const demoUserIds=[];
+    for(const role of ['admin','coordinacion','tesoreria','docente','docente','acudiente','acudiente','estudiante','estudiante','estudiante']){
     const index=(await c.query('SELECT count(*)::int n FROM users')).rows[0].n+1;
-    await c.query('INSERT INTO users(email,name,role,password_hash) VALUES($1,$2,$3,$4)',[`${role}${index}@demo.invalid`,`Demo ${role} ${index}`,role,await hashPassword(demoPassword)]);
+     const user=(await c.query('INSERT INTO users(email,name,role,password_hash) VALUES($1,$2,$3,$4) RETURNING id',[`${role}${index}@demo.invalid`,`Demo ${role} ${index}`,role,await hashPassword(demoPassword)])).rows[0];demoUserIds.push(user.id);
    }
-   for(let i=1;i<=3;i++)await c.query('INSERT INTO students(name,grade,site,user_id) VALUES($1,$2,$3,$4)',[`Estudiante sintético ${i}`,i===3?'10':'9',i===3?'Sede demo B':'Sede demo A',i+7]);
-   await c.query('INSERT INTO student_access VALUES(4,1),(4,2),(5,3),(6,1),(6,2),(7,3),(8,1),(9,2),(10,3)');
+    const demoStudentIds=[];
+    for(let i=1;i<=3;i++){const student=(await c.query('INSERT INTO students(name,grade,site,user_id) VALUES($1,$2,$3,$4) RETURNING id',[`Estudiante sintético ${i}`,i===3?'10':'9',i===3?'Sede demo B':'Sede demo A',demoUserIds[6+i]])).rows[0];demoStudentIds.push(student.id);}
+    const demoAssignments=[[demoUserIds[3],demoStudentIds[0]],[demoUserIds[3],demoStudentIds[1]],[demoUserIds[4],demoStudentIds[2]],[demoUserIds[5],demoStudentIds[0]],[demoUserIds[5],demoStudentIds[1]],[demoUserIds[6],demoStudentIds[2]],[demoUserIds[7],demoStudentIds[0]],[demoUserIds[8],demoStudentIds[1]],[demoUserIds[9],demoStudentIds[2]]];
+    for(const [userId,studentId] of demoAssignments)await c.query('INSERT INTO student_access(user_id,student_id) VALUES($1,$2)',[userId,studentId]);
    const today=todayInBogota(),tomorrow=addDays(today,1);
-   for(const module of modules.filter(module=>module!=='notas'))for(let id=1;id<=3;id++){
+    for(const module of modules.filter(module=>module!=='notas'))for(const [studentIndex,studentId] of demoStudentIds.entries()){
     const metadata=module==='tareas'?{subject:'Materia de demostración',due:tomorrow}:module==='asistencia'?{date:today,status:'presente'}:module==='pagos'?{amount:100000,currency:'COP',due:tomorrow,status:'pendiente'}:{};
-    await c.query('INSERT INTO records(module,student_id,title,detail,author_id,metadata) VALUES($1,$2,$3,$4,1,$5)',[module,id,`${module} de ejemplo`,`Información sintética de ${module}. Sin validez académica.`,metadata]);
+     await c.query('INSERT INTO records(module,student_id,title,detail,author_id,metadata) VALUES($1,$2,$3,$4,$5,$6)',[module,studentId,`${module} de ejemplo`,`Información sintética de ${module}. Sin validez académica.`,demoUserIds[0],metadata]);
    }
    // Datos exclusivamente sintéticos para que se pueda explorar el gráfico del prototipo.
    const demoSubjects=['Matemáticas','Ciencias','Inglés'];
-   for(let id=1;id<=3;id++)for(const [subjectIndex,subject] of demoSubjects.entries())for(let period=1;period<=4;period++){
-    const score=Number((2+((id*7+subjectIndex*5+period*3)%31)/10).toFixed(1));
-    await c.query('INSERT INTO records(module,student_id,title,detail,author_id,metadata) VALUES($1,$2,$3,$4,1,$5)',['notas',id,`Nota sintética · ${subject} · periodo ${period}`,'Dato sintético de demostración; no es una nota real.',{subject,period,score}]);
+    for(const [studentIndex,studentId] of demoStudentIds.entries())for(const [subjectIndex,subject] of demoSubjects.entries())for(let period=1;period<=4;period++){
+     const score=Number((2+(((studentIndex+1)*7+subjectIndex*5+period*3)%31)/10).toFixed(1));
+     await c.query('INSERT INTO records(module,student_id,title,detail,author_id,metadata) VALUES($1,$2,$3,$4,$5,$6)',['notas',studentId,`Nota sintética · ${subject} · periodo ${period}`,'Dato sintético de demostración; no es una nota real.',demoUserIds[0],{subject,period,score}]);
    }
    await c.query('COMMIT');console.log('Seed sintético creado correctamente para uso local. La contraseña de demo no se muestra en consola.');
   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}

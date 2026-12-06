@@ -4844,6 +4844,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `node --check` y `git diff --check` pasan. La operación SQL aún requiere validación de extremo a extremo con PostgreSQL; quedó registrada esa limitación.
 
+### Ronda 1010 · Ejecutar pruebas existentes para preparar la demo
+
+- La primera ejecución encontró un fallo al normalizar valores numéricos de formularios y una fecha de pago fija que ya estaba vencida.
+
+### Ronda 1011 · Corregir la conversión numérica
+
+- El validador convertía cadenas numéricas después de comprobar finitud, por lo que rechazaba datos como `"4.5"`; ahora convierte antes de la comprobación.
+
+### Ronda 1012 · Cubrir valores numéricos de formulario
+
+- Las pruebas de notas y pagos confirman tanto valores numéricos como valores numéricos serializados como cadenas.
+
+### Ronda 1013 · Hacer estable la prueba de fechas
+
+- La prueba de vencimientos usa el día siguiente en la zona horaria de Bogotá, no una fecha que envejece y cambia el resultado según cuándo se ejecute.
+
+### Ronda 1014 · Ampliar el recorrido de sesión
+
+- La prueba de integración ahora cubre CSRF, campos inesperados, cierre de otras sesiones y conservación de la sesión activa.
+
+### Ronda 1015 · Comprobar aislamiento entre cuentas
+
+- El recorrido confirma que se revoca la sesión secundaria de la cuenta probada y que otra cuenta conserva acceso.
+
+### Ronda 1016 · Limpiar sesiones de prueba
+
+- Al terminar correctamente, la integración cierra las sesiones que creó para evitar acumular actividad sintética.
+
+### Ronda 1017 · Hacer más robusto el seed local
+
+- El seed usa los IDs devueltos por PostgreSQL para perfiles, asignaciones y registros, sin asumir que las secuencias comienzan en uno.
+
+### Ronda 1018 · Documentar validación en PowerShell
+
+- `NODE-POSTGRES.md` indica cómo ejecutar la prueba integrada desde Windows y advierte que modifica solo una base sintética local.
+
+### Ronda 1019 · Cerrar checkpoint 1010–1019
+
+- `npm test` pasa las ocho pruebas unitarias; la integración queda omitida porque Docker Desktop y PostgreSQL no están disponibles en este equipo. `node --check` en los módulos afectados y `git diff --check` pasan.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
