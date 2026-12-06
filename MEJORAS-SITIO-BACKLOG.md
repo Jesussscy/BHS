@@ -4482,3 +4482,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 909 · Cerrar checkpoint 900–909
 
 - Revisaré el diff final y guardaré el checkpoint en `main`, como indicó el usuario. La rama local ya sigue `origin/main`.
+
+### Ronda 910 · Auditar revocación de rol en lecturas admin
+
+- Verifiqué que los cambios de cuenta eliminan sesiones y que cambios de asignación revocan las sesiones afectadas. Las consultas administrativas paginadas de perfiles, cuentas y asignaciones aún decidían acceso con el rol de la sesión cargado antes de ejecutar su SQL.
+
+### Ronda 911 · Añadir lectura administrativa serializada
+
+- Añadí `adminRead` en `server/index.js`: abre transacción, vuelve a validar actor y sesión mediante `lockActor`, exige que siga siendo admin, ejecuta la consulta y confirma antes de responder.
+
+### Ronda 912 · Proteger el listado paginado de perfiles
+
+- `GET /api/admin/students` ahora ejecuta su búsqueda bajo `adminRead`; un rol revocado antes de que se tome el bloqueo no puede usar la copia anterior de sesión para leer el directorio.
+
+### Ronda 913 · Proteger la búsqueda paginada de usuarios
+
+- `GET /api/users` usa el mismo guard transaccional para listar cuentas, correos, roles, estados y resultados de elegibilidad de asignación.
+
+### Ronda 914 · Proteger la vista paginada de asignaciones
+
+- `GET /api/admin/assignments` vuelve a validar la sesión actual dentro de la transacción que lee nombres y vínculos de estudiante/cuenta.
+
+### Ronda 915 · Serializar lectura frente a cambios de cuenta
+
+- `lockActor` mantiene bloqueada la fila del actor y la sesión activa hasta que termina la lectura; un cambio concurrente de rol/estado espera o la consulta se rechaza tras la revocación. Se conservan los límites y cursores de 100 elementos.
+
+### Ronda 916 · Mantener consultas parametrizadas
+
+- Los tres listados conservan SQL fijo y parámetros para búsqueda/cursor; `adminRead` recibe únicamente las consultas estáticas definidas por las rutas, no texto de SQL desde la solicitud.
+
+### Ronda 917 · Comprobación estática
+
+- `node --check server/index.js` y `git diff --check` pasan. No ejecuté una prueba concurrente ni una consulta contra PostgreSQL.
+
+### Ronda 918 · Preparar checkpoint sobre `main`
+
+- Confirmé que el worktree está en `main`, siguiendo `origin/main`. No abrí una rama paralela; el commit de la ronda 919 se publicará directamente en `main`.
+
+### Ronda 919 · Cerrar checkpoint 910–919
+
+- La revisión final confirma que las tres lecturas administrativas usan `adminRead` y que las mutaciones existentes mantienen sus propias transacciones. El alcance queda registrado para commit directo en `main`.
