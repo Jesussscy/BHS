@@ -19,6 +19,7 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 
 - Revisar operadores, roles, cuentas inactivas, MFA y accesos de soporte.
 - Revisar registros de acciones, alertas, errores, consumo y cambios de configuración.
+- Consultar/exportar la tabla `audit` mediante un proceso operativo separado del rol runtime. Definir y aprobar retención antes de producción; archivar según esa regla y alertar sobre crecimiento/capacidad sin conceder lectura ni borrado al runtime.
 - Aplicar parches/dependencias; evaluar advisories, secretos y escaneos; documentar cambios.
 - Verificar éxito de respaldos y hacer prueba de restauración según RPO/RTO acordado.
 - Revisar subencargados, cambios de región, retención, bases nuevas, solicitudes y autorizaciones.

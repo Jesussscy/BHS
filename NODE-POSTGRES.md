@@ -66,7 +66,7 @@ El proceso deja de aceptar conexiones nuevas y cierra el pool PostgreSQL cuando 
 
 ## Salud del servicio
 
-`GET /api/health` comprueba conexión a PostgreSQL, que el ledger `schema_migrations` contenga todos los archivos de migración presentes en esta versión y que en producción el rol runtime no tenga privilegios DDL/cluster, opciones para delegar permisos, grants excesivos en tablas/secuencias, ni permisos para leer o modificar `audit` o escribir en el ledger. Devuelve `200 {"ok":true}` cuando la base está lista; si la base falla, falta una migración o se detecta esa deriva de permisos, responde `503`. No requiere sesión y no expone causas SQL. Úsalo como readiness check del proxy/monitor. Antes de actualizar la aplicación, ejecuta `npm run db:migrate`; si la app arranca antes, no se considera lista hasta aplicar el esquema requerido.
+`GET /api/health` comprueba conexión a PostgreSQL, que el ledger `schema_migrations` contenga todos los archivos de migración presentes en esta versión y que en producción el rol runtime no tenga privilegios DDL/cluster, opciones para delegar permisos, grants excesivos en tablas/secuencias, ni permisos para leer o modificar `audit` o escribir en el ledger. Devuelve `200 {"ok":true}` cuando la base está lista; si la base falla, falta una migración o se detecta deriva de permisos, responde `503` con un mensaje genérico y un identificador de solicitud, sin revelar la causa ni detalles SQL. La categoría interna de una falla de readiness se registra localmente como máximo una vez por minuto y por tipo; los errores de consulta siguen el registro genérico existente. No requiere sesión. Úsalo como readiness check del proxy/monitor. Antes de actualizar la aplicación, ejecuta `npm run db:migrate`; si la app arranca antes, no se considera lista hasta aplicar el esquema requerido.
 
 Las respuestas `429` por exceso de intentos de login o consultas de salud incluyen `Retry-After` en segundos para ayudar a clientes y monitores a esperar antes de reintentar.
 
@@ -76,16 +76,18 @@ Las respuestas `429` por exceso de intentos de login o consultas de salud incluy
 - Cookie de sesión HttpOnly y SameSite Strict; tokens aleatorios almacenados como SHA256. En producción exige origen HTTPS y usa `__Host-bhs_session` con Secure y `Path=/`, sin atributo Domain; en desarrollo mantiene `bhs_session`.
 - Al desplegar ese cambio en una instalación que ya usaba `bhs_session`, se requiere iniciar sesión de nuevo; el nombre anterior deja de autenticar.
 - Los candidatos de sesión se limitan a tokens hexadecimales de 32 bytes antes de PostgreSQL y se verifican juntos contra sesiones activas; si ninguno coincide, la cookie se limpia y se rechaza.
+- El rol runtime puede modificar únicamente `sessions.last_seen`; setup y `/api/health` rechazan en cualquier entorno permisos efectivos de `UPDATE` en el resto de columnas, en la tabla completa o la ausencia del permiso mínimo.
 - Cabeceras HTTP de CSP, anti-frame, nosniff, referrer policy, permisos reducidos y aislamiento COOP/CORP; HSTS solo en producción.
 - Errores internos genéricos al cliente; un `X-Request-ID` aleatorio permite correlacionar respuesta y log sin escribir correo, IP, cuerpo o datos académicos.
 - Sesión máxima de 8 horas e inactividad de 30 minutos; el backend persiste `last_seen` como máximo una vez cada 5 segundos, así que la expiración por inactividad puede adelantarse hasta 5 segundos respecto de la última petición. Cambio de contraseña revoca todas las sesiones.
-- Las sesiones con vencimiento absoluto se limpian en el barrido de un minuto asociado a solicitudes de login, también cuando los intentos fallan.
+- Un barrido periódico no bloqueante limpia cada minuto sesiones vencidas e intentos de login expirados, incluso sin logins; solicitudes de login pueden activar la misma rutina antes del siguiente tick. Errores se reintentan en el siguiente ciclo.
 - Protección CSRF por token de sesión y comprobación de origen en escrituras.
 - Limitador de login por IP+correo y por IP; las claves de ventana usan HMAC con `RATE_LIMIT_SECRET`, no se guardan las direcciones ni correos en claro.
 - El limitador de `/api/health` usa la IP validada por el proxy, pero conserva solo su HMAC en memoria por la ventana, no la IP literal.
 - El driver PostgreSQL aplica un límite explícito de 100.000 iteraciones SCRAM para rechazar desafíos de autenticación desproporcionados que podrían consumir CPU del proceso Node.
 - Autorización por rol y estudiante en el servidor; consultas parametrizadas y límite de tamaño de petición.
 - Auditoría transaccional de altas, ediciones y bajas de registros.
+- El rol runtime solo puede insertar en `audit`; el portal no tiene visor ni exportación de auditoría. Revisión, archivo/exportación, retención y alertas de crecimiento requieren un proceso operativo separado con permisos controlados; no dar `SELECT`/`DELETE` de auditoría al runtime.
 - El servidor expone una lista limitada de archivos públicos, no todo el repositorio.
 - La interfaz nueva construye contenido con textContent. No almacena tokens ni registros académicos en localStorage.
 - El navegador intenta retirar el service worker antiguo para que no intercepte la aplicación nueva.

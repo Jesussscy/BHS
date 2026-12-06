@@ -2758,6 +2758,51 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 - Checkpoint solicitado cada diez rondas: publicar el trabajo acumulado 541–549 en `codex/checkpoint-490`; `main` permanece sin cambios.
 - Antes de publicar: pasan `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check`. No se ejecutaron pruebas funcionales ni se inició PostgreSQL.
 
+### Ronda 551 · Aclarar acceso y retención de auditoría
+
+- Detecté que el runbook pedía revisar logs de acciones, pero el runtime tiene solo `INSERT` en `audit` y el portal no ofrece visor/exportación. No se debe resolver dando `SELECT`/`DELETE` al rol de la aplicación ni inventando un plazo legal. Documenté un proceso de operación separado, con retención aprobada, archivo/exportación y alertas de crecimiento, y lo añadí como puerta bloqueante de salida a producción.
+- Verificación documental: confirmé grants append-only en `server/setup.js` y `NODE-POSTGRES.md`; `git -c core.whitespace=cr-at-eol diff --check` pasa. No se alteró el esquema ni se concedieron permisos.
+
+### Ronda 552 · Barrer sesiones vencidas aunque no haya logins
+
+- La limpieza de sesiones e intentos expirados estaba acoplada a solicitudes de login; con el sitio activo pero sin logins, las filas podían permanecer indefinidamente. Añadí un timer no bloqueante de 60 s que reutiliza la rutina single-flight, registra errores sin datos de usuario y se cancela en el cierre ordenado. El login aún puede ejecutarla antes del siguiente tick.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé `unref`, limpieza del timer al apagar y reintento tras fallo. No se ejecutó el servidor contra PostgreSQL.
+
+### Ronda 553 · Esperar limpieza activa antes de cerrar PostgreSQL
+
+- El timer está liberado con `unref` y se cancela en SIGINT/SIGTERM, pero una limpieza que ya estaba corriendo podía quedar fuera de las solicitudes HTTP; `server.close()` podía llamar `db.end()` antes de que terminara su segunda consulta. El callback de cierre ahora espera esa promesa, registra el fallo y establece error de salida si no termina, antes de cerrar el pool.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné el orden de cancelar timer → cerrar HTTP → esperar limpieza → cerrar pool y el timeout de fuerza existente. No se simuló SIGTERM ni PostgreSQL.
+
+### Ronda 554 · Reducir UPDATE de sesiones a last_seen
+
+- El grant genérico concedía `UPDATE` en toda la tabla `sessions`, aunque el backend solo actualiza `last_seen`. `db:migrate` ahora revoca ese permiso amplio y otorga únicamente UPDATE de la columna necesaria; preflight y `/api/health` detectan permisos efectivos heredados sobre otras columnas o a nivel de tabla.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné todas las escrituras a `sessions` y confirmé que solo `last_seen` usa UPDATE. No se conectó a PostgreSQL.
+
+### Ronda 555 · Verificar compatibilidad de revocación de sesiones
+
+- Reinspeccioné login, logout, cambio de contraseña y revocaciones por desactivación/cambio de asignación. Las operaciones restantes son `INSERT` o `DELETE`; ninguna requiere ampliar UPDATE fuera de `last_seen`. La comprobación dinámica también contempla columnas nuevas distintas de `last_seen`.
+- Resultado: no se necesita otro permiso para los flujos actuales. Verificación estática/documental; no ejecuté pruebas de integración ni conecté PostgreSQL.
+
+### Ronda 556 · Revisar deriva heredada y columnas futuras
+
+- Confirmé que el preflight y `/api/health` revisan privilegios efectivos, incluida membresía de roles, permisos UPDATE de tabla completa y grants por columna distintos de `last_seen`; la consulta recorre también nuevas columnas no borradas. Las operaciones restantes de sesión usan INSERT/DELETE o SELECT necesario para validar token, CSRF y expiración.
+- La firma `has_column_privilege` admite número de atributo `pg_attribute.attnum`, conforme a la [documentación oficial de PostgreSQL](https://www.postgresql.org/docs/current/functions-info.html). Verificación estática: `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se validó el SQL en un servidor PostgreSQL real.
+
+### Ronda 557 · Alinear preflight y readiness de sesiones
+
+- Comparé los dos predicados: setup y `/api/health` revisan el mismo permiso UPDATE de tabla, columnas distintas de `last_seen` y presencia de UPDATE en `last_seen`; solo cambia el sujeto entre el rol de runtime configurado y `current_user`. No encontré un caso donde migración pase y readiness falle por una regla diferente.
+- Verificación estática: comparé las expresiones SQL, `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No ejecuté el SQL contra PostgreSQL.
+
+### Ronda 558 · Fallar readiness si falta permiso de last_seen
+
+- `/api/health` solo aplicaba `session_privilege_drift` bajo producción; en desarrollo podía devolver 200 aunque las rutas protegidas fallaran al actualizar `last_seen`. Ahora devuelve 503 con un mensaje de configuración de sesión si hay UPDATE excesivo o falta el permiso mínimo, en cualquier entorno. Los demás chequeos de privilegios excesivos siguen limitados a producción.
+- Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé el orden de migración pendiente → drift mínimo de sesión → política de privilegios de producción. No se simuló la pérdida del grant.
+
+### Ronda 559 · Ocultar causas internas del endpoint de salud
+
+- `/api/health` revelaba si faltaba una migración o qué grupo de privilegios PostgreSQL fallaba. Ahora todos esos casos responden con el mismo `503` genérico y el identificador de solicitud; el servidor conserva solo una categoría interna en el log, con límite de un registro por minuto y tipo de falla.
+- Actualicé `NODE-POSTGRES.md` para describir el contrato público y el registro local. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se conectó PostgreSQL ni se simuló una respuesta de deriva.
+
 ### Ronda 530 · Checkpoint de backend y seguridad
 
 - Publico el checkpoint acumulado de las rondas 521–529 en la rama `codex/checkpoint-490`; el siguiente checkpoint corresponde a la ronda 540. Se mantiene fuera de `main` mientras backend Node/VPS y despliegue estático Vercel sigan separados.
