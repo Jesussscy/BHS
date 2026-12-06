@@ -4723,6 +4723,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `node --check` para servidor y módulos cliente, además de `git diff --check`, pasan. No hay una contraseña local `POSTGRES_PASSWORD` disponible para iniciar Compose, así que la migración, permisos SQL y recorridos HTTP quedan pendientes de verificación en PostgreSQL.
 
+### Ronda 980 · Revisar trazabilidad de identidad
+
+- Revisé el recorrido de administración y detecté que se podía marcar una identidad verificada sin documentar el método usado.
+
+### Ronda 981 · Exigir evidencia operativa mínima
+
+- La API exige una nota interna al marcar verificación por primera vez, además de exigirla cuando cambia el estado.
+
+### Ronda 982 · Evitar recopilar documentos en notas
+
+- El mensaje de validación y la etiqueta del formulario piden registrar el método sin copiar números ni documentos sensibles.
+
+### Ronda 983 · Conservar el actor que verificó
+
+- El evento existente guarda la cuenta administradora, la fecha, el tipo de evento y la nota interna; la cuenta solicitante no puede alterar la verificación.
+
+### Ronda 984 · Mantener puerta antes de responder
+
+- La transición a `answered` sigue requiriendo verificación manual y respuesta visible no vacía; la nota no sustituye la revisión humana.
+
+### Ronda 985 · Mantener el historial interno privado
+
+- Las notas y eventos permanecen en la respuesta administrativa; el titular solo ve la solicitud, el estado y la respuesta publicada al responder/cerrar o la petición de información.
+
+### Ronda 986 · Revisar documentación del prototipo
+
+- `NODE-POSTGRES.md` explica el registro del método y evita sugerir que el software valida documentos o autoridad legal.
+
+### Ronda 987 · Comprobación estática
+
+- `node --check` en los módulos afectados y `git diff --check` pasan; no ejecuté el flujo sin PostgreSQL.
+
+### Ronda 988 · Mantener el límite de cumplimiento
+
+- El cambio mejora la trazabilidad técnica, pero el procedimiento, plazos, identidad/representación y retención requieren definición y comprobación operativa.
+
+### Ronda 989 · Cerrar checkpoint 980–989
+
+- Registré la nota de verificación obligatoria y su límite de minimización. El worktree permanece sobre `main` para publicar este checkpoint.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

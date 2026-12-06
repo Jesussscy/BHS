@@ -25,7 +25,7 @@ export function privacyRequests({api,el,button,submit,beginView,isCurrentView,me
   if(item.status!=='closed'){
    const form=el('form'),statusLabel=el('label','Estado'),status=options(el,statuses,'Selecciona estado');status.name='status';status.required=true;status.value=item.status;
    const verifiedLabel=el('label','Identidad verificada manualmente'),verified=el('input');verified.type='checkbox';verified.name='identityVerified';verified.checked=Boolean(item.identity_verified_at);verifiedLabel.prepend(verified);
-   const noteLabel=el('label','Nota interna (obligatoria al cambiar estado)'),note=el('textarea');note.name='internalNote';note.maxLength=2000;note.value=item.internal_note||'';noteLabel.append(note);
+   const noteLabel=el('label','Nota interna (explica cambios y método de verificación; no copies documentos ni números)'),note=el('textarea');note.name='internalNote';note.maxLength=2000;note.value=item.internal_note||'';noteLabel.append(note);
    const resolutionLabel=el('label','Mensaje visible (respuesta, información requerida o motivo de cierre)'),resolution=el('textarea');resolution.name='resolution';resolution.maxLength=2000;resolution.value=item.resolution||'';resolutionLabel.append(resolution);
    form.append(statusLabel,verifiedLabel,noteLabel,resolutionLabel,el('button','Guardar gestión',{type:'submit'}));
    submit(form,async(data,markSaved)=>{data.version=Number(item.version);data.identityVerified=verified.checked;await api('/privacy-requests/'+item.id,'PUT',data);if(!isCurrentView(request))return;markSaved();msg('Gestión guardada.');await render(request);});card.append(form);
