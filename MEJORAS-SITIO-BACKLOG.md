@@ -4362,3 +4362,43 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 ### Ronda 879 · Cerrar la ronda 870–879
 
 - Reordené el registro para mantener las rondas cronológicas y confirmé que el ejemplo distingue propiedad implícita de `public` en PostgreSQL 15+ de bases antiguas. La revisión final pasa `git diff --check`; listo para subir el checkpoint.
+
+### Ronda 880 · Verificar MFA en el producto
+
+- Revisé login (`server/index.js`), esquema/migraciones y frontend: la autenticación usa contraseña y sesión; no encontré implementación de TOTP, WebAuthn/passkeys ni MFA. El checklist pedía MFA para operadores, pero no advertía que la app aún no lo soporta.
+
+### Ronda 881 · Corregir expectativa del runbook
+
+- Actualicé `RUNBOOK-OPERACION-SEGURA.md`: declara que no hay MFA nativo y lo conserva como bloqueo antes de producción para roles privilegiados. Permite un control externo solo si cubre portal y API y bloquea el acceso directo al backend.
+
+### Ronda 882 · Alinear puerta comercial con el estado real
+
+- `LISTA-SALIDA-COMERCIAL.md` ahora pide implementar MFA o aplicar un control externo completo, y exige evidencia de que no puede eludirse por los endpoints/API. No presenta un control pendiente como capacidad ya disponible.
+
+### Ronda 883 · Revisar recuperación de cuentas
+
+- La API permite cambiar contraseña con clave actual y revoca sesiones activas; no ofrece recuperación automática por correo. La guía sigue exigiendo recuperación controlada y no promete que exista un flujo de autoservicio.
+
+### Ronda 884 · Revisar alcance del control externo
+
+- Una capa de acceso exterior solo sería aceptable si bloquea rutas API y puerto Node directo además de la interfaz; un MFA aplicado únicamente a la pantalla de acceso no protegería llamadas directas al backend.
+
+### Ronda 885 · Confirmar separación de secretos de bootstrap
+
+- El bootstrap consume `MIGRATION_DATABASE_URL` en proceso efímero, borra variables del admin antes de abrir conexión y no imprime credenciales. Las variables deben retirarse del entorno del operador tras ejecutarlo, según NODE-POSTGRES.
+
+### Ronda 886 · Registrar dependencia de producción
+
+- MFA sigue pendiente en código; no añadí un control a medias sin flujo de enrolamiento, desafío, recuperación, revocación y compatibilidad frontend. La salida comercial ahora refleja ese riesgo explícitamente.
+
+### Ronda 887 · Revisar coherencia de documentación
+
+- Contrasté el runbook y checklist con la ruta real de login y el endpoint de cambio de contraseña. `rg` no encontró implementaciones de TOTP, WebAuthn/passkeys o MFA en servidor/portal.
+
+### Ronda 888 · Preparar checkpoint 880–889
+
+- Los cambios de este bloque declaran una brecha real de seguridad en runbook y checklist, sin cambiar autenticación ni afectar sesiones existentes. Revisaré el diff en la ronda siguiente.
+
+### Ronda 889 · Cerrar checkpoint 880–889
+
+- La revisión de `git diff --check` pasa. `rg` confirmó que la referencia MFA aparece solo en documentación y no existe implementación en `server/` ni `portal/`; el checkpoint recoge la brecha de forma explícita.

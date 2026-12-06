@@ -9,7 +9,7 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 3. Crear proyecto y ambiente separados; elegir región y documentar residencia, transferencias y soporte. No reutilizar credenciales ni bases entre instituciones.
 4. Usar secretos gestionados para URL/llaves; nunca poner `service_role`, llave privada VAPID ni credenciales en HTML, JS, logs o repositorio. Separar desarrollo, staging y producción.
 5. Aplicar esquema desde migraciones revisadas; inspeccionar políticas, grants, funciones `SECURITY DEFINER`, triggers, almacenamiento y backups. Tener plan de rollback.
-6. Cargar cuentas mediante proceso administrativo autenticado, con identidad verificada; activar MFA para roles privilegiados, invitaciones de un solo uso, recuperación controlada y revocación.
+6. Cargar cuentas mediante proceso administrativo autenticado, con identidad verificada. El portal actual no implementa MFA: antes de habilitar cuentas privilegiadas, añadir un segundo factor o un control de identidad externo que proteja todas las rutas del portal/API y bloquee el acceso directo al backend; validar también recuperación y revocación de sesiones.
 7. Cargar solo datos mínimos, con evidencia y origen autorizado. Evitar exportar listados completos. Validar datos sensibles y permisos antes de habilitar módulos.
 8. Configurar host/domino, HTTPS, cabeceras, protección contra indexación adecuada, CSP y CORS por origen exacto. Revisar preview deployments y caché del service worker.
 9. Probar separación entre clientes, sedes, grados, acudientes y personal; URL de archivos; exportaciones; sesiones; notificaciones; restauración; solicitudes de derechos; borrado.
@@ -17,7 +17,7 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 
 ## Operación mensual
 
-- Revisar operadores, roles, cuentas inactivas, MFA y accesos de soporte.
+- Revisar operadores, roles, cuentas inactivas, MFA del proveedor externo si aplica y accesos de soporte. Mientras la aplicación no incorpore MFA, mantenerlo como puerta de producción para cuentas privilegiadas.
 - Revisar registros de acciones, alertas, errores, consumo y cambios de configuración.
 - En logs de consola usar códigos o mensajes operativos aprobados; no volcar objetos `Error`, consultas SQL, parámetros, URL de conexión ni variables de entorno. Los errores externos deben investigarse en un registro protegido, con acceso y retención definidos.
 - Consultar/exportar la tabla `audit` mediante un proceso operativo separado del rol runtime. Definir y aprobar retención antes de producción; archivar según esa regla y alertar sobre crecimiento/capacidad sin conceder lectura ni borrado al runtime.
