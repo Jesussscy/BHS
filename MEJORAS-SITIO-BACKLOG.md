@@ -2617,3 +2617,48 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La comparación de destino ya contemplaba el override `port`, pero comparaba texto literal. Node-postgres convierte ese valor a entero; una URL con `port=05432` y otra con puerto `5432` podían identificar el mismo puerto y aun así fallar como destinos distintos. Ahora normaliza el puerto con la misma conversión base 10 del parser, manteniendo igualdad estricta para host y base.
 - Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; contrasté la normalización con `pg-connection-string` instalado. No se ejecutaron conexiones PostgreSQL.
+
+### Ronda 521 · Reducir privilegios en secuencias
+
+- El backend usa `serial`/`bigserial` para IDs y crea filas con valores automáticos, pero no consulta secuencias directamente ni usa `setval`. El runtime recibía `USAGE, SELECT` sobre todas las secuencias. Ahora revoca todos los grants directos, concede solo `USAGE` para permitir `nextval` en inserciones y falla si la cuenta hereda `SELECT` o `UPDATE` en alguna secuencia pública.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; `rg` no encontró uso de `currval`, `setval` o `nextval` directo en el backend. La documentación PostgreSQL confirma que `USAGE` permite `nextval`, mientras `UPDATE` permite `setval` y `SELECT` permite leer el estado. No se probó la inserción con rol runtime contra PostgreSQL.
+
+### Ronda 523 · Rechazar privilegios de tabla heredados de más
+
+- Reaplicar grants no eliminaba permisos adicionales heredados por `PUBLIC` u otros roles, por ejemplo `TRUNCATE` o `TRIGGER`. El setup ahora revoca primero los privilegios directos del runtime en tablas `public`, vuelve a conceder solo SELECT/INSERT/UPDATE/DELETE requeridos y verifica que no queden efectivos `TRUNCATE`, REFERENCES, TRIGGER ni `MAINTAIN` (este último solo se consulta en PostgreSQL 17+). La bitácora y el ledger conservan sus restricciones particulares.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; revisé que `MAINTAIN` quede protegido por versión y que `REFERENCES` revise también privilegios a nivel de columna. No se probó en PostgreSQL ni en versiones 14–18.
+
+### Ronda 524 · Detectar grants por columna en bitácora y ledger
+
+- La validación previa usaba solo `has_table_privilege` en `audit` y no comprobaba grants de escritura por columna en `schema_migrations`. PostgreSQL conserva ACL de columna separadas; ahora el setup usa `has_any_column_privilege` para rechazar lectura/actualización de columnas de auditoría y escritura por columnas del ledger, además de los permisos de tabla relevantes.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; contrasté las funciones con la documentación oficial de privilegios por columna y confirmé los roles/privilegios comprobados. No se ejecutó en una base real.
+
+### Ronda 525 · Evitar que runtime delegue privilegios PostgreSQL
+
+- Un permiso con `WITH GRANT OPTION` permite que un rol otorgue el permiso a otros. Las comprobaciones solo verificaban que el runtime tuviera ciertos permisos efectivos, no si podía delegarlos. Ahora el preflight revisa opciones de grant en DML de tablas y por columna, `USAGE` de esquema/secuencias, SELECT en el ledger e INSERT en auditoría; falla antes de migrar si una de ellas está activa.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; confirmé que los chequeos usan la sintaxis `WITH GRANT OPTION` admitida por las funciones de privilegios PostgreSQL. No se probaron grants en una base real.
+
+### Ronda 526 · Cubrir SELECT por columna con grant option en el ledger
+
+- El runtime necesita SELECT normal en `schema_migrations` para readiness, pero la opción de delegar esa lectura también debe prohibirse. El chequeo ya cubría `SELECT WITH GRANT OPTION` a nivel de tabla; ahora incluye explícitamente privilegios `SELECT` con opción de grant a nivel de columna.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; comprobé que `has_any_column_privilege` evalúe la concesión de columna y que el permiso SELECT sin opción de grant siga permitido. No se probó contra PostgreSQL real.
+
+### Ronda 527 · Readiness detecta deriva en auditoría y ledger
+
+- Los grants podían cambiar después de `db:migrate`; `/api/health` antes solo revalidaba privilegios de clúster, ownership y CREATE. Ahora readiness también revisa los permisos efectivos de `audit` y `schema_migrations`: en producción responde `503` si auditoría deja de ser de solo anexado o si el runtime puede escribir el ledger o delegar su lectura.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; comparé las condiciones de health con el preflight de migración para esos dos objetos. No se simuló deriva ni se conectó PostgreSQL.
+
+### Ronda 528 · Alinear readiness con los grants del preflight
+
+- El preflight de `db:migrate` bloqueaba grants excesivos en tablas/secuencias y `MAINTAIN` en PostgreSQL 17+, pero readiness solo revisaba ownership/DDL y auditoría/ledger. Si los grants cambiaban después del despliegue, el monitor seguía viendo `200`. `/api/health` ahora revisa también privilegios efectivos excesivos en todas las tablas y secuencias de `public`, opción de grant de `USAGE` de esquema y `MAINTAIN` con la misma condición de versión.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; comparé los predicados SQL de setup y readiness. No se probó con cambios de ACL ni PostgreSQL 14–18 activos.
+
+### Ronda 529 · Quitar operaciones DML que la API no usa
+
+- El backend no borra usuarios, estudiantes, recibos ni entregas, y no actualiza asignaciones ni recibos. Tras otorgar los permisos directos de la app, el setup ahora revoca esas operaciones innecesarias; rechaza si siguen efectivas por membresía o grants heredados. `/api/health` también marca deriva si reaparecen en producción.
+- Actualicé NODE-POSTGRES.md. Verificación estática: `node --check server/setup.js`, `node --check server/index.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan; inspeccioné las rutas SQL para confirmar que no requieran esas operaciones. No se ejecutaron flujos CRUD contra PostgreSQL real.
+
+### Ronda 530 · Checkpoint de backend y seguridad
+
+- Publico el checkpoint acumulado de las rondas 521–529 en la rama `codex/checkpoint-490`; el siguiente checkpoint corresponde a la ronda 540. Se mantiene fuera de `main` mientras backend Node/VPS y despliegue estático Vercel sigan separados.
+- Antes de publicar: pasan `node --check server/db.js`, `server/setup.js`, `server/index.js` y `git diff --check`. No se probó contra una base PostgreSQL real.

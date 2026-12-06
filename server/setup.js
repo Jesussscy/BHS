@@ -35,6 +35,7 @@ try{
    if(!appRole.can_connect)throw new Error('El rol de runtime necesita CONNECT en esta base de datos; concédelo antes de migrar.');
    if(appRole.can_create_public)throw new Error('El rol de runtime puede crear objetos en public; revoca CREATE directo o heredado antes de migrar.');
    if(appRole.owns_public_objects)throw new Error('El rol de runtime es dueño o miembro del dueño de objetos en public; transfiere su propiedad al rol de migración antes de migrar.');
+   if((await migrationClient.query(`SELECT has_schema_privilege($1,'public','USAGE WITH GRANT OPTION') AS can_grant_schema_usage`,[appUser])).rows[0].can_grant_schema_usage)throw new Error('El rol de runtime puede delegar USAGE de public; revoca la opción de grant antes de migrar.');
    const foreignOwnedObjects=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S','v','m','f') AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS present`)).rows[0].present;
    if(foreignOwnedObjects)throw new Error('El rol de migración debe ser dueño directo de todas las tablas, secuencias y vistas de public; transfiere la propiedad antes de aplicar migraciones.');
    quotedAppUser='"'+appUser.replace(/"/g,'""')+'"';
@@ -57,12 +58,22 @@ try{
   }
   if(quotedAppUser){
    await migrationClient.query(`GRANT USAGE ON SCHEMA public TO ${quotedAppUser}`);
+   await migrationClient.query(`REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM ${quotedAppUser}`);
    await migrationClient.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quotedAppUser}`);
-   await migrationClient.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${quotedAppUser}`);
+   await migrationClient.query(`REVOKE DELETE ON TABLE users,students,receipts,submissions FROM ${quotedAppUser}`);
+   await migrationClient.query(`REVOKE UPDATE ON TABLE student_access,receipts FROM ${quotedAppUser}`);
+   const excessTablePrivileges=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') AND (has_table_privilege($1,c.oid,'TRUNCATE') OR has_any_column_privilege($1,c.oid,'REFERENCES') OR has_table_privilege($1,c.oid,'TRIGGER') OR has_table_privilege($1,c.oid,'SELECT WITH GRANT OPTION') OR has_table_privilege($1,c.oid,'INSERT WITH GRANT OPTION') OR has_table_privilege($1,c.oid,'UPDATE WITH GRANT OPTION') OR has_table_privilege($1,c.oid,'DELETE WITH GRANT OPTION') OR has_any_column_privilege($1,c.oid,'SELECT WITH GRANT OPTION') OR has_any_column_privilege($1,c.oid,'INSERT WITH GRANT OPTION') OR has_any_column_privilege($1,c.oid,'UPDATE WITH GRANT OPTION') OR (c.relname IN ('users','students','receipts','submissions') AND has_table_privilege($1,c.oid,'DELETE')) OR (c.relname IN ('student_access','receipts') AND has_any_column_privilege($1,c.oid,'UPDATE')) OR CASE WHEN current_setting('server_version_num')::integer>=170000 THEN has_table_privilege($1,c.oid,'MAINTAIN') ELSE false END)) AS excess`,[appUser])).rows[0];
+   if(excessTablePrivileges.excess)throw new Error('El rol de runtime hereda permisos TRUNCATE, REFERENCES, TRIGGER, MAINTAIN u opciones para delegar permisos de tablas public; elimina esos grants antes de migrar.');
+   await migrationClient.query(`REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM ${quotedAppUser}`);
+   await migrationClient.query(`GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${quotedAppUser}`);
+   const sequencePrivileges=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='S' AND (has_sequence_privilege($1,c.oid,'SELECT') OR has_sequence_privilege($1,c.oid,'UPDATE') OR has_sequence_privilege($1,c.oid,'USAGE WITH GRANT OPTION'))) AS excess`,[appUser])).rows[0];
+   if(sequencePrivileges.excess)throw new Error('El rol de runtime hereda privilegios excesivos u opciones para delegar permisos de secuencias de public; elimina esos grants antes de migrar.');
    await migrationClient.query(`REVOKE INSERT, UPDATE, DELETE ON TABLE schema_migrations FROM ${quotedAppUser}`);
+   const ledgerPrivileges=(await migrationClient.query(`SELECT has_table_privilege($1,'public.schema_migrations','DELETE') OR has_any_column_privilege($1,'public.schema_migrations','INSERT') OR has_any_column_privilege($1,'public.schema_migrations','UPDATE') OR has_table_privilege($1,'public.schema_migrations','SELECT WITH GRANT OPTION') OR has_any_column_privilege($1,'public.schema_migrations','SELECT WITH GRANT OPTION') AS can_change_ledger`,[appUser])).rows[0];
+   if(ledgerPrivileges.can_change_ledger)throw new Error('El rol de runtime conserva permisos directos o heredados para alterar schema_migrations; elimina esos grants antes de migrar.');
    await migrationClient.query(`REVOKE ALL PRIVILEGES ON TABLE audit FROM ${quotedAppUser}`);
    await migrationClient.query(`GRANT INSERT ON TABLE audit TO ${quotedAppUser}`);
-   const auditPrivileges=(await migrationClient.query(`SELECT has_table_privilege($1,'public.audit','SELECT') OR has_table_privilege($1,'public.audit','UPDATE') OR has_table_privilege($1,'public.audit','DELETE') OR has_table_privilege($1,'public.audit','TRUNCATE') OR has_table_privilege($1,'public.audit','REFERENCES') OR has_table_privilege($1,'public.audit','TRIGGER') AS can_read_or_change_audit`,[appUser])).rows[0];
+   const auditPrivileges=(await migrationClient.query(`SELECT has_any_column_privilege($1,'public.audit','SELECT') OR has_any_column_privilege($1,'public.audit','UPDATE') OR has_table_privilege($1,'public.audit','DELETE') OR has_table_privilege($1,'public.audit','TRUNCATE') OR has_any_column_privilege($1,'public.audit','REFERENCES') OR has_table_privilege($1,'public.audit','TRIGGER') OR has_table_privilege($1,'public.audit','INSERT WITH GRANT OPTION') OR has_any_column_privilege($1,'public.audit','INSERT WITH GRANT OPTION') AS can_read_or_change_audit`,[appUser])).rows[0];
    if(auditPrivileges.can_read_or_change_audit)throw new Error('El rol de runtime hereda permisos de lectura o modificación sobre audit; elimina esos grants antes de migrar.');
   }
   await migrationClient.query('COMMIT');
