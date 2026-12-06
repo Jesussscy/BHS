@@ -5008,6 +5008,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La prueba queda preparada para reruns limpios, pero el comportamiento de la base no se afirma verificado hasta que Docker esté activo.
 
+### Ronda 1050 · Revisar el fallo durante el login de prueba
+
+- El cleanup podía perder una sesión si el login respondía con cookie pero el cuerpo fallaba al parsearse.
+
+### Ronda 1051 · Registrar cookie antes de parsear JSON
+
+- La integración agrega cada cookie válida al registro de cleanup antes de leer el token CSRF del cuerpo.
+
+### Ronda 1052 · Recuperar CSRF para limpiar la sesión
+
+- Si el token no quedó disponible, el hook intenta recuperar el valor mediante la respuesta autenticada de `/api/me` antes de cerrar sesión.
+
+### Ronda 1053 · Mantener visible el fallo de cleanup
+
+- Si la recuperación o revocación no funciona, el hook hace fallar la integración y deja constancia del residuo potencial.
+
+### Ronda 1054 · Preservar el borrado del registro temporal
+
+- El hook sigue eliminando el registro que creó antes de cerrar las cuentas de prueba.
+
+### Ronda 1055 · Confirmar guardas previas a la conexión
+
+- El runner sigue rechazando una `DATABASE_URL` remota antes de lanzar el test integrado.
+
+### Ronda 1056 · Repetir la suite unitaria
+
+- Las diez pruebas unitarias pasan; no requieren Docker ni abren conexiones a PostgreSQL.
+
+### Ronda 1057 · Comprobar sintaxis del runner
+
+- `node --check` pasa en la integración y el runner.
+
+### Ronda 1058 · Comprobar el diff
+
+- `git diff --check` no reporta errores de whitespace.
+
+### Ronda 1059 · Cerrar checkpoint 1050–1059
+
+- El cleanup de integración ahora cubre también una respuesta de login incompleta. La prueba end-to-end sigue pendiente porque el daemon Docker no está activo.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

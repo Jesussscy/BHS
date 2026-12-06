@@ -31,7 +31,10 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
    body:JSON.stringify({email:email+'@demo.invalid',password:process.env.DEMO_PASSWORD})
   });
   assert.equal(response.status,200,`No se pudo iniciar sesión de demo: ${email}.`);
-  return {cookie:response.headers.get('set-cookie').split(';')[0],csrf:(await response.json()).csrf};
+  const session={cookie:response.headers.get('set-cookie').split(';')[0],csrf:''};
+  sessions.push(session);
+  session.csrf=(await response.json()).csrf;
+  return session;
  }
 
  async function request(session,url,method='GET',data,csrf=session.csrf){
@@ -52,7 +55,14 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
     if(response.status!==200)cleanupFailures.push('No se eliminó el registro sintético '+recordId+'.');
    }catch{cleanupFailures.push('Falló la limpieza del registro sintético '+recordId+'.');}
   }
-  const logoutResults=await Promise.allSettled(sessions.map(session=>request(session,'/api/auth/logout','POST',{})));
+  const logoutResults=await Promise.allSettled(sessions.map(async session=>{
+   let csrf=session.csrf;
+   if(!csrf){
+    const profile=await fetch(origin+'/api/me',{headers:{Cookie:session.cookie,Accept:'application/json'}});
+    if(profile.ok)csrf=(await profile.json()).csrf;
+   }
+   return request(session,'/api/auth/logout','POST',{},csrf);
+  }));
   for(const result of logoutResults){
    if(result.status==='rejected'||![200,401].includes(result.value.status))cleanupFailures.push('No se pudo confirmar el cierre de una sesión de prueba.');
   }
@@ -61,7 +71,6 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
 
  async function trackedLogin(email){
   const session=await login(email);
-  sessions.push(session);
   if(email==='admin1')admin=session;
   return session;
  }
