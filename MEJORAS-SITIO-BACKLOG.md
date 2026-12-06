@@ -3843,3 +3843,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Reúne el endurecimiento de comprobación/reanudación de sesión, vaciado de la vista ante 401, manejo del cierre y cambio de contraseña con errores ambiguos, y la auditoría de caché y revocación administrativa. No incluye datos reales ni secretos.
 - `node --check portal/live.js` y `git diff --check` pasan. Verificado el remoto antes de publicar: la rama no estaba adelantada ni atrasada; las comprobaciones de flujo de autenticación siguen siendo estáticas.
+
+### Ronda 770 · Auditar la creación del administrador inicial
+
+- Revisé `db:bootstrap-admin`: está limitado a producción, rechaza secretos como argumentos, separa roles de runtime y migración, exige migraciones/checksums y restricción de auditoría válidos, verifica tablas de aplicación vacías bajo bloqueo, crea un solo admin y registra la acción en la misma transacción. Los mensajes operativos evitan imprimir secretos.
+- No encontré una vía para crear otro administrador mediante el bootstrap ni reutilizarlo sobre una base poblada. `node --check server/bootstrap-admin.js` y `git diff --check` pasan; sin conexión a la base de producción.
+
+### Ronda 771 · Revisar rate limit del inicio de sesión
+
+- Confirmé que producción acepta IP cliente solo desde la dirección exacta del proxy confiable, el ejemplo Nginx reemplaza `X-Real-IP`, y `isIP` rechaza valores inválidos. Se limitan 50 intentos por IP y 10 por combinación IP/correo en ventana de 15 minutos; las claves se guardan con HMAC, cuyo secreto exige 32 caracteres y rechaza el valor local en producción. El barrido elimina filas vencidas por lotes.
+- Riesgo residual: una fuente distribuida puede repartir intentos contra una cuenta; no agregué bloqueo por correo porque permitiría que terceros bloqueen la cuenta de la víctima. Conviene planear MFA/alertas o mitigación adaptativa antes de producción. Revisión estática; no se generó tráfico ni se probó con proxy real.
+
+### Ronda 772 · Auditar limpieza de sesiones e intentos vencidos
+
+- El barrido usa índices por `expires_at`, borra lotes limitados a 1.000 filas por tabla y utiliza `SKIP LOCKED` para convivir con otras instancias. Login y temporizador comparten una promesa; ante error no adelanta el momento de última limpieza y puede reintentar. El intervalo se detiene durante el cierre ordenado.
+- No hallé una carrera que invalide sesiones activas o duplique trabajo sin límite. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; no se observó el plan SQL ni carga con PostgreSQL real.
+
+### Ronda 773 · Revisar exposición y acceso de health checks
+
+- El endpoint público expone solo `{ok:true}` o error genérico; detalles de readiness se limitan en logs por causa y se asocian a request ID. El chequeo consulta una instantánea compartida por 2 segundos, limita por IP y acota el mapa en memoria. `/internal/health` exige loopback y Nginx de ejemplo lo bloquea; en producción las demás rutas requieren proxy confiable y HTTPS.
+- No encontré filtración de configuración ni bypass público en las rutas revisadas. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; falta validar topología real del VPS/proxy.
+
+### Ronda 774 · Auditar respuestas y logs de errores
+
+- Revisé middleware HTTP, driver PostgreSQL, limpieza, readiness, bootstrap y migraciones: los logs operativos guardan códigos acotados/request ID o mensajes fijos, no SQL, parámetros, credenciales ni objetos de error completos. Las respuestas 5xx son genéricas y llevan request ID; mensajes de validación son de dominio.
+- No encontré una ruta que devuelva detalles internos o datos privados en errores. `node --check server/index.js`, `node --check server/bootstrap-admin.js` y `git diff --check` pasan. Revisión estática sin provocar fallas reales.
+
+### Ronda 775 · Revisar solicitudes HTTP lentas e incompletas
+
+- El cuerpo JSON/form tiene tope de 16 KiB incluso en streaming; request/header/socket tienen timeouts, concurrencia activa limitada y conexiones excedentes reciben 503 sin consultar DB. Nginx aplica cuerpo de 16 KiB y timeout de cuerpo de 15 s; pool/consulta/bloqueo PostgreSQL también tienen topes. El shutdown espera 20 s y luego cierra sockets restantes.
+- No encontré una espera sin límite evidente. `node --check server/index.js` y `git diff --check` pasan. Inspección estática; no se ejecutaron pruebas de carga/slowloris.
+
+### Ronda 776 · Rechazar solicitudes nuevas durante el apagado
+
+- El callback HTTP ahora consulta `shuttingDown` antes de contar o procesar solicitudes. Peticiones que lleguen por conexiones existentes durante el cierre reciben 503, `Retry-After`, `no-store` y cierre de conexión; no alcanzan el handler ni PostgreSQL. Las solicitudes que ya estaban activas continúan con el cierre ordenado existente.
+- `node --check server/index.js` y `git diff --check` pasan. Revisión de control de flujo, sin señal SIGTERM ni tráfico concurrente en runtime.
+
+### Ronda 777 · Auditar liberación del cupo HTTP
+
+- El cupo se libera solo cuando termina el handler y la respuesta emite `finish` o `close`; esto contempla un cliente desconectado mientras Node aún espera la operación, y evita decrementar dos veces con una bandera idempotente. Las respuestas rechazadas antes de incrementar no afectan el contador.
+- No encontré una ruta que deje el cupo retenido tras completarse handler/respuesta. `node --check server/index.js` y `git diff --check` pasan. Revisión estática; no se simuló desconexión de cliente.
+
+### Ronda 778 · Auditar traversal del servidor de archivos
+
+- La ruta se decodifica una sola vez; caracteres no permitidos, `..`, extensiones desconocidas y recursos del portal fuera de una lista explícita se rechazan. `path.resolve` exige contención en raíz y `realpath` debe coincidir con el candidato (comparación sin distinción de mayúsculas en Windows), lo que niega symlinks/junctions que apunten fuera.
+- No encontré traversal alcanzable por HTTP en el código revisado. `node --check server/index.js` y `git diff --check` pasan. Revisión estática, sin crear symlinks ni lanzar peticiones malformadas contra el servidor.
+
+### Ronda 779 · Publicar checkpoint de las rondas 770–779
+
+- Este checkpoint agrupa la revisión del bootstrap admin, rate limit, limpieza de autenticación, health checks, respuestas/logs de errores, recursos HTTP, ciclo de apagado, liberación de cupos y contención de rutas estáticas. Incluye el rechazo 503 de solicitudes recibidas mientras el servidor se apaga.
+- `node --check server/index.js`, `node --check server/bootstrap-admin.js`, `node --check server/security.js` y `git diff --check` pasan. Las auditorías de runtime/proxy/PostgreSQL quedan indicadas como pendientes donde corresponde.
