@@ -23,6 +23,17 @@ Requiere Node.js 22 o posterior, `NODE_ENV=development` o `NODE_ENV=production` 
 
 No abras `portal/index.html` con doble clic (`file://`): los módulos JavaScript y las llamadas a `/api` requieren el origen HTTP del servidor. Si se abre así, la pantalla muestra un aviso con la ruta correcta; con `npm start`, ese aviso permanece oculto.
 
+### Si Docker Desktop no inicia en Windows
+
+Antes de migrar o sembrar, comprueba en PowerShell:
+
+```powershell
+wsl --status
+docker info
+```
+
+No ejecutes `db:migrate` ni `db:seed` hasta que `docker info` conecte y `docker compose up -d --wait --wait-timeout 120 database` termine correctamente. Si WSL devuelve `REGDB_E_CLASSNOTREG` o Docker informa que no puede iniciar, repara la instalación de WSL siguiendo [Microsoft Learn](https://learn.microsoft.com/windows/wsl/install) y vuelve a revisar el backend [WSL 2 de Docker Desktop](https://docs.docker.com/desktop/features/wsl) y su [guía de solución de problemas](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/). No hace falta una distribución Linux personal para que Docker Desktop use el backend WSL 2.
+
 Compose requiere `POSTGRES_PASSWORD` y `.env.example` trae una clave de demostración exclusiva para desarrollo local. La imagen de PostgreSQL usa esta variable solo al inicializar un volumen vacío: cambiarla después no cambia la clave guardada en el servidor. Para rotar una base existente, cambia primero la clave del rol dentro de PostgreSQL (por ejemplo, con `docker compose exec database psql -U bhs -d bhs` y el comando interactivo `\password bhs`), actualiza `POSTGRES_PASSWORD` y `DATABASE_URL` en `.env` y reinicia la aplicación. No borres el volumen para sincronizar claves: eso elimina la base local.
 
 No abrir el HTML directamente ni usar Live Server para este portal: la API necesita el servidor Node. Ajustar APP_ORIGIN si cambia el puerto. Si PostgreSQL ya está instalado, ajustar DATABASE_URL y omitir Docker.

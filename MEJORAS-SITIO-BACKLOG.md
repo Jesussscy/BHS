@@ -5048,6 +5048,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - El cleanup de integración ahora cubre también una respuesta de login incompleta. La prueba end-to-end sigue pendiente porque el daemon Docker no está activo.
 
+### Ronda 1060 · Revisar Docker al reanudar
+
+- El engine sigue sin iniciar y no hay ventana targetable de Docker Desktop en la sesión de Windows.
+
+### Ronda 1061 · Intentar abrir la app instalada
+
+- La app registrada y el ejecutable existente se intentaron abrir; ninguno expuso una ventana operable.
+
+### Ronda 1062 · Consultar el daemon con permisos de lectura
+
+- El contexto Docker por defecto responde `Docker Desktop is unable to start`; el contexto `desktop-linux` no expone su pipe.
+
+### Ronda 1063 · Diagnosticar WSL
+
+- `wsl --status` devuelve `Wsl/CallMsi/Install/REGDB_E_CLASSNOTREG`, indicio de instalación/registro WSL dañado o ausente.
+
+### Ronda 1064 · Evitar cambios del sistema fuera del proyecto
+
+- No cambié características de Windows ni instalé WSL; esas acciones pueden requerir permisos elevados y reinicio del equipo.
+
+### Ronda 1065 · Confirmar requisitos oficiales del backend
+
+- Revisé la documentación de Docker y Microsoft: Docker Desktop puede usar WSL 2 sin exigir una distribución Linux personal.
+
+### Ronda 1066 · Añadir diagnóstico local
+
+- `NODE-POSTGRES.md` incluye `wsl --status`, `docker info` y el umbral de readiness antes de migrar o sembrar.
+
+### Ronda 1067 · Enlazar recuperación oficial
+
+- La guía apunta a Microsoft Learn y a la documentación de backend WSL 2/solución de problemas de Docker Desktop.
+
+### Ronda 1068 · Mantener protegida la base demo
+
+- La guía indica no ejecutar migraciones o seed mientras Docker no conecte y Compose no confirme que PostgreSQL está saludable.
+
+### Ronda 1069 · Cerrar checkpoint 1060–1069
+
+- El bloqueo queda identificado como configuración WSL de Windows, fuera del repositorio; la validación integrada permanece pendiente.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
