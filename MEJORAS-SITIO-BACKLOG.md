@@ -4763,6 +4763,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Registré la nota de verificación obligatoria y su límite de minimización. El worktree permanece sobre `main` para publicar este checkpoint.
 
+### Ronda 990 · Revisar respuestas administrativas sin límite
+
+- La lista de solicitudes estaba paginada, pero el historial de eventos se consultaba completo para cada una de hasta 50 solicitudes.
+
+### Ronda 991 · Acotar eventos por caso
+
+- La API administrativa carga como máximo los 100 eventos más recientes por solicitud, usando el índice existente por `request_id` e `id`.
+
+### Ronda 992 · Mantener visible el tamaño del historial
+
+- Cada caso incluye el total de eventos para que la interfaz no confunda el fragmento reciente con el historial completo.
+
+### Ronda 993 · Explicar el recorte en el Portal
+
+- El historial administrativo indica cuando hay más de 100 eventos y muestra que se presentan los más recientes.
+
+### Ronda 994 · Acotar el tamaño de respuesta
+
+- La lista administrativa queda limitada a 50 casos y 100 eventos por caso (hasta 5.000 eventos), en vez de crecer con todo el historial acumulado.
+
+### Ronda 995 · Preservar los eventos originales
+
+- No se borran ni modifican eventos; el límite afecta solo la lectura de la página administrativa.
+
+### Ronda 996 · Mantener separada la vista del titular
+
+- La lista de quien radicó no consulta eventos internos y conserva su respuesta pública filtrada por estado.
+
+### Ronda 997 · Revisar la consulta acotada
+
+- La selección conserva la ordenación por ID y usa lectura lateral por solicitud; no añade una migración ni cambia permisos.
+
+### Ronda 998 · Comprobación estática
+
+- `node --check` y `git diff --check` se ejecutaron sobre los archivos afectados. No se validó SQL en PostgreSQL porque este entorno no tiene una base local confirmada.
+
+### Ronda 999 · Cerrar checkpoint 990–999
+
+- El endpoint administrativo entrega historiales acotados con indicación del total y documenta el límite de verificación pendiente en base real.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
