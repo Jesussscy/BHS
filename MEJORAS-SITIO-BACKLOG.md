@@ -5668,6 +5668,10 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - `node --check` de los tests, `npm test` (26/26) y `git diff --check` pasan. El flujo E2E de alta, cambio, revocación y limpieza espera validación CI PostgreSQL.
 
+### Ronda 1215 · Corregir limpieza con auditoría
+
+- CI confirmó que el cambio de contraseña crea una fila de auditoría que referencia al usuario; la limpieza de prueba ahora elimina solo ese evento sintético y la cuenta en una transacción.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

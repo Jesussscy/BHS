@@ -80,9 +80,12 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
    const cleanupClient=new pg.Client({connectionString:migrationDatabaseUrl.href});
    try{
     await cleanupClient.connect();
+    await cleanupClient.query('BEGIN');
+    await cleanupClient.query("DELETE FROM audit WHERE user_id=$1 AND action='CHANGE password'",[syntheticUserId]);
     const deleted=await cleanupClient.query('DELETE FROM users WHERE id=$1 AND email=$2',[syntheticUserId,syntheticUserEmail]);
     if(deleted.rowCount!==1)cleanupFailures.push('No se eliminó la cuenta sintética de ciclo de sesión.');
-   }catch{cleanupFailures.push('Falló la limpieza transaccional de la cuenta sintética de ciclo de sesión.');}
+    await cleanupClient.query('COMMIT');
+   }catch{try{await cleanupClient.query('ROLLBACK');}catch{}cleanupFailures.push('Falló la limpieza transaccional de la cuenta sintética de ciclo de sesión.');}
    finally{try{await cleanupClient.end();}catch{cleanupFailures.push('No se pudo cerrar la conexión de limpieza de la cuenta sintética.');}}
   }
   if(cleanupFailures.length)throw new Error(cleanupFailures.join(' '));
