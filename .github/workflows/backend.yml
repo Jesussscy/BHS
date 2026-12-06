@@ -33,7 +33,9 @@ jobs:
           --health-retries 10
     env:
       NODE_ENV: development
-      DATABASE_URL: postgres://bhs:bhs_ci_only@127.0.0.1:5432/bhs
+      BHS_ADMIN_DATABASE_URL: postgres://bhs_admin:bhs_ci_only@127.0.0.1:5432/bhs
+      DATABASE_URL: postgres://bhs_runtime:bhs_runtime_ci_only@127.0.0.1:5432/bhs
+      MIGRATION_DATABASE_URL: postgres://bhs_migrator:bhs_migrator_ci_only@127.0.0.1:5432/bhs
       DEMO_PASSWORD: BHS-ci-synthetic-password-only
       BHS_ALLOW_INTEGRATION_MUTATIONS: "1"
       BHS_TEST_ORIGIN: http://127.0.0.1:3000
@@ -58,6 +60,22 @@ jobs:
 
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Create isolated database roles
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const client = new pg.Client({connectionString: process.env.BHS_ADMIN_DATABASE_URL});
+          await client.connect();
+          try {
+            await client.query("CREATE ROLE bhs_migrator LOGIN PASSWORD 'bhs_migrator_ci_only'");
+            await client.query("CREATE ROLE bhs_runtime LOGIN PASSWORD 'bhs_runtime_ci_only'");
+            await client.query('GRANT CONNECT ON DATABASE bhs TO bhs_migrator, bhs_runtime');
+            await client.query('ALTER SCHEMA public OWNER TO bhs_migrator');
+          } finally {
+            await client.end();
+          }
+          NODE
 
       - name: Migrate and seed synthetic database
         run: |

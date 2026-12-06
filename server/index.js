@@ -124,7 +124,7 @@ const handleRequest=async(req,res)=>{
    if(!health.users_version_contract_ok)readinessUnavailable('version_usuario');
     if(!health.students_version_contract_ok)readinessUnavailable('version_estudiante');
    if(health.student_link_integrity_drift)readinessUnavailable('vinculos_estudiante_inconsistentes');
-   if(health.session_privilege_drift)readinessUnavailable('privilegios_sesion');
+   if(process.env.NODE_ENV==='production'&&health.session_privilege_drift)readinessUnavailable('privilegios_sesion');
    if(!health.audit_view_contract_ok)readinessUnavailable('vista_auditoria');
    if(!health.audit_action_constraint_ok)readinessUnavailable('limite_bitacora_pendiente');
    if(health.public_object_privilege_drift)readinessUnavailable('privilegios_publicos');

@@ -14,6 +14,8 @@ Las validaciones de la API y las restricciones SQL coinciden en estructura, rang
 
 Requiere Node.js 22 o posterior, `NODE_ENV=development` o `NODE_ENV=production` definido explícitamente, y Docker Desktop iniciado (o PostgreSQL 17 existente). El backend no arranca si `NODE_ENV` falta o tiene otro valor; así una configuración incompleta no omite accidentalmente los controles de producción.
 
+La configuración local de `.env.example` usa una única cuenta PostgreSQL de loopback para la base sintética; por eso no reproduce la separación de privilegios de producción. La migración de producción configura un rol dueño de esquema y un rol runtime restringido. No reutilizar la cuenta local de demostración en el VPS.
+
 1. Ejecutar `npm ci` para instalar exactamente las versiones registradas en `package-lock.json`.
 2. Copiar `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`).
 3. Definir `DEMO_PASSWORD` con una contraseña exclusiva de prueba de al menos 12 caracteres. No compartirla ni usar claves reales.
@@ -211,7 +213,7 @@ Remove-Item Env:BHS_ALLOW_INTEGRATION_MUTATIONS
 
 El comando de integración exige `DEMO_PASSWORD` de al menos 12 caracteres en `.env`, `NODE_ENV=development`, un origen HTTP local exacto (`localhost` o `127.0.0.1`), una `DATABASE_URL` loopback y la confirmación explícita `BHS_ALLOW_INTEGRATION_MUTATIONS=1`; rechaza destinos remotos o producción antes de abrir conexiones. Primero exige `GET /api/health` con estado 200, y luego crea y elimina un registro sintético, inicia sesiones, prueba permisos/CSRF y revoca sesiones adicionales; al finalizar cierra las sesiones que creó. Ejecutarla únicamente contra la base sintética local, nunca contra datos del colegio.
 
-GitHub Actions repite la validación en cada push a `main` y pull request: instala desde `package-lock.json`, ejecuta pruebas unitarias, audita dependencias de producción, crea una PostgreSQL efímera, aplica migraciones, genera datos sintéticos y corre la integración HTTP real. El job usa credenciales desechables y `BHS_ALLOW_INTEGRATION_MUTATIONS=1` solo dentro de esa base efímera. Las acciones externas están fijadas a SHA completos verificados, y Dependabot propone sus actualizaciones junto con las de paquetes npm. GitHub debe mostrar el workflow `Backend CI` aprobado antes de considerar verificada la integración; la configuración local de Actions no reemplaza la prueba de aceptación con datos reales ni una revisión de despliegue.
+GitHub Actions repite la validación en cada push a `main` y pull request: instala desde `package-lock.json`, ejecuta pruebas unitarias, audita dependencias de producción, crea una PostgreSQL efímera, configura roles separados de migración y runtime, aplica migraciones, genera datos sintéticos y corre la integración HTTP real. El job usa credenciales desechables y `BHS_ALLOW_INTEGRATION_MUTATIONS=1` solo dentro de esa base efímera. Las acciones externas están fijadas a SHA completos verificados, y Dependabot propone sus actualizaciones junto con las de paquetes npm. GitHub debe mostrar el workflow `Backend CI` aprobado antes de considerar verificada la integración; la configuración local de Actions no reemplaza la prueba de aceptación con datos reales ni una revisión de despliegue.
 
 ## VPS posterior
 

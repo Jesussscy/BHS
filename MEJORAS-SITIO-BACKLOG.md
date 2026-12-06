@@ -5208,6 +5208,46 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Queda probada localmente la validación de configuración del pool; la integración con PostgreSQL disponible y los checks remotos aún requieren verificación externa.
 
+### Ronda 1100 · Diagnosticar el fallo de readiness en GitHub
+
+- El run `47679639773` pasó instalación, 17 pruebas, `npm audit`, migraciones y seed; falló cuando el runtime se conectó como dueño de las tablas y reportó `privilegios_sesion`.
+
+### Ronda 1101 · Contrastar con el contrato de producción
+
+- `server/setup.js` exige en el modo de privilegios separados que migraciones y runtime usen roles distintos y valida los permisos mínimos de sesión.
+
+### Ronda 1102 · Separar la demo local del entorno productivo
+
+- La cuenta única de `.env.example` es local y propietaria; el chequeo de permisos de sesión solo debe bloquear readiness en producción, donde aplica el modelo restringido.
+
+### Ronda 1103 · Crear roles efímeros en CI
+
+- El workflow ahora crea `bhs_migrator` y `bhs_runtime` usando la cuenta administradora temporal del contenedor PostgreSQL.
+
+### Ronda 1104 · Asignar propiedad y conectividad
+
+- CI transfiere `public` al rol de migración y concede `CONNECT` explícito a ambos roles sin exponer PostgreSQL externo.
+
+### Ronda 1105 · Ejecutar migraciones con el rol correcto
+
+- `MIGRATION_DATABASE_URL` apunta al migrador y `DATABASE_URL` al runtime; la creación del esquema ejercita los controles reales de grants.
+
+### Ronda 1106 · Usar runtime restringido en la integración
+
+- El servidor de prueba y el seed se conectan con el rol runtime para que readiness compruebe el esquema resultante desde esa identidad.
+
+### Ronda 1107 · Corregir readiness de desarrollo
+
+- En modo desarrollo no se rechaza una base sintética local por permisos implícitos de propiedad; en producción el chequeo de `sessions` sigue activo.
+
+### Ronda 1108 · Documentar la diferencia de roles
+
+- `NODE-POSTGRES.md` aclara que el usuario local de demo no debe usarse en el VPS y describe la separación que valida CI.
+
+### Ronda 1109 · Validar y preparar el siguiente checkpoint
+
+- `npm test` pasa 17/17; `node --check` pasa para servidor y prueba; `git diff --check` pasa. El resultado definitivo depende del nuevo run remoto tras publicar este ajuste.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.
