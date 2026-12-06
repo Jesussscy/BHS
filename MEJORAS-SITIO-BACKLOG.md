@@ -5380,6 +5380,34 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - La prueba sigue comprobando la respuesta normal de listado, paginación y límite de resultados sin exigir un filtro vacío.
 
+### Ronda 1143 · Encontrar fallo en limpieza de integración
+
+- El run recorrió el flujo HTTP y falló en `t.after` porque intentó borrar el registro de prueba sin enviar la versión obligatoria.
+
+### Ronda 1144 · Limpiar con control de concurrencia válido
+
+- El test ahora guarda la versión observada y la actualiza tras el `PUT`; el `DELETE` de limpieza envía esa versión.
+
+### Ronda 1145 · Preservar limpieza cuando una aserción falla
+
+- El estado de la versión se actualiza solo después de confirmar el `PUT`, para que la limpieza use la última versión persistida.
+
+### Ronda 1146 · Comprobar sintaxis de integración
+
+- `node --check server/integration.test.js` pasa tras añadir versionado a la limpieza.
+
+### Ronda 1147 · Repetir suite unitaria
+
+- `npm test` pasa 17/17 casos; la prueba HTTP requiere PostgreSQL y se valida en CI.
+
+### Ronda 1148 · Verificar formato de archivos
+
+- `git diff --check` pasa sin errores.
+
+### Ronda 1149 · Cerrar checkpoint 1140–1149
+
+- Se corrigen dos expectativas del runner (listado paginado y limpieza con versión); el siguiente run debe confirmar cierre limpio del test E2E.
+
 ### Ronda 950 · Revisar plantilla del proxy
 
 - Inspeccioné la plantilla Nginx de producción. `server_tokens off` estaba definido solo en el virtual host HTTPS principal, mientras que HTTP y el servidor TLS por defecto tenían bloques separados.

@@ -46,12 +46,12 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  }
 
  const sessions=[];
- let admin=null,recordId=null;
+ let admin=null,recordId=null,recordVersion=1;
  t.after(async()=>{
   const cleanupFailures=[];
   if(recordId!==null&&admin){
    try{
-    const response=await request(admin,'/api/records/notas/'+recordId,'DELETE');
+    const response=await request(admin,'/api/records/notas/'+recordId,'DELETE',{version:recordVersion});
     if(response.status!==200)cleanupFailures.push('No se eliminó el registro sintético '+recordId+'.');
    }catch{cleanupFailures.push('Falló la limpieza del registro sintético '+recordId+'.');}
   }
@@ -156,7 +156,9 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y archivos pri
  const allRecords=await (await request(admin,'/api/records/notas')).json();
  const row=allRecords.find(record=>record.id===recordId);
  assert.ok(row);
- assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,200);
+  recordVersion=row.version;
+  assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,200);
+  recordVersion=row.version+1;
  assert.equal((await request(admin,'/api/records/notas/'+recordId,'PUT',{...data,version:row.version})).status,409);
 
  assert.equal((await request(guardian,'/api/users')).status,403);
