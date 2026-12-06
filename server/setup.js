@@ -1,16 +1,17 @@
-import {readFile,readdir} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {db,createDbPool} from './db.js';
 import {hashPassword,modules} from './security.js';
 import {todayInBogota} from './validation.js';
+import {databaseTarget,isLoopbackDatabase} from './database-target.js';
+import {migrationFiles,migrationChecksum} from './migration-files.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
-const databaseTarget=url=>{const last=name=>url.searchParams.getAll(name).at(-1);const host=(last('host')||decodeURIComponent(url.hostname.replace(/^\[|\]$/g,''))).toLowerCase();const database=url.pathname.length>1?decodeURI(url.pathname.slice(1)):last('database')||'';const rawPort=last('port')||url.port||'5432',parsedPort=Number.parseInt(rawPort,10);const port=Number.isInteger(parsedPort)?String(parsedPort):rawPort;return JSON.stringify([host,port,database]);};
 let migrationDb=db;
 try{
  const setupMode=process.argv[2]||'migrate';
  if(!['migrate','seed'].includes(setupMode)||process.argv.length>3)throw new Error('Modo inválido. Usa `migrate` o `seed`.');
  const seedMode=setupMode==='seed';
  if(seedMode&&process.env.NODE_ENV==='production')throw new Error('Seed deshabilitado en producción.');
+ if(seedMode&&!isLoopbackDatabase(new URL(process.env.DATABASE_URL)))throw new Error('Seed demo solo permitido con una base PostgreSQL en loopback (localhost/127.0.0.0/8/::1).');
  if(!seedMode&&process.env.MIGRATION_DATABASE_URL){
   const appUrl=new URL(process.env.DATABASE_URL),migrationUrl=new URL(process.env.MIGRATION_DATABASE_URL);
   const appUser=decodeURIComponent(appUrl.username),migrationUser=decodeURIComponent(migrationUrl.username);
@@ -42,11 +43,14 @@ try{
   }
   await migrationClient.query('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
   await migrationClient.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum text');
+  const migrationNames=await migrationFiles();
+  const recordedNames=(await migrationClient.query('SELECT name FROM schema_migrations')).rows.map(row=>row.name);
+  if(recordedNames.some(name=>!migrationNames.includes(name)))throw new Error('El historial contiene migraciones que no existen en esta versión; no se puede migrar hacia atrás.');
   // Admit numbered migrations with descriptive suffixes (e.g. 004_grade_constraints.sql).
   // Otherwise these files are silently skipped and the schema_migrations ledger looks complete.
-  for(const name of (await readdir(new URL('./migrations/',import.meta.url))).filter(n=>/^\d+(?:_[a-z0-9_-]+)?\.sql$/i.test(n)).sort((a,b)=>Number(a.match(/^\d+/)[0])-Number(b.match(/^\d+/)[0])||a.localeCompare(b))){
+  for(const name of migrationNames){
    const sql=await readFile(new URL('./migrations/'+name,import.meta.url),'utf8');
-   const checksum=createHash('sha256').update(sql.replace(/\r\n?/g,'\n')).digest('hex');
+   const checksum=migrationChecksum(sql);
    const applied=(await migrationClient.query('SELECT checksum FROM schema_migrations WHERE name=$1',[name])).rows[0];
    if(applied){
     if(applied.checksum&&applied.checksum!==checksum)throw new Error(`La migración ${name} cambió después de aplicarse; restaura el archivo original y crea una migración nueva.`);
@@ -84,17 +88,20 @@ try{
    await migrationClient.query(`GRANT SELECT ON TABLE audit_admin_view TO ${quotedAppUser}`);
    const auditViewPrivileges=(await migrationClient.query(`SELECT NOT has_table_privilege($1,'public.audit_admin_view','SELECT') OR has_table_privilege($1,'public.audit_admin_view','INSERT') OR has_any_column_privilege($1,'public.audit_admin_view','INSERT') OR has_table_privilege($1,'public.audit_admin_view','UPDATE') OR has_any_column_privilege($1,'public.audit_admin_view','UPDATE') OR has_table_privilege($1,'public.audit_admin_view','DELETE') OR has_table_privilege($1,'public.audit_admin_view','TRUNCATE') OR has_any_column_privilege($1,'public.audit_admin_view','REFERENCES') OR has_table_privilege($1,'public.audit_admin_view','TRIGGER') OR has_table_privilege($1,'public.audit_admin_view','SELECT WITH GRANT OPTION') OR has_table_privilege($1,'public.audit_admin_view','INSERT WITH GRANT OPTION') OR has_table_privilege($1,'public.audit_admin_view','UPDATE WITH GRANT OPTION') OR has_table_privilege($1,'public.audit_admin_view','DELETE WITH GRANT OPTION') OR has_any_column_privilege($1,'public.audit_admin_view','SELECT WITH GRANT OPTION') OR has_any_column_privilege($1,'public.audit_admin_view','INSERT WITH GRANT OPTION') OR has_any_column_privilege($1,'public.audit_admin_view','UPDATE WITH GRANT OPTION') OR CASE WHEN current_setting('server_version_num')::integer>=170000 THEN has_table_privilege($1,'public.audit_admin_view','MAINTAIN') ELSE false END AS invalid`,[appUser])).rows[0];
    if(auditViewPrivileges.invalid)throw new Error('El rol de runtime necesita solo SELECT sobre audit_admin_view; elimina permisos adicionales o heredados.');
+   const auditViewContract=(await migrationClient.query(`SELECT count(*)=5 AND count(*) FILTER(WHERE (attname='id' AND atttypid='bigint'::regtype) OR (attname='action' AND atttypid='text'::regtype) OR (attname='actor_id' AND atttypid='integer'::regtype) OR (attname='record_id' AND atttypid='integer'::regtype) OR (attname='created_at' AND atttypid='timestamp with time zone'::regtype))=5 AS valid FROM pg_attribute WHERE attrelid='public.audit_admin_view'::regclass AND attnum>0 AND NOT attisdropped`)).rows[0];
+   if(!auditViewContract.valid)throw new Error('La vista audit_admin_view no cumple el contrato de cinco columnas esperado; se cancela la migración.');
   }
   await migrationClient.query('COMMIT');
  }catch(e){await migrationClient.query('ROLLBACK');throw e;}finally{migrationClient.release();}
  if(seedMode){
-  const c=await db.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(48273621)');
-   const existingData=await c.query(`SELECT EXISTS (
-    SELECT 1 FROM users UNION ALL SELECT 1 FROM students UNION ALL SELECT 1 FROM student_access
-    UNION ALL SELECT 1 FROM records UNION ALL SELECT 1 FROM sessions UNION ALL SELECT 1 FROM audit
-    UNION ALL SELECT 1 FROM receipts UNION ALL SELECT 1 FROM submissions UNION ALL SELECT 1 FROM login_attempts
-   ) AS present`);
-   if(existingData.rows[0].present)throw new Error('Seed requiere tablas de aplicación vacías; no se vincularán datos existentes con cuentas demo.');
+  const c=await db.connect();try{await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(48273619)');
+   const migrationNames=await migrationFiles();
+   const applied=new Map((await c.query('SELECT name,checksum FROM schema_migrations')).rows.map(row=>[row.name,row.checksum]));
+   if(applied.size!==migrationNames.length||migrationNames.some(name=>!applied.has(name)))throw new Error('El historial de migraciones no coincide con esta versión; el seed se cancela.');
+   for(const name of migrationNames){const sql=await readFile(new URL('./migrations/'+name,import.meta.url),'utf8'),checksum=migrationChecksum(sql);if(applied.get(name)!==checksum)throw new Error('El seed requiere migraciones aplicadas con checksums vigentes.');}
+   const appTables=(await c.query(`SELECT format('%I.%I',n.nspname,r.relname) AS name FROM pg_class r JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public' AND r.relkind IN ('r','p') AND r.relpersistence<>'t' AND r.relname<>'schema_migrations' ORDER BY r.relname`)).rows;
+   for(const {name} of appTables)await c.query(`LOCK TABLE ${name} IN SHARE MODE`);
+   for(const {name} of appTables){const present=(await c.query(`SELECT EXISTS(SELECT 1 FROM ${name} LIMIT 1) AS present`)).rows[0].present;if(present)throw new Error('Seed requiere tablas de aplicación vacías; no se vincularán datos existentes con cuentas demo.');}
    for(const role of ['admin','coordinacion','tesoreria','docente','docente','acudiente','acudiente','estudiante','estudiante','estudiante']){
     const index=(await c.query('SELECT count(*)::int n FROM users')).rows[0].n+1;
     await c.query('INSERT INTO users(email,name,role,password_hash) VALUES($1,$2,$3,$4)',[`${role}${index}@demo.invalid`,`Demo ${role} ${index}`,role,await hashPassword(demoPassword)]);
@@ -112,7 +119,7 @@ try{
     const score=Number((2+((id*7+subjectIndex*5+period*3)%31)/10).toFixed(1));
     await c.query('INSERT INTO records(module,student_id,title,detail,author_id,metadata) VALUES($1,$2,$3,$4,1,$5)',['notas',id,`Nota sintética · ${subject} · periodo ${period}`,'Dato sintético de demostración; no es una nota real.',{subject,period,score}]);
    }
-   await c.query('COMMIT');console.log('Seed creado. Usuarios: admin1, coordinacion2, tesoreria3, docente4, docente5, acudiente6, acudiente7, estudiante8, estudiante9, estudiante10 @demo.invalid. Clave: DEMO_PASSWORD local.');
+   await c.query('COMMIT');console.log('Seed sintético creado correctamente para uso local. La contraseña de demo no se muestra en consola.');
   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
  }
  console.log('Migración aplicada.');

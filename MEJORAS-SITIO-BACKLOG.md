@@ -2957,3 +2957,53 @@ El trabajo ocurre durante sesiones activas de Codex. No hay ejecución desatendi
 
 - Hice un cruce estático entre la migración 010, los grants y sus verificaciones en setup/readiness, la consulta transaccional admin del endpoint y los campos usados por la interfaz. Los cinco campos/tipos coinciden; la tabla base conserva solo anexado para runtime; la lectura administrativa vuelve a validar actor y sesión en la misma transacción. No apareció otra divergencia que requiera cambio de código.
 - Verificación: `node --check server/index.js`, `server/setup.js`, `portal/live.js` y `git diff --check` pasan. Aún no se puede demostrar ejecución/grants reales sin PostgreSQL; esta limitación sigue bloqueando la puerta de despliegue, no el checkpoint de código.
+
+### Ronda 590 · Rechazar una vista de auditoría inválida al migrar
+
+- Antes, `db:migrate` concedía permisos y confirmaba la transacción sin comprobar la forma final de `audit_admin_view`; solo la readiness detectaba después una proyección incorrecta. Ahora setup verifica dentro de la misma transacción que existan exactamente cinco columnas con los tipos esperados y cancela la migración antes de `COMMIT` si el contrato no coincide. Readiness mantiene una verificación independiente en tiempo de ejecución.
+- Actualicé la guía de PostgreSQL. Verificación estática: `node --check server/setup.js`, `server/index.js` y `git diff --check` pasan; no hay PostgreSQL local para ejecutar esa comprobación ni la migración.
+
+### Ronda 591 · Crear el primer administrador de producción
+
+- Al deshabilitar seed demo en producción, la base podía quedar sin ningún admin: `/api/users` requiere un admin para crear cuentas. Añadí `server/bootstrap-admin.js` y `npm run db:bootstrap-admin`. Exige `NODE_ENV=production`, rol de migración temporal distinto al runtime y validado como no privilegiado/dueño de `public`, más variables temporales para nombre/correo/contraseña, esquema migrado con checksum SHA-256 coincidente para cada migración de esta versión y tablas de aplicación vacías; toma advisory lock, crea un único usuario admin y evento de auditoría en una transacción. Rechaza toda base que ya tenga usuarios o datos, así no funciona como mecanismo posterior de escalación.
+- Actualicé el runbook de VPS y la puerta comercial. Verificación estática: revisar restricciones, SQL y modo de ejecución; `node --check server/bootstrap-admin.js`, `server/index.js`, `server/setup.js`, `git diff --check` pasan. No se probó con PostgreSQL.
+
+### Ronda 592 · Endurecer el destino y la condición de base vacía del bootstrap
+
+- La primera implementación comparaba URL con una lógica propia y enumeraba solo las tablas existentes conocidas. Ahora `setup.js` y el bootstrap comparten el mismo normalizador de host/puerto/base; bootstrap exige usuarios explícitos distintos para las dos URL. Antes de crear el admin consulta el catálogo de PostgreSQL y comprueba todas las tablas/particiones persistentes del esquema `public`, así una tabla futura con datos también detiene el proceso. Los nombres proceden del catálogo, no de entrada del usuario, y el alta/auditoría siguen en una transacción.
+- Verificación estática: `node --check server/database-target.js`, `server/bootstrap-admin.js`, `server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se pudo ejecutar el catálogo ni el flujo contra PostgreSQL real; confirmar SQL, permisos del rol de migración y bootstrap en una base desechable antes de producción.
+
+### Ronda 593 · Serializar bootstrap con migraciones y escrituras
+
+- Bootstrap valida ahora que el rol temporal permita login y `CONNECT`, sea dueño de `public` y no sea privilegiado ni miembro de un rol privilegiado. Comparte el mismo bloqueo advisory de transacción que `db:migrate`, bloquea en orden las tablas persistentes de `public` y solo entonces confirma que están vacías; así las inserciones de la app no se intercalan entre revisión y alta. La contraseña se valida, se elimina del entorno antes de abrir conexión y solo se persiste como hash.
+- Verificación estática: `node --check server/bootstrap-admin.js`, `server/database-target.js`, `server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se ejecutó PostgreSQL; verificar específicamente bloqueo de tablas/particiones, roles y dos procesos concurrentes con una base desechable antes de VPS.
+
+### Ronda 594 · Corregir el entorno del contenedor de bootstrap
+
+- El runbook pasaba la URL de migración pero no `DATABASE_URL` como variable Compose explícita. `env_file` carga las variables dentro del contenedor de servicio, pero `docker compose run -e NAME` requiere que el valor venga del entorno Compose anfitrión; ahora el runbook pide exportar ambas URL temporalmente y pasar `-e DATABASE_URL -e MIGRATION_DATABASE_URL` tanto a migración como a bootstrap. La URL runtime se entrega también a bootstrap solo para comprobar que el destino coincide y que los roles difieren; el secreto de migración nunca se incorpora al servicio persistente.
+- Los nombres de las tablas que se bloquean ahora se califican y escapan desde el catálogo (`public.tabla`) para evitar ambigüedad de `search_path`. Verificación estática: revisar comandos Compose y `node --check server/bootstrap-admin.js`, `server/setup.js`, `server/database-target.js`, más `git diff --check`. No se ejecutó Docker ni PostgreSQL.
+
+### Ronda 595 · Rechazar historiales de migración adelantados o incompletos
+
+- Bootstrap comprobaba que cada migración del checkout apareciera con checksum correcto, pero aceptaba nombres adicionales de una versión posterior. Ahora exige que el conjunto completo del ledger coincida en tamaño y nombres con los archivos SQL presentes antes de validar SHA-256. No debe inicializar un administrador usando un servidor con esquema más nuevo o historial desconocido.
+- Verificación estática: `node --check server/bootstrap-admin.js`, `server/setup.js`, `server/database-target.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. Falta probar ledger faltante, sobrante y checksum alterado contra PostgreSQL de prueba.
+
+### Ronda 596 · Impedir seed sintético en bases remotas
+
+- El seed demo solo se detenía con `NODE_ENV=production`; una configuración accidental como `development` podía cargar cuentas/datos sintéticos en PostgreSQL remoto. Ahora `db:seed` también exige destino loopback (localhost, rango IPv4 127/8 o ::1), usando el mismo helper de detección que aplica TLS en `db.js`. El mensaje final dejó de enumerar correos de las cuentas demo; la documentación aclara que seed es solo local.
+- Verificación estática: `node --check server/database-target.js`, `server/db.js`, `server/setup.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se probó intento de seed remoto ni creación local contra PostgreSQL.
+
+### Ronda 597 · Alinear seed y bootstrap al verificar tablas vacías
+
+- La revisión dinámica del bootstrap incluía `schema_migrations`, que siempre contiene filas tras aplicar el esquema: el primer administrador habría sido rechazado en toda instalación migrada. Excluí el ledger técnico del conteo de datos de aplicación. El seed demo también usaba un lock separado y una lista fija de tablas; ahora comparte el lock con migraciones/bootstrap, compara el ledger completo y sus checksums y bloquea/verifica todas las tablas persistentes de `public` salvo el ledger antes de sembrar.
+- Verificación estática: `node --check server/setup.js`, `server/bootstrap-admin.js`, `server/database-target.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No hay PostgreSQL para comprobar alta/seed real ni concurrencia; validar ambas rutas en una base desechable.
+
+### Ronda 598 · Unificar descubrimiento y checksum de migraciones
+
+- Setup, seed y bootstrap repetían su propio filtro/orden de archivos y normalización SHA-256. Extraje esas reglas a `server/migration-files.js`; ahora los tres procesos comparten exactamente la enumeración, el orden y el checksum, y cualquier archivo `.sql` cuyo nombre no cumpla el formato numerado detiene el procedimiento en vez de ignorarse silenciosamente. Documenté el contrato para migraciones futuras.
+- Verificación estática: `node --check server/migration-files.js`, `server/setup.js`, `server/bootstrap-admin.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se probó aplicación/rechazo de migraciones contra PostgreSQL.
+
+### Ronda 599 · Bloquear migración hacia atrás sobre ledger desconocido
+
+- A diferencia del bootstrap, `db:migrate` no rechazaba nombres extra en `schema_migrations`; un despliegue accidental de código antiguo podía ignorar cambios posteriores. Ahora compara los nombres ya registrados con la lista de migraciones de esta versión antes de ejecutar SQL y falla ante cualquier migración desconocida. Las migraciones faltantes de la versión actual siguen aplicándose normalmente.
+- Verificación estática: `node --check server/setup.js`, `server/migration-files.js`, `server/bootstrap-admin.js` y `git -c core.whitespace=cr-at-eol diff --check` pasan. No se conectó PostgreSQL para simular downgrade o migraciones faltantes.
