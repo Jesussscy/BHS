@@ -12,7 +12,7 @@
 }
 
 /* 1 · Transiciones suaves entre páginas (View Transitions entre documentos) */
-@view-transition{navigation:auto}
+@view-transition{navigation:none}
 ::view-transition-old(root){animation:mp-vt-out .28s cubic-bezier(.4,0,1,1) both}
 ::view-transition-new(root){animation:mp-vt-in .55s var(--mp-ease) both}
 ::view-transition-group(mp-escudo){animation-duration:.6s;animation-timing-function:var(--mp-ease)}
