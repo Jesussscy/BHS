@@ -180,3 +180,47 @@ body.portal-app-page{
   .brand-content,.login-content,.brand-crest{animation:none}
 }
 html.motion-paused *,html.motion-paused *::before,html.motion-paused *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* Composición del portal clásico: menú lateral y área académica. */
+body.portal-login-page{padding:0}
+.brand-stars{position:absolute;inset:0;pointer-events:none}
+.brand-stars i{position:absolute;color:var(--bhs-gold);font-style:normal;font-size:26px;animation:bhs-star 1.8s var(--bhs-ease) both}
+.brand-stars i:nth-child(1){left:18%;top:24%;animation-delay:.1s}
+.brand-stars i:nth-child(2){right:19%;top:19%;animation-delay:.25s}
+.brand-stars i:nth-child(3){left:12%;top:58%;animation-delay:.4s}
+.brand-stars i:nth-child(4){right:12%;top:56%;animation-delay:.55s}
+.brand-stars i:nth-child(5){right:25%;top:72%;animation-delay:.7s}
+@keyframes bhs-star{from{opacity:0;transform:scale(.2) rotate(-90deg)}60%{transform:scale(1.35) rotate(10deg)}to{opacity:.8;transform:scale(1) rotate(0)}}
+.portal-app-main{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:28px;align-items:start}
+.portal-app-main>.prototype-note,.portal-app-main>#file-protocol-warning{grid-column:1/-1}
+.portal-app-main>.account-actions{grid-column:1/-1;grid-row:3;margin-top:0}
+.portal-app-main>#nav{grid-column:1;grid-row:4/7;position:sticky;top:100px;display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:16px 12px;border:1px solid #e0ddeb;border-radius:18px;background:#fff;box-shadow:0 10px 30px #1b19500a}
+.portal-app-main>#nav>button{display:flex;align-items:center;gap:11px;min-height:49px;text-align:left;border-radius:12px}
+#nav>button::before{display:grid;place-items:center;width:26px;height:26px;flex:0 0 auto;content:'◇';font-size:1.25rem;color:var(--bhs-blue)}
+#nav>button[data-module="inicio"]::before{content:'⌂'}
+#nav>button[data-module="notas"]::before{content:'▥'}
+#nav>button[data-module="tareas"]::before{content:'✓'}
+#nav>button[data-module="asistencia"]::before{content:'◷'}
+#nav>button[data-module="comunicados"]::before{content:'▤'}
+#nav>button[aria-current="page"]::before{color:var(--bhs-gold)}
+.portal-app-main>#status{grid-column:2;grid-row:4;position:static}
+.portal-app-main>#view{grid-column:2;grid-row:5;margin:0;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+.dashboard-panel{border-radius:20px;padding:24px;background:#fff}
+.dashboard-panel:nth-child(2){background:linear-gradient(145deg,#2a2778,#1b1950);color:#fff;border-color:#2a2778}
+.dashboard-panel:nth-child(2) :is(h3,h4,p,small){color:#fff}
+.dashboard-panel:nth-child(2) button{background:var(--bhs-gold);color:var(--bhs-night);font-weight:800}
+.dashboard-panel:nth-child(2) .portal-state{color:var(--bhs-ink)}
+.dashboard-panel>h3{padding-bottom:12px;border-bottom:1px solid #dedcec}
+.dashboard-panel:nth-child(2)>h3{border-color:#ffffff30}
+.dashboard-panel button{border-radius:999px}
+.grade-meter-fill,.attendance-summary-fill{transform-origin:left}
+button{position:relative;isolation:isolate;overflow:hidden}
+.bhs-ripple{position:absolute;z-index:-1;border-radius:50%;background:currentColor;pointer-events:none}
+@media(max-width:900px){
+ .portal-app-main{display:block}
+ .portal-app-main>#nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;margin:10px 0 18px;padding:10px}
+ .portal-app-main>#nav>button{flex:1 1 135px}
+ .portal-app-main>#view{padding:0}
+ .portal-app-main>.account-actions{margin:10px 0 18px}
+}
+@media(prefers-reduced-motion:reduce){.brand-stars i{animation:none}}

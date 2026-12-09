@@ -1,3 +1,4 @@
+import './live-motion.js';
 import {academicFields,takeMetadata} from './academic-fields.js';
 import {management} from './manage-users.js';
 import {privacyRequests} from './privacy-requests.js';
