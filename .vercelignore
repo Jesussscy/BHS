@@ -1,4 +1,4 @@
-# Nunca se publican: borradores, copias, esquemas y documentación interna
+# Los archivos privados quedan fuera de la salida pública dist/. server/ se empaqueta solo en la función API.
 .vercel
 .env*
 .git
@@ -14,11 +14,7 @@ _to_delete
 *.zip
 *.bak
 *.log
-*.sql
-server
 node_modules
-package.json
-package-lock.json
 compose.yaml
 NODE-POSTGRES.md
 ANEXO-TRATAMIENTO-DATOS-PLANTILLA.md

@@ -10,9 +10,3 @@ if(openedFromFile){
  });
 }
 
-if(window.location.protocol==='http:'||window.location.protocol==='https:'){
- const appModule=document.createElement('script');
- appModule.type='module';
- appModule.src='live.js';
- document.head.append(appModule);
-}

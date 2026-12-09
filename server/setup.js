@@ -1,9 +1,8 @@
-import {readFile} from 'node:fs/promises';
 import {db,createDbPool} from './db.js';
 import {hashPassword,modules} from './security.js';
 import {todayInBogota} from './validation.js';
 import {databaseTarget,databaseUser,isLoopbackDatabase} from './database-target.js';
-import {migrationFiles,migrationChecksum} from './migration-files.js';
+import {migrationFiles,migrationChecksum,readMigration} from './migration-files.js';
 import {operationalError,safeOperationalError} from './safe-error.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
 let migrationDb=db;
@@ -54,7 +53,7 @@ try{
   // Admit numbered migrations with descriptive suffixes (e.g. 004_grade_constraints.sql).
   // Otherwise these files are silently skipped and the schema_migrations ledger looks complete.
   for(const name of migrationNames){
-   const sql=await readFile(new URL('./migrations/'+name,import.meta.url),'utf8');
+   const sql=await readMigration(name);
    const checksum=migrationChecksum(sql);
    const applied=(await migrationClient.query('SELECT checksum FROM schema_migrations WHERE name=$1',[name])).rows[0];
    if(applied){
@@ -128,7 +127,7 @@ try{
    const migrationNames=await migrationFiles();
    const applied=new Map((await c.query('SELECT name,checksum FROM schema_migrations')).rows.map(row=>[row.name,row.checksum]));
    if(applied.size!==migrationNames.length||migrationNames.some(name=>!applied.has(name)))throw operationalError('El historial de migraciones no coincide con esta versión; el seed se cancela.');
-   for(const name of migrationNames){const sql=await readFile(new URL('./migrations/'+name,import.meta.url),'utf8'),checksum=migrationChecksum(sql);if(applied.get(name)!==checksum)throw operationalError('El seed requiere migraciones aplicadas con checksums vigentes.');}
+   for(const name of migrationNames){const sql=await readMigration(name),checksum=migrationChecksum(sql);if(applied.get(name)!==checksum)throw operationalError('El seed requiere migraciones aplicadas con checksums vigentes.');}
    const appTables=(await c.query(`SELECT format('%I.%I',n.nspname,r.relname) AS name FROM pg_class r JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public' AND r.relkind IN ('r','p') AND r.relpersistence<>'t' AND r.relname<>'schema_migrations' ORDER BY r.relname`)).rows;
    for(const {name} of appTables)await c.query(`LOCK TABLE ${name} IN SHARE MODE`);
    for(const {name} of appTables){const present=(await c.query(`SELECT EXISTS(SELECT 1 FROM ${name} LIMIT 1) AS present`)).rows[0].present;if(present)throw operationalError('Seed requiere tablas de aplicación vacías; no se vincularán datos existentes con cuentas demo.');}

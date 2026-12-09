@@ -2,8 +2,8 @@
    - Caché básica para abrir sin conexión: solo archivos estáticos públicos del propio sitio
      (nunca respuestas de API ni datos personales), solo respuestas 200 del mismo origen.
    - Notificaciones: muestra avisos Web Push saneados y, al tocarlos, abre solo páginas del portal. */
-const V='bhs-portal-v13';
-const SHELL=['./','index.html','app.html','portal.css','portal-ext.css','portal-fonts.css','portal-motion.css','portal-security.css','portal-notify.css','portal-security.js','portal.js','portal-ext-a.js','portal-ext-b.js','portal-ext-c.js','portal-ext-d.js','portal-ext-e.js','portal-ext-f.js','portal-ext-g.js','portal-ext-h.js','portal-ext-i.js','portal-ext-j.js','portal-ext-k.js','portal-ext-l.js','portal-ext-m.js','portal-ext-n.js','portal-ext-o.js','portal-ext-p.js','portal-ext-q.js','portal-ext-r.js','portal-ext-s.js','portal-notify.js','portal-motion.js','theme-init.js','boot-login.js','boot-app.js','manifest.webmanifest','../assets/logo-beverlyhills-180.png','icons/icon-192.png'];
+const V='bhs-portal-v14';
+const SHELL=['./','index.html','app.html','live.css','live-theme.css','portal.css','portal-ext.css','portal-fonts.css','portal-motion.css','portal-security.css','portal-notify.css','portal-security.js','portal.js','portal-ext-a.js','portal-ext-b.js','portal-ext-c.js','portal-ext-d.js','portal-ext-e.js','portal-ext-f.js','portal-ext-g.js','portal-ext-h.js','portal-ext-i.js','portal-ext-j.js','portal-ext-k.js','portal-ext-l.js','portal-ext-m.js','portal-ext-n.js','portal-ext-o.js','portal-ext-p.js','portal-ext-q.js','portal-ext-r.js','portal-ext-s.js','portal-notify.js','portal-motion.js','theme-init.js','boot-login.js','boot-app.js','manifest.webmanifest','../assets/logo-beverlyhills-180.png','icons/icon-192.png'];
 const STATIC=/\.(?:html|css|js|png|webp|svg|woff2|webmanifest)$/i;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).catch(()=>{})).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

@@ -1,18 +1,18 @@
 # Beverly Hills School · sitio y prototipo de Portal BHS
 
-## Backend Node.js / PostgreSQL
+## Portal BHS y publicación
 
-El portal nuevo se ejecuta con `npm start` y una base PostgreSQL local. Consulta `NODE-POSTGRES.md` para instalación, migraciones, usuarios sintéticos, permisos y limitaciones. Live Server sirve únicamente el sitio estático; no ejecuta la API.
+El Portal BHS usa Node.js y PostgreSQL. Para ejecutarlo localmente, consulta `NODE-POSTGRES.md`. Para publicar el sitio y la API en Vercel con PostgreSQL administrado, sigue `VERCEL.md`.
 
 El portal nuevo reemplaza la pantalla bloqueada de la demo anterior. Los archivos `portal-ext-*`, `portal.js` y el esquema de Supabase se conservan como referencia; no son la implementación activa de Node. La implementación inicial de módulos es de registros de título y detalle, no incluye todavía todos los flujos del prototipo visual.
 
-Sitio público estático (HTML, CSS y JavaScript) y prototipo de Portal BHS para **Beverly Hills School / Corporación Beverly Hills**, Cartagena de Indias. El portal activo está en transición a Node.js y PostgreSQL; las funciones disponibles y los datos sintéticos se describen en `NODE-POSTGRES.md`.
+Sitio público estático (HTML, CSS y JavaScript) y prototipo de Portal BHS para **Beverly Hills School / Corporación Beverly Hills**, Cartagena de Indias. El portal activo usa Node.js y PostgreSQL; sus funciones y datos sintéticos se describen en `NODE-POSTGRES.md`.
 
 ## Cómo abrir
 1. Abre esta carpeta en VS Code.
 2. Usa **Open with Live Server** sobre `index.html` (hace falta servirla por HTTP).
 
-Para usar el Portal BHS Node.js, sigue los pasos de `NODE-POSTGRES.md`; Live Server no inicia el backend ni conecta PostgreSQL.
+Live Server solo sirve el sitio estático; no inicia la API ni conecta PostgreSQL.
 
 ## Identidad
 - Logo: `assets/logo-beverlyhills.png` (fondo transparente; versión de baja resolución, pedir SVG al colegio).

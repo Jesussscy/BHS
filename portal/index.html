@@ -6,28 +6,43 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Ingresar · Portal BHS</title>
   <link rel="stylesheet" href="live.css">
+  <link rel="stylesheet" href="live-theme.css">
   <script defer src="file-protocol.js"></script>
+  <script type="module" src="live.js"></script>
 
 </head>
-<body>
+<body class="portal-login-page">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <header>
-    <img src="../assets/logo-beverlyhills-180.png" width="64" height="64" alt="Escudo BHS">
-    <h1>Portal BHS</h1>
-    <a href="../index.html">Colegio</a>
-  </header>
-  <main class="login" id="contenido" tabindex="-1">
-    <h2>Ingresar</h2>
-    <p id="file-protocol-warning" class="notice portal-state-warning" role="alert">Estás abriendo el archivo directamente. El portal necesita Node.js y PostgreSQL: sigue «Arranque local» en NODE-POSTGRES.md y luego entra por http://localhost:3000/portal/index.html.</p>
-    <p class="notice">Entorno de prueba con datos sintéticos. Usa las cuentas creadas por el administrador de la demo.</p>
-    <p id="session-expired" class="portal-state portal-state-info" role="status" aria-live="polite" hidden>Tu sesión terminó o ya no es válida. Inicia sesión nuevamente para continuar.</p>
-    <form id="login" method="post" action="/api/auth/login">
-      <label>Correo de prueba<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
-      <label>Contraseña<input name="password" type="password" autocomplete="current-password" required maxlength="128" aria-describedby="password-recovery-help"></label>
-      <button type="submit">Entrar</button>
-    </form>
-    <p id="status" role="status" aria-live="polite"></p>
-    <p id="password-recovery-help" class="notice">¿Olvidaste la contraseña? La recuperación automática por correo no está habilitada en esta demo. Solicita al administrador de la demo que te asigne una nueva contraseña.</p>
+  <main class="login-stage" id="contenido" tabindex="-1">
+    <section class="login-brand" aria-label="Beverly Hills School">
+      <div class="brand-rings" aria-hidden="true"></div>
+      <div class="brand-content">
+        <div class="brand-crest"><img src="../assets/logo-beverlyhills-180.png" width="180" height="180" alt="Escudo de Beverly Hills School"></div>
+        <p class="brand-kicker">BEVERLY HILLS SCHOOL</p>
+        <h1>Portal <span>BHS</span></h1>
+        <p class="brand-copy">La vida escolar, conectada en un solo lugar.</p>
+      </div>
+      <p class="brand-footer">Cartagena de Indias · Colombia</p>
+    </section>
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-content">
+        <a class="school-link" href="../index.html">← Volver al colegio</a>
+        <p class="login-eyebrow">BIENVENIDO</p>
+        <h2 id="login-title">Ingresar</h2>
+        <p class="login-lede">Accede con la cuenta asignada por el administrador de la demo.</p>
+        <p id="file-protocol-warning" class="notice portal-state-warning" role="alert">Estás abriendo el archivo directamente. El portal necesita Node.js y PostgreSQL: sigue «Arranque local» en NODE-POSTGRES.md y luego entra por http://localhost:3000/portal/index.html.</p>
+        <p class="demo-note"><span aria-hidden="true">✦</span> Entorno de prueba con datos sintéticos.</p>
+        <p id="session-expired" class="portal-state portal-state-info" role="status" aria-live="polite" hidden>Tu sesión terminó o ya no es válida. Inicia sesión nuevamente para continuar.</p>
+        <form id="login" method="post" action="/api/auth/login">
+          <label>Correo de prueba<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+          <label>Contraseña<input name="password" type="password" autocomplete="current-password" required maxlength="128" aria-describedby="password-recovery-help"></label>
+          <button class="login-submit" type="submit">Entrar al portal <span aria-hidden="true">→</span></button>
+        </form>
+        <div id="motion-control-slot" class="login-motion-slot"></div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <p id="password-recovery-help" class="recovery-note">¿Olvidaste la contraseña? La recuperación automática por correo no está habilitada en esta demo. Solicita al administrador de la demo que te asigne una nueva contraseña.</p>
+      </div>
+    </section>
   </main>
 </body>
 </html>
