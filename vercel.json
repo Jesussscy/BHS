@@ -8,11 +8,7 @@
   "functions": {
     "api/**/*.js": {
       "maxDuration": 30,
-      "includeFiles": [
-        "server/migrations/*.sql",
-        "404.html",
-        "portal/not-found.html"
-      ]
+      "includeFiles": "{server/migrations/*.sql,404.html,portal/not-found.html}"
     }
   },
   "headers": [
