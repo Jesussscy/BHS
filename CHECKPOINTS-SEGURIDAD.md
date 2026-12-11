@@ -124,10 +124,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 118. Suite completa compartida pasa 55/55, sin fallos, cancelaciones ni omisiones.
 119. Docker daemon sigue ausente; no se ejecutó el script, no se generó dump y no se creó ni restauró ninguna base.
 120. Cierre del lote 111–120: se redujo riesgo de seleccionar por accidente otro proyecto/daemon al probar restauración; el ensayo continúa limitado a datos sintéticos locales y no cifra datos.
+121. Revisión encontró que el código bloqueaba seed en producción y hacia bases remotas, pero no había regresiones automatizadas para esas dos puertas documentadas.
+122. Añadido `server/setup-seed.test.js`: ejecutar `db:seed` con `NODE_ENV=production` debe fallar antes de conectar a PostgreSQL.
+123. El test también prueba desarrollo contra un host PostgreSQL remoto con TLS sintético configurado; el seed debe rechazarlo antes de conectar.
+124. Ambas pruebas comprueban ausencia de errores de conexión, así que una regresión que alcance red/base rompe la suite.
+125. `npm test` incluye ahora el archivo de guardas de seed y no necesita modificar servicios ni datos de prueba persistentes.
+126. Test focal pasa 2/2: producción denegada y destino remoto denegado.
+127. Suite completa pasa 57/57 en Node 26.13.1, con los tests sintéticos de seed integrados.
+128. `npm run build:vercel` y la inspección del artefacto público pasan después de añadir los tests.
+129. `node --check`, parseo de `package.json` y `git diff --check` pasan.
+130. Cierre del lote 121–130: las barreras existentes de seed quedan protegidas por CI; no se inicializó ni tocó base de datos.
 
 ## Verificación ejecutada
 
-- `npm test`: 55/55 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destino local del ensayo de respaldo.
+- `npm test`: 57/57 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel, Docker/Compose y seed seguro. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destinos locales de backup/seed.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
