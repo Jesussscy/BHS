@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { inspectPublicOutput } from './check-public-output.js';
@@ -50,6 +50,23 @@ test('El chequeo detecta credenciales de alta confianza en contenido sin imprimi
     const failures = await inspectPublicOutput(root, output);
     assert.ok(failures.some(item => item.includes('index.html: possible PostgreSQL URL credentials')));
     assert.ok(failures.every(item => !item.includes(secret)));
+  });
+});
+
+test('El chequeo rechaza enlaces simbólicos que podrían sacar contenido de dist', async (t) => {
+  await fixture(async (root, output) => {
+    const outside = path.join(root, 'outside.txt');
+    await writeFile(outside, 'contenido externo');
+    try {
+      await symlink(outside, path.join(output, 'leak.js'));
+    } catch (error) {
+      if (['EPERM','EACCES','ENOTSUP'].includes(error.code)) {
+        t.skip('La sesión de Windows no permite crear enlaces simbólicos.');
+        return;
+      }
+      throw error;
+    }
+    assert.ok((await inspectPublicOutput(root, output)).some(item => item === 'leak.js: symbolic link'));
   });
 });
 

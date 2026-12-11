@@ -204,10 +204,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 198. Suite completa pasa 64/64 en Node 26.13.1; build Vercel y guard de salida pasan con todos los archivos actuales.
 199. El escaneo es heurístico y no sustituye Gitleaks/DLP/corpus de secretos; no detecta credenciales arbitrarias sin patrones conocidos.
 200. Cierre del lote 191–200: una credencial común incrustada en un asset textual ahora falla el build/CI sin aparecer en los logs.
+201. El guard rechazaba symlinks antes de abrir archivos, pero la suite actual no ejercitaba esa rama.
+202. Añadido test que crea en `dist/` un symlink temporal a un archivo fuera del directorio inspeccionado y espera rechazo sin seguirlo.
+203. Node ejecutó la prueba; esta sesión de Windows devuelve `EPERM` al crear symlinks por la política de la sesión.
+204. El test convierte únicamente `EPERM`/`EACCES`/`ENOTSUP` en skip con causa explícita; otros errores fallan la prueba.
+205. No se cambiaron permisos ni se elevó la sesión para crear el enlace.
+206. Suite focal de artefactos reporta 8 tests: 7 pasan y 1 queda omitido por esa restricción; cero fallos.
+207. `npm test` reporta 65 tests, 64 pasan, 1 omitido, 0 fallos/cancelaciones.
+208. Build Vercel y guard público pasan; el contenido del artefacto actual no contiene symlinks ni hallazgos de secretos conocidos.
+209. `node --check` del test y `git diff --check` pasan.
+210. Cierre del lote 201–210: la rama symlink queda probada donde el sistema operativo lo permite; su ejecución efectiva queda pendiente de CI/Linux por esta limitación Windows.
 
 ## Verificación ejecutada
 
-- `npm test`: 64/64 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye guardas del rewrite, límites y headers Node/Nginx, preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, escaneo heurístico de secretos comunes en contenido público, guards de salida, CI, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. El escaneo textual detecta patrones conocidos de alta confianza y no es DLP exhaustivo.
+- `npm test`: 65 pruebas en Node 26.13.1; 64 pasan, 1 se omite porque Windows niega crear symlinks y no hay fallos/cancelaciones. Incluye guardas del rewrite, límites y headers Node/Nginx, preferencia de movimiento del portal, retiro de service worker legado, allowlist/escaneo heurístico de secretos comunes en contenido público, guards de salida, CI, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. El escaneo textual detecta patrones conocidos de alta confianza y no es DLP exhaustivo.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
