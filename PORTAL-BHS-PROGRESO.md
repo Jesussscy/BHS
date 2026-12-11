@@ -208,3 +208,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 138. [x] Ejecutar build Vercel; termina correctamente.
 139. [x] Ejecutar escáner de salida pública y revisión de sintaxis JS; pasan.
 140. [x] Ejecutar `git diff --check`; pasa. La reducción es solo visual y no afecta selección de nivel, datos ni navegación.
+
+## Checkpoints de la decimoquinta tanda
+
+141. [x] Detectar que el botón de WhatsApp tenía un `setInterval` cada 25 segundos que seguía activo durante pausas manuales.
+142. [x] Retirar el saludo automático periódico y el código de temporizador; queda la respuesta de hover/foco al usuario.
+143. [x] Retirar el anillo de pulso que se activaba al cargar el botón de WhatsApp.
+144. [x] Conservar estilos de color y realce por interacción directa del botón en escritorio y móvil.
+145. [x] Añadir regresiones que impiden reintroducir `setInterval`, `mx-wave` o `wa-ring`.
+146. [x] Actualizar el inventario de animaciones para marcar como retirados el pulso del nivel y el saludo periódico.
+147. [x] Ejecutar sintaxis JS y prueba focal; pasan.
+148. [x] Ejecutar `npm test`: 68 pruebas, 67 aprobadas, 1 omitida por enlaces simbólicos no permitidos en la sesión Windows, cero fallos.
+149. [x] Repetir build Vercel y escáner de salida pública; pasan.
+150. [x] Ejecutar `git diff --check`; pasa después de conservar el formato mixto original de `site.css` y cambiar solo su línea objetivo.

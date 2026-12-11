@@ -1,6 +1,6 @@
 # Mejoras de animación · Beverly Hills School
 
-Capa nueva de animaciones (primera ronda: 59 mejoras; segunda ronda, solo sitio público: 55 mejoras más) para el sitio público y el Portal BHS. No reemplaza las animaciones que ya existían: se suma encima, usando propiedades independientes (`translate`, `scale`, `rotate`) y la Web Animations API para no pisar las transiciones actuales.
+Capa nueva de animaciones (primera ronda: 59 mejoras; segunda ronda, solo sitio público: 55 mejoras más) para el sitio público y el Portal BHS. No reemplaza las animaciones que ya existían: se suma encima, usando propiedades independientes (`translate`, `scale`, `rotate`) y la Web Animations API para no pisar las transiciones actuales. Revisión posterior: se retiraron el pulso infinito del nivel seleccionado y el saludo automático periódico del botón de WhatsApp; el nivel activo mantiene su indicador estático y WhatsApp conserva su realce al pasar el puntero.
 
 **Archivos nuevos**
 - `css/motion-plus.css` y `js/motion-plus.js`: todas las páginas públicas (inicio, `academica/`, `admisiones/`, `nosotros/`, admisiones, galería, noticias, nosotros y privacidad).
@@ -101,7 +101,7 @@ Archivos: `css/motion-extra.css` y `js/motion-extra.js`, cargados en las 22 pág
 73. Los pilares de identidad suben uno tras otro.
 74. La ventana de cada pilar nace desde la columna que tocaste.
 75. Las formas decorativas de Niveles siguen al puntero.
-76. Halo pulsante alrededor del nivel elegido.
+76. (Retirado en revisión posterior) El nivel elegido conserva su indicador estático de selección sin pulso infinito.
 77. Los botones de grado rebotan al elegirlos.
 78. El control deslizante de grados brilla y crece al arrastrarlo.
 
@@ -135,7 +135,7 @@ Archivos: `css/motion-extra.css` y `js/motion-extra.js`, cargados en las 22 pág
 99. El "+" de cada pregunta gira hasta "×" al abrirla.
 100. Los títulos del pie de página dibujan una línea dorada.
 101. Etiquetas flotantes animadas para los íconos sin texto (redes, volver arriba, menú).
-102. El botón de WhatsApp saluda con un pequeño movimiento (máximo 3 veces y nunca después de usarlo).
+102. (Retirado en revisión posterior) Sin saludo periódico de WhatsApp; conserva el realce al pasar el puntero y reducir movimiento no deja temporizadores activos.
 103. El asistente muestra una burbuja de bienvenida una vez por visita.
 104. Los mensajes y opciones del asistente entran con suavidad.
 105. Las opciones del directorio de WhatsApp aparecen en cascada.

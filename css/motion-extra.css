@@ -96,8 +96,6 @@
 .mx-tip.on{opacity:1;translate:0 0}
 
 /* WhatsApp: saludo periódico discreto */
-.mx .school-whatsapp.mx-wave{animation:mx-wave 1s var(--mx-ease)}
-@keyframes mx-wave{15%{rotate:-8deg}30%{rotate:7deg}45%{rotate:-5deg}60%{rotate:3deg}75%{rotate:0}}
 
 /* Asistente: burbuja de bienvenida */
 .mx-bubble{position:fixed;z-index:61;right:22px;bottom:170px;max-width:230px;padding:12px 14px;border-radius:16px 16px 4px 16px;background:#fff;color:var(--mx-azul);
@@ -156,6 +154,6 @@
 /* Accesibilidad */
 @media (prefers-reduced-motion:reduce){
   .mx-ind,.mx-pill,.mx-tip,.mx-bubble,.mx-dim{transition:none}
-  .mx img.mx-loading,.mx .school-whatsapp.mx-wave{animation:none}
+  .mx img.mx-loading{animation:none}
 }
-.motion-paused.mx img.mx-loading,.motion-paused.mx .school-whatsapp.mx-wave{animation:none}
+.motion-paused.mx img.mx-loading{animation:none}

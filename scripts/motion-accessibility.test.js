@@ -20,6 +20,8 @@ test('las animaciones del sitio principal respetan la pausa y movimiento reducid
   assert.match(extraCss, /@media\s*\(prefers-reduced-motion:no-preference\)\s*\{[\s\S]*?animation-timeline:view\(\)/);
   assert.doesNotMatch(extraCss, /mx-halo|\.opc\[aria-selected=["']true["']\].*animation:[^;}]*infinite/);
   assert.match(siteCss, /#niveles\s+\.opc\[aria-selected=true\]\s+\.circ\{box-shadow:/);
+  assert.doesNotMatch(siteCss, /wa-ring|school-whatsapp::before\{[^}]*animation:/);
+  assert.match(siteCss, /\.school-whatsapp:hover\{transform:translateY\(-4px\)/);
 
   assert.match(plus, /const calm = \(\) => reduce\.matches \|\| doc\.classList\.contains\('motion-paused'\)/);
   assert.match(extra, /const calm = \(\) => reduce\.matches \|\| doc\.classList\.contains\('motion-paused'\)/);
@@ -34,6 +36,7 @@ test('las animaciones del sitio principal respetan la pausa y movimiento reducid
   assert.match(extra, /const a = anim\(det,/);
   assert.doesNotMatch(extra, /\b(?:det|s)\.animate\(/, 'la capa extendida centraliza Web Animations API en el wrapper con la guarda de movimiento');
   assert.match(extra, /if \(calm\(\)\) \{ det\.open = !det\.open; return; \}/);
+  assert.doesNotMatch(extra, /setInterval|mx-wave/);
   assert.ok(main.includes("reduceMotion.addEventListener('change', syncGalleryPause)"));
   assert.ok(main.includes("new MutationObserver(syncGalleryPause).observe(document.documentElement"));
 });

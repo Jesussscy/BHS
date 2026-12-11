@@ -46,7 +46,6 @@
       el.style.translate = '';
       el.style.rotate = '';
     });
-    $$('.school-whatsapp.mx-wave').forEach(el => el.classList.remove('mx-wave'));
     $$('.mx-bubble').forEach(el => el.remove());
   };
   reduce.addEventListener?.('change', tidy);
@@ -272,16 +271,7 @@
     });
   }
 
-  /* 27 · WhatsApp saluda de vez en cuando (máximo 3 veces, solo si no se usó) */
-  const wa = $('.school-whatsapp');
-  if (wa) {
-    let n = 0, used = false;
-    wa.addEventListener('click', () => { used = true; });
-    const t = setInterval(() => {
-      if (used || n >= 3 || document.hidden || calm()) { if (used || n >= 3) clearInterval(t); return; }
-      n++; wa.classList.remove('mx-wave'); void wa.offsetWidth; wa.classList.add('mx-wave');
-    }, 25000);
-  }
+  /* 27 · WhatsApp conserva solo la respuesta directa de interacción */
 
   /* 28 · El asistente saluda con una burbuja (una vez por visita) */
   const launch = $('.da-launch');
