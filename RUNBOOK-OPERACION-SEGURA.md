@@ -20,6 +20,7 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 - Revisar operadores, roles, cuentas inactivas, MFA del proveedor externo si aplica y accesos de soporte. Mientras la aplicación no incorpore MFA, mantenerlo como puerta de producción para cuentas privilegiadas.
 - Revisar registros de acciones, alertas, errores, consumo y cambios de configuración.
 - En logs de consola usar códigos o mensajes operativos aprobados; no volcar objetos `Error`, consultas SQL, parámetros, URL de conexión ni variables de entorno. Los errores externos deben investigarse en un registro protegido, con acceso y retención definidos.
+- La plantilla Nginx omite query string, Referer y cuerpo de solicitud del access log, pero registra IP, ruta, hora y estado; restringir acceso/retención y confirmar la regla antes de producción. No restaurar el formato predeterminado que registra la línea de solicitud completa.
 - Consultar/exportar la tabla `audit` mediante un proceso operativo separado del rol runtime. Definir y aprobar retención antes de producción; archivar según esa regla y alertar sobre crecimiento/capacidad sin conceder lectura ni borrado al runtime.
 - Aplicar parches/dependencias; en cada versión, ejecutar `npm audit --omit=dev` desde el checkout revisado, evaluar advisories y escaneos, y documentar excepciones. No aplicar `npm audit fix --force` sin revisar y aprobar el diff del lockfile.
 - Verificar éxito de respaldos y hacer prueba de restauración según RPO/RTO acordado.

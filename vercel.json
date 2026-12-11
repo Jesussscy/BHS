@@ -97,19 +97,6 @@
       ]
     },
     {
-      "source": "/portal/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        },
-        {
-          "key": "Service-Worker-Allowed",
-          "value": "/portal/"
-        }
-      ]
-    },
-    {
       "source": "/assets/fonts/(.*)",
       "headers": [
         {

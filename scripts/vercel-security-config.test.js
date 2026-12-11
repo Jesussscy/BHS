@@ -26,4 +26,5 @@ test('Vercel portal permanece privado, no indexable y con una CSP más restricti
   assert.match(portal['content-security-policy'] || '', /img-src 'self' data: blob:/);
   assert.match(portal['content-security-policy'] || '', /base-uri 'none'/);
   assert.match(portal['content-security-policy'] || '', /frame-ancestors 'none'/);
+  assert.equal(getRule('/portal/sw.js'), undefined, 'La configuración no debe habilitar el service worker heredado que ya no se publica.');
 });

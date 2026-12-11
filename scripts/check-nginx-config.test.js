@@ -19,3 +19,11 @@ test('El guard detecta regresiones en IP reenviada y acceso al backend', () => {
   assert.ok(failures.some(item => item.includes('X-Forwarded-For')));
   assert.ok(failures.some(item => item.includes('Health interno')));
 });
+
+test('El guard rechaza logs con parámetros de búsqueda o Referer', () => {
+  const weakened = config.replace('$request_method $uri $server_protocol', '$request_method $request_uri $server_protocol')
+    .replace('$body_bytes_sent', '$body_bytes_sent $http_referer');
+  const failures = inspectNginxConfig(weakened);
+  assert.ok(failures.some(item => item.includes('ruta sin query')));
+  assert.ok(failures.some(item => item.includes('no debe guardar query string')));
+});

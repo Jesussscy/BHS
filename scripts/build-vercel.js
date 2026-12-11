@@ -42,7 +42,7 @@ for (const directory of [
 
 for (const file of [
   'index.html', 'app.html', 'not-found.html', 'live.js', 'live-motion.js', 'live.css', 'live-theme.css',
-  'portal-fonts.css', 'file-protocol.js', 'grades-view.js',
+  'portal-fonts.css', 'file-protocol.js', 'retire-legacy-service-worker.js', 'grades-view.js',
   'academic-fields.js', 'manage-users.js', 'privacy-requests.js',
 ]) await copyTree(path.join('portal', file));
 

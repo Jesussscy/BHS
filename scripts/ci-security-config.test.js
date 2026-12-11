@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workflow = await readFile(new URL('../.github/workflows/backend.yml', import.meta.url), 'utf8');
+const dependabot = await readFile(new URL('../.github/dependabot.yml', import.meta.url), 'utf8');
 
 test('CI usa solo permisos de lectura y no expone triggers privilegiados', () => {
   assert.match(workflow, /^permissions:\s*\n\s+contents:\s*read\s*$/m);
@@ -18,4 +19,5 @@ test('Acciones externas van fijadas por SHA y CI mantiene audit completo', () =>
   assert.match(workflow, /npm audit --audit-level=moderate/);
   assert.match(workflow, /npm audit --omit=dev --audit-level=high/);
   assert.match(workflow, /docker build --pull/);
+  for (const ecosystem of ['npm','github-actions','docker']) assert.match(dependabot, new RegExp(`package-ecosystem:\\s+${ecosystem}`));
 });

@@ -74,10 +74,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 68. Guard público, test CI, test Docker y sintaxis de integración pasan 8/8 más `node --check` tras los cambios de exposición.
 69. Suite vigente `npm test` pasa 45/45; build Vercel y chequeos públicos/Nginx pasan después del ajuste de `.dockerignore` y del guard de publicación.
 70. Cierre del lote 61–70: Dependabot actualiza también Docker; se redujo material de imagen, CI está protegido por tests y el workflow exige build no-root y audits, aún sin observar ejecución remota.
+71. El guard de CI valida también que Dependabot mantenga configurados los tres ecosistemas activos: npm, GitHub Actions y Docker.
+72. Endurecido el log de acceso Nginx para registrar `$uri` sin query, Referer ni cuerpo; el guard de configuración y sus regresiones pasan 3/3.
+73. Actualizado runbook operativo: IP/ruta/hora/estado siguen siendo datos de log y requieren control de acceso y retención institucional aprobada.
+74. Escaneo local del diff histórico Git alcanzable encontró 0 coincidencias con marcadores PEM privados y patrones comunes de credenciales AWS, GitHub, Google, Stripe live y Slack; el escaneo no imprime valores.
+75. El portal actualizado ahora retira service workers heredados del scope exacto `/portal/` y elimina solo cachés `bhs-portal-*`; antes podían quedar instalados desde el prototipo aunque ya no se registraran.
+76. Tests del retiro de service worker pasan 2/2: solo afecta origen/scope exactos, preserva cachés ajenas y tolera CacheStorage no disponible; ambos scripts pasan `node --check`.
+77. Integración HTTP requiere que el módulo de retiro esté publicado y bloquea `/portal/sw.js` heredado; la comprobación queda en el runner PostgreSQL sintético.
+78. Suite completa pasa 48/48; build Vercel incluye el módulo de retirada y no copia `sw.js`; guards de salida y Nginx pasan.
+79. Eliminada de Vercel la regla de headers para `/portal/sw.js`, ruta legacy no publicada; test de configuración afirma que no vuelva.
+80. Lote 71–80 verificado: `npm test` 48/48, build y guards pasan; `dist` contiene el retiro del worker y no contiene `sw.js` legado.
 
 ## Verificación ejecutada
 
-- `npm test`: 45/45 unitarias pasan en Node 26.13.1, incluidos los guards de salida, CI, Nginx, headers Vercel y configuración Docker/Compose.
+- `npm test`: 48/48 unitarias pasan en Node 26.13.1, incluidos retiro de service worker legado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.

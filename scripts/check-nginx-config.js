@@ -10,6 +10,8 @@ export function inspectNginxConfig(config) {
     ['El backend debe escuchar solo en loopback', /proxy_pass\s+http:\/\/127\.0\.0\.1:3000\s*;/],
     ['La API no debe usar caché proxy', /proxy_cache\s+off\s*;/],
     ['No deben habilitarse protocolos TLS obsoletos', /ssl_protocols\s+TLSv1\.2\s+TLSv1\.3\s*;/],
+    ['Los logs deben registrar una ruta sin query ni contenido de solicitud', /log_format\s+bhs_safe\s+'[^']*\$request_method\s+\$uri\s+\$server_protocol[^']*'\s*;/],
+    ['El formato de acceso seguro debe estar habilitado', /access_log\s+\/var\/log\/nginx\/access\.log\s+bhs_safe\s*;/],
   ];
   for (const [message, pattern] of required) if (!pattern.test(config)) failures.push(message);
   const healthBlock = config.match(/location\s*=\s*\/internal\/health\s*\{([^}]*)\}/)?.[1] || '';
@@ -21,6 +23,10 @@ export function inspectNginxConfig(config) {
   }
   if (/proxy_set_header\s+X-Forwarded-Proto\s+\$http_/i.test(config)) {
     failures.push('El protocolo reenviado no debe derivarse de encabezados del cliente');
+  }
+  const safeLogFormat = config.match(/log_format\s+bhs_safe\s+'([^']*)'\s*;/)?.[1] || '';
+  if (/\$(?:request_uri|request|args|http_referer|request_body)\b/i.test(safeLogFormat)) {
+    failures.push('El log no debe guardar query string, Referer ni cuerpo de solicitudes');
   }
   return failures;
 }
