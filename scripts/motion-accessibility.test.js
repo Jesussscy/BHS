@@ -21,7 +21,17 @@ test('las animaciones del sitio principal respetan la pausa y movimiento reducid
 
   assert.match(plus, /const calm = \(\) => reduce\.matches \|\| doc\.classList\.contains\('motion-paused'\)/);
   assert.match(extra, /const calm = \(\) => reduce\.matches \|\| doc\.classList\.contains\('motion-paused'\)/);
-  assert.match(extra, /const anim = \(el, kf, opt\) => \(!el \|\| calm\(\)\) \? null : el\.animate/);
+  assert.match(extra, /const anim = \(el, kf, opt\) => \{[\s\S]*?if \(!el \|\| calm\(\)\) return null;[\s\S]*?el\.animate\(kf/);
+  assert.match(extra, /const tidy = \(\) => \{[\s\S]*?if \(!calm\(\)\) return;[\s\S]*?document\.getAnimations\(\)\.forEach\(animation => \{[\s\S]*?animation\.finish\(\)/);
+  assert.match(extra, /reduce\.addEventListener\?\.\('change', tidy\)/);
+  assert.match(extra, /new MutationObserver\(tidy\)\.observe\(doc, \{ attributes: true, attributeFilter: \['class'\] \}\)/);
+  assert.match(extra, /const visibilityPaused = new Set\(\)/);
+  assert.match(extra, /const pauseForVisibility = \(\) => \{[\s\S]*?animation\.pause\(\);\s*visibilityPaused\.add\(animation\)/);
+  assert.match(extra, /const resumeForVisibility = \(\) => \{[\s\S]*?animation\.play\(\);[\s\S]*?visibilityPaused\.clear\(\)/);
+  assert.match(extra, /document\.addEventListener\('visibilitychange',[\s\S]*?if \(document\.hidden\) pauseForVisibility\(\);\s*else resumeForVisibility\(\)/);
+  assert.match(extra, /const a = anim\(det,/);
+  assert.doesNotMatch(extra, /\b(?:det|s)\.animate\(/, 'la capa extendida centraliza Web Animations API en el wrapper con la guarda de movimiento');
+  assert.match(extra, /if \(calm\(\)\) \{ det\.open = !det\.open; return; \}/);
   assert.ok(main.includes("reduceMotion.addEventListener('change', syncGalleryPause)"));
   assert.ok(main.includes("new MutationObserver(syncGalleryPause).observe(document.documentElement"));
 });

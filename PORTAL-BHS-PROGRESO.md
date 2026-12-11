@@ -169,3 +169,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 108. [x] Ejecutar `npm test`: 68 tests, 67 pasan, uno omitido por limitación de enlaces simbólicos de Windows, cero fallos.
 109. [x] Ejecutar `npm run build:vercel` y `node scripts/check-public-output.js`; build correcto y sin rutas privadas ni tipos de archivos sensibles.
 110. [x] Ejecutar `git diff --check`; pasa. Esta tanda añade cobertura de regresión, sin cambiar datos ni secretos.
+
+## Checkpoints de la duodécima tanda
+
+111. [x] Confirmar la brecha del controlador extendido: dos animaciones WAAPI directas no atravesaban la guarda de movimiento.
+112. [x] Centralizar las animaciones de apertura/cierre del menú móvil mediante el wrapper respetuoso de movimiento.
+113. [x] Mantener operativo el menú móvil cuando el sistema solicita movimiento reducido o se pausa manualmente.
+114. [x] Centralizar el confeti decorativo en la misma guarda y retirar sus nodos al concluir o cancelar el efecto.
+115. [x] Al activar pausa o movimiento reducido, concluir efectos finitos activos y limpiar desplazamientos decorativos y avisos flotantes.
+116. [x] Pausar animaciones cuando el documento queda oculto y reanudar solo las que el controlador pausó por visibilidad.
+117. [x] Ampliar la regresión para cubrir pausa, reanudación por visibilidad, menú móvil y ausencia de llamadas WAAPI fuera del wrapper.
+118. [x] Ejecutar sintaxis JS y prueba focal; pasan.
+119. [x] Ejecutar suite completa: 68 pruebas, 67 aprobadas, 1 omitida por enlaces simbólicos no permitidos en esta sesión Windows, cero fallos.
+120. [x] Repetir build Vercel, escáner de salida pública y `git diff --check`; pasan. No se cambió el portal desplegado, datos ni secretos. La prueba visual remota sigue pendiente por sesión vencida.

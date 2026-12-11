@@ -15,7 +15,46 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const calm = () => reduce.matches || doc.classList.contains('motion-paused');
   const EASE = 'cubic-bezier(.22,1,.36,1)', SPRING = 'cubic-bezier(.34,1.56,.64,1)';
-  const anim = (el, kf, opt) => (!el || calm()) ? null : el.animate(kf, Object.assign({ duration: 600, easing: EASE, fill: 'backwards' }, opt));
+  const visibilityPaused = new Set();
+  const anim = (el, kf, opt) => {
+    if (!el || calm()) return null;
+    const animation = el.animate(kf, Object.assign({ duration: 600, easing: EASE, fill: 'backwards' }, opt));
+    if (document.hidden) { animation.pause(); visibilityPaused.add(animation); }
+    return animation;
+  };
+  const pauseForVisibility = () => {
+    document.getAnimations().forEach(animation => {
+      if (animation.playState !== 'running') return;
+      animation.pause();
+      visibilityPaused.add(animation);
+    });
+  };
+  const resumeForVisibility = () => {
+    if (calm()) { tidy(); return; }
+    visibilityPaused.forEach(animation => {
+      if (animation.playState === 'paused' && animation.effect) animation.play();
+    });
+    visibilityPaused.clear();
+  };
+  const tidy = () => {
+    if (!calm()) return;
+    document.getAnimations().forEach(animation => {
+      if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+    });
+    visibilityPaused.clear();
+    $$('.deco .mancha, .deco .ico, .content-photo, .vida-photo-gallery').forEach(el => {
+      el.style.translate = '';
+      el.style.rotate = '';
+    });
+    $$('.school-whatsapp.mx-wave').forEach(el => el.classList.remove('mx-wave'));
+    $$('.mx-bubble').forEach(el => el.remove());
+  };
+  reduce.addEventListener?.('change', tidy);
+  new MutationObserver(tidy).observe(doc, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseForVisibility();
+    else resumeForVisibility();
+  });
   const once = (key) => { try { if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); } catch (_) { /* sin almacenamiento */ } return true; };
   const onView = (els, fn, opts = { threshold: .25 }) => {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fn(e.target); } }), opts);
@@ -62,15 +101,15 @@
   $$('.cajon details').forEach(det => {
     const sum = $('summary', det);
     sum && sum.addEventListener('click', e => {
-      if (calm()) return;
+      if (calm()) { det.open = !det.open; return; }
       e.preventDefault();
       if (det.open) {
-        const a = det.animate([{ height: det.offsetHeight + 'px' }, { height: sum.offsetHeight + 'px' }], { duration: 280, easing: EASE });
+        const a = anim(det, [{ height: det.offsetHeight + 'px' }, { height: sum.offsetHeight + 'px' }], { duration: 280, easing: EASE });
         det.style.overflow = 'hidden'; a.onfinish = () => { det.open = false; det.style.overflow = ''; };
       } else {
         const h0 = det.offsetHeight; det.open = true; const h1 = det.offsetHeight;
         det.style.overflow = 'hidden';
-        const a = det.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 360, easing: EASE });
+        const a = anim(det, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 360, easing: EASE });
         $$('a', det).forEach((l, i) => anim(l, [{ opacity: 0, translate: '-10px 0' }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 60 + i * 35 }));
         a.onfinish = () => { det.style.overflow = ''; };
       }
@@ -285,8 +324,7 @@
       s.style.cssText = `position:absolute;left:50%;top:32%;width:8px;height:8px;border-radius:${i % 2 ? '50%' : '2px'};background:${['#EBC250', '#C8281E', '#2A2778', '#47781D'][i % 4]};pointer-events:none;z-index:3`;
       of.append(s);
       const ang = (i / 14) * Math.PI * 2, d = 120 + Math.random() * 90;
-      const a = s.animate([{ translate: '0 0', opacity: 1, rotate: '0deg' }, { translate: `${Math.cos(ang) * d}px ${Math.sin(ang) * d}px`, opacity: 0, rotate: '220deg' }], { duration: 1100 + Math.random() * 400, delay: 350, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-      a.onfinish = () => s.remove();
+      anim(s, [{ translate: '0 0', opacity: 1, rotate: '0deg' }, { translate: `${Math.cos(ang) * d}px ${Math.sin(ang) * d}px`, opacity: 0, rotate: '220deg' }], { duration: 1100 + Math.random() * 400, delay: 350, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' })?.finished.then(() => s.remove(), () => s.remove());
     }
   }).observe(of, { attributes: true, attributeFilter: ['open'] });
 
@@ -376,8 +414,5 @@
     if (!c.dataset.mxT) { c.dataset.mxT = '1'; c.parentElement.style.perspective = '1000px'; c.addEventListener('pointerleave', () => { const f = c.style.rotate; c.style.rotate = ''; f && anim(c, [{ rotate: f }, { rotate: '0 0 1 0deg' }], { duration: 500, easing: SPRING, fill: 'none' }); }); }
   }, { passive: true });
 
-  /* 37 · Si cambia la preferencia de movimiento, se limpian los efectos activos */
-  const tidy = () => { if (calm()) $$('.deco .mancha, .deco .ico, .content-photo, .vida-photo-gallery').forEach(el => { el.style.translate = ''; el.style.rotate = ''; }); };
-  reduce.addEventListener?.('change', tidy);
-  new MutationObserver(tidy).observe(doc, { attributes: true, attributeFilter: ['class'] });
+  /* 37 · Pausa global y pestaña oculta detienen también efectos secundarios */
 })();
