@@ -28,10 +28,6 @@
 .mx .acc svg{transition:rotate .45s var(--mx-spring),scale .45s var(--mx-spring)}
 .mx .acc:hover svg{rotate:-12deg;scale:1.2}
 
-/* Selector de niveles: halo en el nivel elegido */
-.mx .opc[aria-selected="true"] .circ{animation:mx-halo 2.6s var(--mx-ease) infinite}
-@keyframes mx-halo{0%{box-shadow:0 0 0 0 rgba(235,194,80,.55)}70%{box-shadow:0 0 0 14px rgba(235,194,80,0)}100%{box-shadow:0 0 0 0 rgba(235,194,80,0)}}
-
 /* Control deslizante de grados: brillo al arrastrar */
 .mx #grade-range{transition:filter .2s}
 .mx #grade-range:active{filter:drop-shadow(0 0 6px rgba(235,194,80,.9))}
@@ -160,6 +156,6 @@
 /* Accesibilidad */
 @media (prefers-reduced-motion:reduce){
   .mx-ind,.mx-pill,.mx-tip,.mx-bubble,.mx-dim{transition:none}
-  .mx .opc[aria-selected="true"] .circ,.mx img.mx-loading,.mx .school-whatsapp.mx-wave{animation:none}
+  .mx img.mx-loading,.mx .school-whatsapp.mx-wave{animation:none}
 }
-.motion-paused.mx .opc[aria-selected="true"] .circ,.motion-paused.mx img.mx-loading,.motion-paused.mx .school-whatsapp.mx-wave{animation:none}
+.motion-paused.mx img.mx-loading,.motion-paused.mx .school-whatsapp.mx-wave{animation:none}

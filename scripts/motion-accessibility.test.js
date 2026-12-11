@@ -18,6 +18,8 @@ test('las animaciones del sitio principal respetan la pausa y movimiento reducid
   assert.match(siteCss, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{\s*\*,\*::before,\*::after\s*\{[^}]*animation:none!important[^}]*transition:none!important[^}]*scroll-behavior:auto!important/);
   assert.match(plusCss, /@media\s*\(prefers-reduced-motion:reduce\)\s*\{[\s\S]*?@view-transition\s*\{\s*navigation:none/);
   assert.match(extraCss, /@media\s*\(prefers-reduced-motion:no-preference\)\s*\{[\s\S]*?animation-timeline:view\(\)/);
+  assert.doesNotMatch(extraCss, /mx-halo|\.opc\[aria-selected=["']true["']\].*animation:[^;}]*infinite/);
+  assert.match(siteCss, /#niveles\s+\.opc\[aria-selected=true\]\s+\.circ\{box-shadow:/);
 
   assert.match(plus, /const calm = \(\) => reduce\.matches \|\| doc\.classList\.contains\('motion-paused'\)/);
   assert.match(extra, /const calm = \(\) => reduce\.matches \|\| doc\.classList\.contains\('motion-paused'\)/);

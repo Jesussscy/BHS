@@ -195,3 +195,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 128. [x] Confirmar auditoría de dependencias fijadas en lockfile en CI #63.
 129. [x] Confirmar migración, repetibilidad, backup/restauración e integración con PostgreSQL sintético aislado en CI #63.
 130. [x] Consultar por HTTP el JS público de Vercel: responde 200 y contiene pausa/reanudación por visibilidad y fallback funcional del menú móvil; confirma que `af6fbe2` ya está desplegado. El panel de Deployments no mostró filas accesibles en esta sesión.
+
+## Checkpoints de la decimocuarta tanda
+
+131. [x] Inventariar las animaciones infinitas restantes del sitio para localizar movimiento sin señal funcional.
+132. [x] Confirmar que el nivel seleccionado ya se distingue con sombra estática en `site.css`.
+133. [x] Eliminar el halo infinito alrededor del nivel activo y sus keyframes duplicados.
+134. [x] Limpiar reglas de excepciones reduced-motion y pausa que solo aplicaban al halo eliminado.
+135. [x] Añadir regresión para impedir que regrese el pulso y conservar el indicador estático seleccionado.
+136. [x] Ejecutar la prueba focal de movimiento; pasa 1/1.
+137. [x] Ejecutar `npm test`: 68 pruebas, 67 aprobadas, 1 omitida por enlaces simbólicos no permitidos en la sesión Windows, cero fallos.
+138. [x] Ejecutar build Vercel; termina correctamente.
+139. [x] Ejecutar escáner de salida pública y revisión de sintaxis JS; pasan.
+140. [x] Ejecutar `git diff --check`; pasa. La reducción es solo visual y no afecta selección de nivel, datos ni navegación.
