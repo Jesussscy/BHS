@@ -87,6 +87,10 @@ export const handleRequest=async(req,res)=>{
  let pathname;
  try{
  const url=new URL(req.url,origin);pathname=url.pathname;
+ if(process.env.VERCEL==='1'){
+  const internalRoute=url.searchParams.getAll('__bhs_route');
+  if(internalRoute.length===1&&pathname==='/api/'+internalRoute[0])url.searchParams.delete('__bhs_route');
+ }
  const internalHealth=pathname==='/internal/health';
  if(internalHealth&&(req.method!=='GET'||!isLoopbackAddress(req.socket.remoteAddress)))fail(404,'Archivo no disponible.');
  if(internalHealth)pathname='/api/health';
