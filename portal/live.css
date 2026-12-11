@@ -346,3 +346,55 @@ button{position:relative;isolation:isolate;overflow:hidden}
  .portal-app-main>.account-actions{margin:10px 0 18px}
 }
 @media(prefers-reduced-motion:reduce){.brand-stars i{animation:none}}
+
+/* Campus: lectura clara, navegación compacta y controles cómodos en móvil. */
+body.portal-app-page{padding:28px;background:#f5f6fa;color:#25283e}
+.portal-app-header{width:min(100%,1280px);margin-bottom:20px;border:0;border-bottom:1px solid #e3e5ef;box-shadow:none;border-radius:0;background:transparent;padding:0 0 24px}
+.portal-app-header img{width:54px;height:54px}
+.app-brand-kicker{letter-spacing:.13em;font-size:.65rem;color:#666b83;margin:0 0 4px}
+.portal-app-header h1{font-size:1.7rem;letter-spacing:-.04em}
+.app-who{margin-left:auto;padding:9px 14px;border:1px solid #e0e2ec;background:white;border-radius:30px;font-size:.85rem;overflow-wrap:anywhere}
+main.portal-app-main#contenido{width:min(100%,1280px);grid-template-columns:215px minmax(0,1fr);column-gap:32px}
+.prototype-note{font-size:.8rem;background:#eeeff8;color:#505573;border:0;border-radius:10px;padding:10px 14px;margin:0 0 16px}
+.portal-app-main>#nav{background:#fff;border:1px solid #e4e6f0;border-radius:16px;padding:10px;box-shadow:none;top:20px;gap:4px}
+.portal-app-main>#nav>button{font-size:.9rem;font-weight:600;min-height:46px;background:transparent;color:#5b6078;border:0;margin:0;padding:10px 12px;box-shadow:none;text-decoration:none}
+.portal-app-main>#nav>button::before{display:none}
+.portal-app-main>#nav>button:hover{background:#f3f3fa;color:#282470}
+.portal-app-main>#nav>button[aria-current="page"]{background:#29266c;color:white;box-shadow:none;text-decoration:none}
+.account-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;border:0;background:transparent;padding:0;margin-bottom:20px}
+.account-actions>button{margin:0;min-height:40px;font-size:.8rem;border:1px solid #dcdeeb;background:white;color:#41465f;padding:8px 13px;border-radius:9px}
+.account-actions>button:last-child{margin-left:auto}
+#view{min-width:0}
+#view>h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.04em;margin-bottom:20px}
+#view h3{font-size:1.08rem;letter-spacing:-.02em}
+.dashboard-panel,.dashboard-panel:nth-child(2){border:1px solid #e3e5ef;border-radius:16px;background:white;color:#25283e;padding:22px;box-shadow:0 4px 16px #1b195004}
+.dashboard-panel:nth-child(2) :is(h3,h4,p,small){color:inherit}
+.dashboard-panel:nth-child(2) button,.dashboard-panel button{background:#f0eff9;color:#302b7b;border-radius:9px;font-weight:600;padding:9px 13px;font-size:.85rem}
+.dashboard-panel>h3,.dashboard-panel:nth-child(2)>h3{border-color:#eceef5}
+.portal-state-empty{background:#f7f8fc;border:1px dashed #d9ddea;color:#626880;border-radius:10px;font-size:.9rem;line-height:1.65}
+.assignment-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.assignment-links article{margin:0;padding:20px;border:1px solid #e2e5ef;border-radius:14px;min-width:0;box-shadow:none}
+.assignment-links article h3{margin:0 0 8px}.assignment-links article p{color:#626880;font-size:.9rem}
+button,input,select,textarea{max-width:100%}input,select,textarea{border-color:#cbd0e0;border-radius:9px;min-height:46px}
+input:focus,select:focus,textarea:focus{border-color:#5048a1;box-shadow:0 0 0 3px #5048a112}
+.record-pagination{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.85rem}
+@media(max-width:900px){
+ body.portal-app-page{padding:20px}
+ main.portal-app-main#contenido{display:block}
+ .portal-app-main>#nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;margin:0 0 16px}
+ .portal-app-main>#nav>button{justify-content:center;flex:none;min-width:0;padding:11px 8px;font-size:.82rem;text-align:center}
+ .portal-app-main>.account-actions{margin:0 0 20px}
+}
+@media(max-width:540px){
+ body.portal-app-page{padding:16px 12px 32px}
+ .portal-app-header{gap:10px;flex-wrap:wrap;padding-bottom:16px;margin-bottom:14px}
+ .portal-app-header img{width:44px;height:44px}.portal-app-header h1{font-size:1.4rem}
+ .app-who{width:100%;margin:2px 0 0;border:0;border-radius:8px;padding:7px 10px;background:#eaeaf4}
+ .prototype-note{font-size:.73rem;line-height:1.5;padding:10px}
+ .assignment-links{grid-template-columns:1fr}
+ .dashboard-panel,.dashboard-panel:nth-child(2){padding:18px;border-radius:13px}
+ #view>form,#view>article{padding:16px}
+ #view>button{font-size:.85rem;padding:10px 12px}
+ .account-actions{gap:6px}.account-actions>button{font-size:.75rem;padding:7px 10px}
+ .record-pagination>button{flex:1}.record-pagination>p{flex-basis:100%}
+}
