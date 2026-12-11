@@ -13,9 +13,38 @@ if (-not $ConfirmSyntheticDatabase) {
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   throw 'Docker CLI no está instalado.'
 }
+if (-not [string]::IsNullOrWhiteSpace($env:DOCKER_HOST) -or -not [string]::IsNullOrWhiteSpace($env:DOCKER_CONTEXT) -or -not [string]::IsNullOrWhiteSpace($env:COMPOSE_PROJECT_NAME)) {
+  throw 'No se admiten DOCKER_HOST, DOCKER_CONTEXT ni COMPOSE_PROJECT_NAME en este ensayo local.'
+}
+$dockerContext = (& docker context show 2>$null | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($dockerContext)) {
+  throw 'No se pudo identificar el contexto Docker.'
+}
+$contextJson = (& docker context inspect $dockerContext 2>$null | Out-String)
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo comprobar el destino del contexto Docker.' }
+try { $contextDetails = @(ConvertFrom-Json -InputObject $contextJson -ErrorAction Stop) }
+catch { throw 'La descripción del contexto Docker no tiene el formato esperado.' }
+if ($contextDetails.Count -ne 1 -or -not $contextDetails[0].Endpoints.docker.Host) {
+  throw 'El contexto Docker no declara exactamente un endpoint utilizable.'
+}
+$dockerHost = [string]$contextDetails[0].Endpoints.docker.Host
+if ($dockerHost -notmatch '^(?:npipe:|unix://)') {
+  throw 'El ensayo solo admite un socket Docker local; se rechaza cualquier endpoint TCP/SSH/remoto.'
+}
 docker info --format '{{.ServerVersion}}' *> $null
 if ($LASTEXITCODE -ne 0) {
   throw 'El daemon Docker no está disponible.'
+}
+
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$composeFile = Join-Path $projectRoot 'compose.yaml'
+$projectName = (Split-Path -Leaf $projectRoot).ToLowerInvariant() -replace '[^a-z0-9_-]', ''
+if ([string]::IsNullOrWhiteSpace($projectName) -or $projectName -notmatch '^[a-z0-9]') { $projectName = 'bhs-' + $projectName }
+if (-not (Test-Path -LiteralPath $composeFile -PathType Leaf)) {
+  throw 'No se encuentra el compose.yaml del repositorio.'
+}
+if (-not [IO.Path]::IsPathRooted($BackupDirectory)) {
+  $BackupDirectory = Join-Path $projectRoot $BackupDirectory
 }
 
 $backupId = (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N')
@@ -31,7 +60,7 @@ $countsSql = "SELECT (SELECT count(*) FROM schema_migrations),(SELECT count(*) F
 
 function Invoke-Compose {
   param([Parameter(Mandatory = $true)][string[]]$Arguments)
-  & docker compose @Arguments
+  & docker compose --project-name $projectName --file $composeFile @Arguments
   if ($LASTEXITCODE -ne 0) {
     throw "Falló docker compose: $($Arguments -join ' ')"
   }
@@ -39,7 +68,7 @@ function Invoke-Compose {
 
 function Get-DatabaseCounts {
   param([Parameter(Mandatory = $true)][string]$DatabaseName)
-  $result = & docker compose exec -T database psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U bhs -d $DatabaseName -c $countsSql 2>&1
+  $result = & docker compose --project-name $projectName --file $composeFile exec -T database psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U bhs -d $DatabaseName -c $countsSql 2>&1
   if ($LASTEXITCODE -ne 0) {
     throw "No se pudieron consultar los conteos de $DatabaseName."
   }
@@ -93,7 +122,7 @@ try {
   }
 } finally {
   if ($containerDumpMayExist) {
-    & docker compose exec -T database rm -f $containerDumpPath *> $null
+    & docker compose --project-name $projectName --file $composeFile exec -T database rm -f $containerDumpPath *> $null
     if ($LASTEXITCODE -ne 0) {
       Write-Warning 'No se pudo eliminar el dump temporal del contenedor.'
     }

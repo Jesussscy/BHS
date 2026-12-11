@@ -114,10 +114,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 108. Ambos archivos JS de guard/prueba pasan `node --check` y `git diff --check`.
 109. Se mantienen fuera de este lote los cambios paralelos a `PORTAL-BHS-PROGRESO.md` y `portal/live.js`; no se mezclan en el commit de seguridad.
 110. Cierre del lote 101–110: el ejemplo Nginx y el test automático conservan protecciones contra ráfagas de login y solicitudes lentas/grandes, además de HSTS.
+111. Revisión de recuperación encontró que el script PowerShell dependía del directorio actual y contexto Docker seleccionados por el operador; una variable o un contexto remoto podía apuntar comandos a otro stack.
+112. El ensayo ahora rechaza `DOCKER_HOST`, `DOCKER_CONTEXT` y `COMPOSE_PROJECT_NAME`, e inspecciona el endpoint del contexto activo.
+113. Solo admite sockets Docker locales `npipe:` o `unix://`; endpoints TCP/SSH/remotos o contextos con endpoint ausente se rechazan antes del dump.
+114. Todas las operaciones Compose fijan archivo y nombre de proyecto derivados del checkout; una ruta relativa de respaldo se resuelve desde la raíz del repo.
+115. `NODE-POSTGRES.md` documenta los nuevos límites de contexto, el alcance sintético y que los dumps siguen siendo sin cifrar.
+116. El test de configuración de contenedor/recuperación pasa 4/4 y comprueba rechazo de overrides/contexto remoto y uso del Compose del repo.
+117. Parser PowerShell acepta el script y la inspección de solo lectura del contexto local `desktop-linux` confirma endpoint `npipe:`.
+118. Suite completa compartida pasa 55/55, sin fallos, cancelaciones ni omisiones.
+119. Docker daemon sigue ausente; no se ejecutó el script, no se generó dump y no se creó ni restauró ninguna base.
+120. Cierre del lote 111–120: se redujo riesgo de seleccionar por accidente otro proyecto/daemon al probar restauración; el ensayo continúa limitado a datos sintéticos locales y no cifra datos.
 
 ## Verificación ejecutada
 
-- `npm test`: 53/53 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. Las regresiones fijan el healthcheck de PostgreSQL CI y los límites de Nginx.
+- `npm test`: 55/55 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destino local del ensayo de respaldo.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
