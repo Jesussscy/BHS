@@ -194,10 +194,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 188. `npm test` pasa 63/63 en Node 26.13.1 sin fallos, cancelaciones ni omisiones.
 189. Build Vercel, guard de salida y `git diff --check` pasan.
 190. Cierre del lote 181–190: regresiones CSP detectan relajaciones de scripts y conexiones; no se consultó ni modificó configuración remota.
+191. Hallazgo: el guard público rechazaba rutas/extensiones sensibles pero no buscaba material de credenciales insertado dentro de contenido web válido.
+192. `check-public-output.js` analiza solo extensiones textuales publicables (HTML, JS, CSS, JSON, TXT, XML, SVG y webmanifest).
+193. El detector busca marcadores de claves privadas PEM y URLs PostgreSQL con usuario/contraseña.
+194. También busca formatos de alta confianza comunes de AWS, GitHub, Google API, Slack y Stripe live.
+195. Los fallos reportan únicamente ruta del archivo y etiqueta de patrón; no incluyen el texto coincidente.
+196. Añadido test que inserta una URL de conexión sintética y comprueba que se detecta sin filtrar su valor en el diagnóstico.
+197. La suite focal de publicación pasa 7/7; sintaxis Node y `git diff --check` pasan.
+198. Suite completa pasa 64/64 en Node 26.13.1; build Vercel y guard de salida pasan con todos los archivos actuales.
+199. El escaneo es heurístico y no sustituye Gitleaks/DLP/corpus de secretos; no detecta credenciales arbitrarias sin patrones conocidos.
+200. Cierre del lote 191–200: una credencial común incrustada en un asset textual ahora falla el build/CI sin aparecer en los logs.
 
 ## Verificación ejecutada
 
-- `npm test`: 63/63 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye guardas del rewrite, límites y headers Node/Nginx, preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. Las regresiones fijan healthcheck de PostgreSQL CI y destinos locales/confirmados de operaciones de base.
+- `npm test`: 64/64 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye guardas del rewrite, límites y headers Node/Nginx, preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, escaneo heurístico de secretos comunes en contenido público, guards de salida, CI, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. El escaneo textual detecta patrones conocidos de alta confianza y no es DLP exhaustivo.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.

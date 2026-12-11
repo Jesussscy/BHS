@@ -43,6 +43,16 @@ test('El chequeo rechaza archivos del prototipo heredado o no autorizados en el 
   });
 });
 
+test('El chequeo detecta credenciales de alta confianza en contenido sin imprimir sus valores', async () => {
+  await fixture(async (root, output) => {
+    const secret = 'postgres://synthetic-user:synthetic-password@db.example.test:5432/bhs';
+    await writeFile(path.join(output, 'index.html'), `<script>const connection = '${secret}'</script>`);
+    const failures = await inspectPublicOutput(root, output);
+    assert.ok(failures.some(item => item.includes('index.html: possible PostgreSQL URL credentials')));
+    assert.ok(failures.every(item => !item.includes(secret)));
+  });
+});
+
 test('El chequeo rechaza salida fuera de la raíz y dist inexistente', async () => {
   await fixture(async (root) => {
     await assert.rejects(inspectPublicOutput(root, path.join(root, '..', 'outside')), /dentro del repositorio/);
