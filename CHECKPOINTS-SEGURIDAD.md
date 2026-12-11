@@ -174,10 +174,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 168. `npm run build:vercel` y el guard de salida pública pasan; los límites solo afectan API Node.
 169. `git diff --check` sin errores; no se abrió servidor ni se ejecutó solicitud de red.
 170. Cierre del lote 161–170: límites HTTP anti abuso de Node quedan fijados por regresión, además de los límites proxy Nginx.
+171. La configuración de headers de la alternativa Node estaba separada de los tests Vercel/Nginx y carecía de guard propio.
+172. Añadido test que asegura que la política CSP portal/API se selecciona para `/portal/*` y `/api/*`.
+173. Se fija CSP con `base-uri 'none'`, `form-action 'self'` y `frame-ancestors 'none'` para portal; el sitio también niega framing.
+174. La regresión cubre `nosniff`, `X-Frame-Options: DENY` y Referrer-Policy.
+175. La regresión exige COOP/CORP `same-origin` y `private, no-store` para portal/API.
+176. También fija `X-Robots-Tag: noindex` en API, portal y 404.
+177. Test focal pasa 1/1 y `node --check` del test pasa.
+178. `npm test` pasa 63/63 en Node 26.13.1; no hay fallos, cancelaciones ni omisiones.
+179. Build Vercel, guard público, parseo de package y `git diff --check` pasan.
+180. Cierre del lote 171–180: las políticas de seguridad del servidor Node quedan protegidas junto con las rutas de Vercel y el proxy Nginx.
 
 ## Verificación ejecutada
 
-- `npm test`: 62/62 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye guardas del rewrite, límites Node/Nginx, preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. Las regresiones fijan healthcheck de PostgreSQL CI y destinos locales/confirmados de operaciones de base.
+- `npm test`: 63/63 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye guardas del rewrite, límites y headers Node/Nginx, preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. Las regresiones fijan healthcheck de PostgreSQL CI y destinos locales/confirmados de operaciones de base.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
