@@ -27,7 +27,7 @@ En **Settings → Environment Variables**, configura para Production y Preview s
 
 Vercel proporciona `NODE_ENV`, `VERCEL` y `VERCEL_URL`. No definas `TRUSTED_PROXY_ADDRESS`, `MIGRATION_DATABASE_URL` ni secretos de bootstrap en el proyecto web. Los POST se aceptan solo desde el mismo origen HTTPS; el limitador usa la IP de cliente que Vercel entrega en `x-forwarded-for`.
 
-En Vercel agrega `SUPABASE_CA_CERT` como variable de entorno multilinea en el mismo entorno que `DATABASE_URL`, pegando el contenido completo del certificado CA descargado desde **Database Settings → SSL Configuration**. No desactives la validación TLS. Para la migración local, guarda el mismo archivo como `certs/prod-ca-2021.crt`; no agregues contraseñas ni URLs con contraseñas al repositorio.
+En Vercel agrega `SUPABASE_CA_CERT` como variable de entorno multilinea en el mismo entorno que `DATABASE_URL`, pegando el contenido completo del certificado CA descargado desde **Database Settings → SSL Configuration**. No desactives la validación TLS. Para la migración local, guarda el mismo archivo como `certs/prod-ca-2021.crt` y ejecuta `scripts/migrate-supabase.cmd` con doble clic; no agregues contraseñas ni URLs con contraseñas al repositorio.
 
 Después del despliegue, comprueba la página de inicio, `/portal/index.html` y `GET /api/health`. Un 503 en salud indica que falta conectividad, hay migraciones pendientes o los privilegios no coinciden; revisa los logs de la función y la base antes de entregar el enlace. Alinea la región de la función y la base para reducir latencia.
 
