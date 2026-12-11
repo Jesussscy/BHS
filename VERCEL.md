@@ -5,7 +5,7 @@ El sitio se publica como archivos estáticos y el Portal BHS corre como una Verc
 ## Preparar la base
 
 1. Crea una base PostgreSQL administrada con TLS. Elige una región cercana a la región de la función y habilita un pooler compatible con conexiones cortas de Node.js.
-2. Crea dos roles: uno propietario del esquema para migraciones y otro con los permisos mínimos de runtime. Sigue el apartado de aprovisionamiento de roles de `NODE-POSTGRES.md`; no uses el rol propietario como conexión de la aplicación.
+2. Crea dos roles: uno dedicado a migraciones, con `USAGE` y `CREATE` en `public`, y otro con los permisos mínimos de runtime. El rol migrador será dueño de los objetos que cree. Sigue el apartado de aprovisionamiento de roles de `NODE-POSTGRES.md`; no uses el rol propietario como conexión de la aplicación.
 3. Desde una máquina de administración confiable, ejecuta `npm run db:migrate` con `NODE_ENV=production`, `DATABASE_URL` (rol runtime) y `MIGRATION_DATABASE_URL` (rol de migración), ambas apuntando a esa misma base y usando `sslmode=verify-full`. No agregues `MIGRATION_DATABASE_URL` al entorno de Vercel.
 4. Crea el primer administrador una sola vez con `npm run db:bootstrap-admin`, usando temporalmente las dos conexiones y `BHS_BOOTSTRAP_ADMIN_NAME`, `BHS_BOOTSTRAP_ADMIN_EMAIL` y `BHS_BOOTSTRAP_ADMIN_PASSWORD`. Usa un correo real del administrador y una contraseña única; elimina las variables temporales al terminar.
 
