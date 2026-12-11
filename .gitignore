@@ -1,4 +1,5 @@
 .vercel
+certs/prod-ca-2021.crt
 dist/
 .env*
 !.env.example
