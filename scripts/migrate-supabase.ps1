@@ -4,7 +4,7 @@ $poolerHost = 'aws-1-us-west-2.pooler.supabase.com'
 $projectRef = 'simckengherkqfnzxxmw'
 $managedVariables = @(
   'NODE_ENV', 'DB_POOL_MAX', 'DATABASE_URL', 'MIGRATION_DATABASE_URL',
-  'BHS_BOOTSTRAP_ADMIN_NAME', 'BHS_BOOTSTRAP_ADMIN_EMAIL', 'BHS_BOOTSTRAP_ADMIN_PASSWORD'
+  'SUPABASE_CA_CERT', 'BHS_BOOTSTRAP_ADMIN_NAME', 'BHS_BOOTSTRAP_ADMIN_EMAIL', 'BHS_BOOTSTRAP_ADMIN_PASSWORD'
 )
 $previousVariables = @{}
 foreach ($name in $managedVariables) {
@@ -34,6 +34,9 @@ $adminPassword = $null
 $exitCode = 0
 try {
   Set-Location $projectRoot
+  $caPath = Join-Path $projectRoot 'certs/prod-ca-2021.crt'
+  if (-not (Test-Path -LiteralPath $caPath -PathType Leaf)) { throw 'Falta certs/prod-ca-2021.crt. Descarga el certificado CA desde Supabase Database Settings > SSL Configuration.' }
+  $env:SUPABASE_CA_CERT = [IO.File]::ReadAllText($caPath)
   Write-Host 'Introduce las contraseñas de bhs_runtime y bhs_migrator. No aparecerán en pantalla ni se guardarán en .env.'
   $runtimePassword = Read-SecretText 'Contraseña de bhs_runtime'
   $migratorPassword = Read-SecretText 'Contraseña de bhs_migrator'

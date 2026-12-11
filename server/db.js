@@ -13,7 +13,16 @@ export function createDbPool(connectionString,variableName='DATABASE_URL'){
  const localDatabase=isLoopbackDatabase(databaseUrl);
  const sslModes=databaseUrl.searchParams.getAll('sslmode');
  if(!localDatabase&&(sslModes.length!==1||sslModes[0]!=='verify-full'))throw new Error(`${variableName} remoto requiere un único sslmode=verify-full para verificar certificado y nombre del servidor.`);
- const pool=new pg.Pool({connectionString,max:poolMax,scramMaxIterations:100_000,connectionTimeoutMillis:5000,statement_timeout:15000,lock_timeout:5000,idle_in_transaction_session_timeout:30000});
+ let ssl;
+ if(!localDatabase){
+  const ca=process.env.SUPABASE_CA_CERT;
+  if(typeof ca!=='string'||!ca.includes('-----BEGIN CERTIFICATE-----')||!ca.includes('-----END CERTIFICATE-----'))throw new Error('SUPABASE_CA_CERT debe contener el certificado CA PEM de Supabase para validar TLS.');
+  // node-postgres lets sslmode in the URL override the ssl object, so validate it above
+  // and remove it before passing the CA and strict hostname verification to Node TLS.
+  databaseUrl.searchParams.delete('sslmode');
+  ssl={ca,rejectUnauthorized:true};
+ }
+ const pool=new pg.Pool({connectionString:databaseUrl.toString(),ssl,max:poolMax,scramMaxIterations:100_000,connectionTimeoutMillis:5000,statement_timeout:15000,lock_timeout:5000,idle_in_transaction_session_timeout:30000});
  pool.on('error',()=>console.error('Conexión PostgreSQL interrumpida.'));
  return pool;
 }
