@@ -156,3 +156,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 98. [x] Añadir regresión que protege las reglas CSS y la cancelación de WAAPI frente a preferencias del sistema y la pausa manual.
 99. [x] Ejecutar la prueba focal (3/3) y la suite completa (66 pasan, 1 omitida por entorno, 0 fallos).
 100. [x] Repetir build Vercel, escáner de salida pública y `git diff --check`; todo pasa. La prueba solo protege el comportamiento existente, sin cambiar movimiento ni datos del portal.
+
+## Checkpoints de la undécima tanda
+
+101. [x] Revisar por separado los tres controladores de movimiento del sitio público para que respeten `prefers-reduced-motion` y la pausa manual.
+102. [x] Añadir una regresión que verifica las reglas globales CSS de movimiento reducido y pausa.
+103. [x] Comprobar que las transiciones de página se desactivan con movimiento reducido.
+104. [x] Comprobar que los efectos de scroll se habilitan solo cuando el usuario permite movimiento.
+105. [x] Proteger el wrapper WAAPI para que no cree animaciones cuando el sistema o el usuario piden pausa.
+106. [x] Verificar que el botón de pausa de la galería sincroniza cambios en la preferencia del sistema y en la pausa global.
+107. [x] Ejecutar la prueba focal nueva; pasa 1/1.
+108. [x] Ejecutar `npm test`: 68 tests, 67 pasan, uno omitido por limitación de enlaces simbólicos de Windows, cero fallos.
+109. [x] Ejecutar `npm run build:vercel` y `node scripts/check-public-output.js`; build correcto y sin rutas privadas ni tipos de archivos sensibles.
+110. [x] Ejecutar `git diff --check`; pasa. Esta tanda añade cobertura de regresión, sin cambiar datos ni secretos.
