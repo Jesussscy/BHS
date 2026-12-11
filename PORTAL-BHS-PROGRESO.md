@@ -63,14 +63,28 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 39. [x] Confirmar que las búsquedas no cambiaron datos persistidos y que no se generaron acciones administrativas.
 40. [x] Cerrar la cuarta tanda: `npm test` pasa 45/45; `node --check server/integration.test.js`, build Vercel, inspección de salida pública y `git diff --check` pasan.
 
+## Checkpoints de la quinta tanda
+
+41. [x] Validar el árbol local vigente en ese momento: `npm test` pasa 46/46, incluidas las pruebas nuevas del guard Nginx.
+42. [x] Repetir build de Vercel, inspección de salida pública, guard Nginx y `git diff --check`; todos pasan.
+43. [x] Verificar GitHub Actions run #50 para `589c507`: todos los pasos del workflow completan y el job backend queda en Success (1m31s).
+44. [x] Abrir el log de integración del run #50: migración, restauración y suite PostgreSQL aislada pasan; el escenario de integración (sesiones, CSRF, privacidad de entregas y aislamiento entre usuarios) termina 1/1 sin fallos.
+45. [x] Probar el control de movimiento de la interfaz desplegada: alterna pausa/reanudación, cambia su estado accesible y queda restaurado.
+46. [x] Confirmar en el navegador que la preferencia del sistema no solicita movimiento reducido y revisar en el código activo la adaptación de CSS/WAAPI a `prefers-reduced-motion`.
+47. [x] Abrir el formulario ficticio de tarea con viewport 320×800: ancho 257 px dentro del documento de 305 px, sin overflow; campos y acciones tienen al menos 48 px de alto.
+48. [x] Verificar que el formulario expone etiquetas, selector de estudiante sintético y acciones en el árbol accesible; cancelar no guarda y regresar a Inicio.
+49. [x] Restaurar el ancho natural del navegador (743 px) y dejar el panel en Inicio, con el control de movimiento en estado normal.
+50. [x] Cerrar la quinta tanda sobre el árbol actual: `npm test` pasa 48/48; build Vercel, inspección pública, guard Nginx, sintaxis de integración y `git diff --check` pasan. Los cambios de usuario y sus nuevos tests quedan fuera del commit.
+
 ## Pendiente
 
-- Completar recorridos de docente, acudiente, coordinación y tesorería en la interfaz de navegador con sus propias cuentas, incluida prueba explícita de permisos denegados. CI sí prueba los permisos API de los seis roles; no se insistió en logins de navegador que ya habían fallado para no activar el rate limit ni modificar claves.
-- Probar escrituras CRUD, entregas, confirmación de lectura, CSV, cambios de usuario/asignaciones y ciclo de solicitudes de privacidad en una base de integración sintética aislada, con limpieza verificada.
+- Completar recorridos de docente, acudiente, coordinación y tesorería en la interfaz de navegador con sus propias cuentas. CI prueba permisos API y aislamiento de los seis roles; no se reutilizaron ni modificaron contraseñas para intentar inicios de sesión que previamente fallaron.
+- Ampliar el recorrido visual de formularios, CSV, confirmación de lectura, asignaciones y privacidad. La integración PostgreSQL sintética de CI cubre escrituras, entregas, lectura, cambios de usuario/asignación, pagos y privacidad con limpieza; no se escribió ni borró información del despliegue Vercel.
 - La integración local no se ejecutó: `.env` no tiene autorización `BHS_ALLOW_INTEGRATION_MUTATIONS=1` ni `MIGRATION_DATABASE_URL` distinta; Docker no está disponible. No se debe apuntar la suite mutante a producción.
-- Revisar uso por teclado/lector de pantalla, contraste de cada estado, consola, errores de red, diálogos, formularios y recuperación de errores.
-- Medir las vistas principales, formularios y tablas en todos los anchos indicados, teclado virtual/orientación/zoom; tomar evidencia móvil tras las mejoras.
-- No iniciar la ronda adicional de animaciones hasta completar las pruebas y correcciones funcionales/móviles del portal.
+- Completar la revisión exhaustiva con lector de pantalla, contraste de cada estado, consola/errores de red, diálogos, recuperación de errores, teclado virtual, orientación y ampliación de texto.
+- Completar inspección visual de las seis interfaces de rol en varios tamaños. El panel admin y los módulos sintéticos se han recorrido; faltan sesiones gráficas independientes de otros roles.
+- Ejecutar la integración mutante local solo con una base sintética aislada y guardas de entorno adecuadas; CI ya la ejecuta en contenedores desechables.
+- Extender la revisión de animaciones a flujos de carga, error, avisos, diálogos y cambio de módulo, incluyendo una prueba automatizada de movimiento reducido.
 - Al incluir la nueva prueba de Nginx, la suite pasó a 35 tests; el primero falló porque el test no sustituía un bloque CRLF. Tras corregirlo, `npm test` pasó 35/35 y build/chequeo de salida volvieron a pasar.
 
 ## Notas de integridad del repositorio
