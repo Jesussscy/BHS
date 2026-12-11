@@ -94,10 +94,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 88. `node --check` de los archivos JS revisados y el parseo JSON de `vercel.json` pasan.
 89. `git diff --check` no reporta errores; Docker daemon no está disponible y no se ejecutaron contenedores ni integración PostgreSQL local.
 90. Cierre del lote 81–90: healthcheck de CI corregido y protegido por regresión. El resultado del workflow remoto aún debe observarse en GitHub Actions.
+91. Hallazgo: el guard de artefactos revisaba secretos/rutas privadas, pero no rechazaba archivos del prototipo obsoleto agregados dentro de `dist/portal/`.
+92. Definida una allowlist de rutas públicas exacta para los archivos del portal Node activo; el guard rechaza archivos extra y subdirectorios nuevos dentro de `portal/`.
+93. Añadida regresión que acepta el `portal/index.html` activo y falla al insertar `portal/portal.js` del prototipo localStorage.
+94. Test focal de publicación pasa 4/4, incluyendo el rechazo de archivo legado/no autorizado.
+95. `npm test` pasa 50/50 tras añadir el guard de portal; no hay fallos, omisiones ni pruebas canceladas.
+96. `npm run build:vercel` reconstruye la salida con éxito.
+97. `node scripts/check-public-output.js` acepta el build actual, cuyo contenido de portal coincide con la allowlist y excluye archivos heredados.
+98. `node scripts/check-nginx-config.js` conserva las validaciones de proxy y TLS.
+99. Sintaxis Node de ambos archivos del guard y `git diff --check` pasan; el cambio ajeno `PORTAL-BHS-PROGRESO.md` permanece sin incluir.
+100. Cierre del lote 91–100: el CI/build ahora previene publicar por accidente el prototipo de autenticación local y service worker heredado dentro del portal activo.
 
 ## Verificación ejecutada
 
-- `npm test`: 49/49 unitarias pasan en Node 26.13.1, incluidos retiro de service worker legado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. La regresión del healthcheck asegura que el usuario/base configurados en PostgreSQL CI coincidan.
+- `npm test`: 50/50 unitarias pasan en Node 26.13.1, incluidos retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. La regresión del healthcheck asegura que el usuario/base configurados en PostgreSQL CI coincidan.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.

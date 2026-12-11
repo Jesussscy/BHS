@@ -6,6 +6,12 @@ import { pathToFileURL } from 'node:url';
 const forbiddenDirectory = /^(?:server|scripts|supabase|certs|\.git|\.vercel|_backup_pre_animaciones|_to_delete|backups)$/i;
 const forbiddenFile = /(?:^\.env(?:\..*)?$|\.(?:pem|key|p12|pfx|sql|dump|backup|pgdump|tar|bundle|bak|log|md)$)/i;
 const forbiddenExtensions = new Set(['.pem','.key','.p12','.pfx','.sql','.dump','.backup','.pgdump','.tar','.bundle','.bak','.log','.md']);
+const publicPortalFiles = new Set([
+  'portal/academic-fields.js','portal/app.html','portal/file-protocol.js','portal/grades-view.js',
+  'portal/index.html','portal/live-motion.js','portal/live-theme.css','portal/live.css','portal/live.js',
+  'portal/manage-users.js','portal/not-found.html','portal/portal-fonts.css','portal/privacy-requests.js',
+  'portal/retire-legacy-service-worker.js',
+]);
 
 export async function inspectPublicOutput(root, output) {
   root = path.resolve(root);
@@ -24,12 +30,14 @@ export async function inspectPublicOutput(root, output) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const fullPath = path.join(directory, entry.name);
       const relative = path.relative(output, fullPath);
+      const publicPath = relative.split(path.sep).join('/');
       const info = await lstat(fullPath);
       if (info.isSymbolicLink()) {
         failures.push(`${relative}: symbolic link`);
         continue;
       }
       if (entry.isDirectory()) {
+        if (publicPath.startsWith('portal/')) failures.push(`${publicPath}: unexpected portal directory`);
         if (forbiddenDirectory.test(entry.name)) failures.push(`${relative}: private directory`);
         else await inspect(fullPath);
         continue;
@@ -40,6 +48,9 @@ export async function inspectPublicOutput(root, output) {
       }
       if (forbiddenFile.test(entry.name) || forbiddenExtensions.has(path.extname(entry.name).toLowerCase())) {
         failures.push(`${relative}: private file type`);
+      }
+      if (publicPath.startsWith('portal/') && !publicPortalFiles.has(publicPath)) {
+        failures.push(`${publicPath}: portal file is not in the active publication allowlist`);
       }
     }
   }

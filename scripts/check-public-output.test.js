@@ -32,6 +32,17 @@ test('El chequeo rechaza directorios con código fuente privado y utilidades int
   });
 });
 
+test('El chequeo rechaza archivos del prototipo heredado o no autorizados en el portal público', async () => {
+  await fixture(async (root, output) => {
+    await mkdir(path.join(output, 'portal'));
+    await writeFile(path.join(output, 'portal', 'index.html'), '<main>portal activo</main>');
+    assert.deepEqual(await inspectPublicOutput(root, output), []);
+
+    await writeFile(path.join(output, 'portal', 'portal.js'), 'localStorage prototype');
+    assert.ok((await inspectPublicOutput(root, output)).some(item => item.includes('portal/portal.js: portal file is not in the active publication allowlist')));
+  });
+});
+
 test('El chequeo rechaza salida fuera de la raíz y dist inexistente', async () => {
   await fixture(async (root) => {
     await assert.rejects(inspectPublicOutput(root, path.join(root, '..', 'outside')), /dentro del repositorio/);
