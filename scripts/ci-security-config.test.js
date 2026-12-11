@@ -12,6 +12,13 @@ test('CI usa solo permisos de lectura y no expone triggers privilegiados', () =>
   assert.doesNotMatch(workflow, /contents:\s*write/);
 });
 
+test('El healthcheck de PostgreSQL usa la identidad y base declaradas para el servicio CI', () => {
+  assert.match(workflow, /POSTGRES_USER:\s*bhs_admin/);
+  assert.match(workflow, /POSTGRES_DB:\s*bhs/);
+  assert.match(workflow, /--health-cmd\s+"pg_isready -U bhs_admin -d bhs"/);
+  assert.doesNotMatch(workflow, /--health-cmd\s+"pg_isready -U bhs -d bhs"/);
+});
+
 test('Acciones externas van fijadas por SHA y CI mantiene audit completo', () => {
   const actions = [...workflow.matchAll(/^\s+uses:\s+([^\s#]+)(?:\s+#.*)?$/gm)].map(match => match[1]);
   assert.ok(actions.length >= 2);

@@ -84,10 +84,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 78. Suite completa pasa 48/48; build Vercel incluye el módulo de retirada y no copia `sw.js`; guards de salida y Nginx pasan.
 79. Eliminada de Vercel la regla de headers para `/portal/sw.js`, ruta legacy no publicada; test de configuración afirma que no vuelva.
 80. Lote 71–80 verificado: `npm test` 48/48, build y guards pasan; `dist` contiene el retiro del worker y no contiene `sw.js` legado.
+81. La revisión del workflow encontró que PostgreSQL CI declara `POSTGRES_USER=bhs_admin`, pero su healthcheck consultaba con `bhs`; ese desajuste podía mantener el servicio no saludable y bloquear todas las etapas dependientes.
+82. Corregido el healthcheck a `pg_isready -U bhs_admin -d bhs`, consistente con las credenciales y base declaradas para el servicio sintético.
+83. El test de configuración de CI ahora afirma la coincidencia de usuario/base entre servicio y healthcheck, y rechaza expresamente la identidad anterior.
+84. `npm test` pasa 49/49, incluido el nuevo control de coherencia del healthcheck; ninguna prueba falla ni queda omitida.
+85. El test focal `scripts/ci-security-config.test.js` pasa y detecta el contrato esperado de identidad del servicio PostgreSQL.
+86. `npm run build:vercel` pasa tras los cambios; los archivos publicados continúan pasando el guard de salida pública.
+87. `node scripts/check-nginx-config.js` confirma que el ajuste exclusivo de CI no debilitó los controles del proxy.
+88. `node --check` de los archivos JS revisados y el parseo JSON de `vercel.json` pasan.
+89. `git diff --check` no reporta errores; Docker daemon no está disponible y no se ejecutaron contenedores ni integración PostgreSQL local.
+90. Cierre del lote 81–90: healthcheck de CI corregido y protegido por regresión. El resultado del workflow remoto aún debe observarse en GitHub Actions.
 
 ## Verificación ejecutada
 
-- `npm test`: 48/48 unitarias pasan en Node 26.13.1, incluidos retiro de service worker legado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose.
+- `npm test`: 49/49 unitarias pasan en Node 26.13.1, incluidos retiro de service worker legado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. La regresión del healthcheck asegura que el usuario/base configurados en PostgreSQL CI coincidan.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
@@ -95,7 +105,7 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 - `vercel.json`: parsea como JSON.
 - Audits npm del 11 de diciembre de 2026: `npm audit --audit-level=moderate` y `npm audit --omit=dev --audit-level=high` reportaron cero vulnerabilidades. El primer intento dio `ENOTFOUND`, pero la repetición autorizada tuvo éxito; repetir cerca de cada release porque el estado puede cambiar.
 - No se ejecutó integración PostgreSQL: requiere una base loopback sintética inicializada. Docker no está disponible con daemon operativo en esta sesión y no se inicializó ni tocó ningún volumen. El CI define una base PostgreSQL sintética, pero su workflow remoto no se verificó aquí.
-- La CI usa PostgreSQL 17 y tiene pruebas unitarias, integración, repetibilidad de migraciones, restauración sintética y `npm audit`; no se verificó aquí el resultado de un workflow remoto.
+- La CI usa PostgreSQL 17 y tiene pruebas unitarias, integración, repetibilidad de migraciones, restauración sintética y `npm audit`; se corrigió y cubrió el healthcheck del servicio PostgreSQL. No se verificó aquí el resultado de un workflow remoto.
 - Los nuevos controles HTTP de login, cookie, CSRF y readiness están codificados como integración, pero falta correrlos con PostgreSQL sintético local o CI observado.
 
 ## Hallazgos que siguen abiertos
