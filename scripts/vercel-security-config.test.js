@@ -9,9 +9,14 @@ const values = rule => Object.fromEntries((rule?.headers || []).map(({ key, valu
 
 test('Vercel mantiene encabezados globales seguros para el sitio y la API', () => {
   const global = values(getRule('/(.*)'));
-  assert.match(global['content-security-policy'] || '', /default-src 'self'/);
-  assert.match(global['content-security-policy'] || '', /script-src-attr 'none'/);
-  assert.match(global['content-security-policy'] || '', /frame-ancestors 'none'/);
+  const csp = global['content-security-policy'] || '';
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /script-src 'self'/);
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
+  assert.match(csp, /script-src-attr 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /require-trusted-types-for 'script'/);
+  assert.match(csp, /trusted-types default/);
   assert.equal(global['strict-transport-security'], 'max-age=31536000');
   assert.equal(global['x-content-type-options'], 'nosniff');
   assert.equal(global['x-frame-options'], 'DENY');
@@ -24,7 +29,11 @@ test('Vercel portal permanece privado, no indexable y con una CSP más restricti
   assert.equal(portal['x-robots-tag'], 'noindex, nofollow, noarchive');
   assert.equal(portal['cross-origin-embedder-policy'], 'require-corp');
   assert.match(portal['content-security-policy'] || '', /img-src 'self' data: blob:/);
+  assert.match(portal['content-security-policy'] || '', /connect-src 'self'/);
+  assert.doesNotMatch(portal['content-security-policy'] || '', /script-src[^;]*unsafe-inline/);
   assert.match(portal['content-security-policy'] || '', /base-uri 'none'/);
   assert.match(portal['content-security-policy'] || '', /frame-ancestors 'none'/);
+  assert.match(portal['content-security-policy'] || '', /require-trusted-types-for 'script'/);
+  assert.match(portal['content-security-policy'] || '', /trusted-types default/);
   assert.equal(getRule('/portal/sw.js'), undefined, 'La configuración no debe habilitar el service worker heredado que ya no se publica.');
 });

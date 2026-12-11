@@ -184,6 +184,16 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 178. `npm test` pasa 63/63 en Node 26.13.1; no hay fallos, cancelaciones ni omisiones.
 179. Build Vercel, guard público, parseo de package y `git diff --check` pasan.
 180. Cierre del lote 171–180: las políticas de seguridad del servidor Node quedan protegidas junto con las rutas de Vercel y el proxy Nginx.
+181. El guard Vercel verificaba CSP parcial, pero no probaba `require-trusted-types-for` ni la lista de Trusted Types.
+182. Las pruebas ahora fijan Trusted Types `default` y `require-trusted-types-for 'script'` para la política global.
+183. Se exige `script-src 'self'` y se rechaza `unsafe-inline` en fuentes de script globales.
+184. La política portal también debe autorizar solo `connect-src 'self'`.
+185. Se rechaza `unsafe-inline` en scripts del portal y se fijan Trusted Types en su CSP.
+186. Se conservan las aserciones previas de cache privada, no indexación, `base-uri none` y `frame-ancestors none`.
+187. Tests focales Vercel pasan 2/2; sintaxis y JSON de configuración pasan.
+188. `npm test` pasa 63/63 en Node 26.13.1 sin fallos, cancelaciones ni omisiones.
+189. Build Vercel, guard de salida y `git diff --check` pasan.
+190. Cierre del lote 181–190: regresiones CSP detectan relajaciones de scripts y conexiones; no se consultó ni modificó configuración remota.
 
 ## Verificación ejecutada
 
