@@ -134,10 +134,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 128. `npm run build:vercel` y la inspección del artefacto público pasan después de añadir los tests.
 129. `node --check`, parseo de `package.json` y `git diff --check` pasan.
 130. Cierre del lote 121–130: las barreras existentes de seed quedan protegidas por CI; no se inicializó ni tocó base de datos.
+131. Revisión de scripts comerciales encontró un project ref Supabase fijo junto con un pooler regional fijo, acoplando esta copia a un destino externo previo.
+132. El script de migración ahora solicita el host regional del pooler y valida que sea un DNS terminado en `.pooler.supabase.com`.
+133. Solicita una referencia de proyecto de formato exacto (20 caracteres alfanuméricos minúsculos); el repositorio ya no contiene el ID específico anterior.
+134. Antes de pedir contraseñas o construir URLs de conexión, requiere teclear `MIGRAR <referencia exacta>`; cualquier respuesta distinta cancela.
+135. Las URLs de `bhs_runtime` y `bhs_migrator` se generan con el host/ref ingresados; las credenciales continúan fuera de consola/repositorio.
+136. `VERCEL.md` explica el nuevo flujo de confirmación y pide verificar el destino en el panel del proveedor.
+137. Tests focales de destino migración pasan 2/2; búsqueda por el project ref anterior no encuentra coincidencias.
+138. Parser PowerShell confirma sintaxis válida sin ejecutar la migración.
+139. `npm test` pasa 59/59; build Vercel y guard público pasan, `git diff --check` sin errores.
+140. Cierre del lote 131–140: no se contactó Supabase ni se ejecutaron migraciones; la selección accidental del proyecto fijado quedó eliminada del flujo interactivo.
 
 ## Verificación ejecutada
 
-- `npm test`: 57/57 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel, Docker/Compose y seed seguro. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destinos locales de backup/seed.
+- `npm test`: 59/59 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destinos locales/confirmados de operaciones de base.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.

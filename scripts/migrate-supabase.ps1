@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$poolerHost = 'aws-1-us-west-2.pooler.supabase.com'
-$projectRef = 'simckengherkqfnzxxmw'
+$poolerHost = $null
+$projectRef = $null
 $managedVariables = @(
   'NODE_ENV', 'DB_POOL_MAX', 'DATABASE_URL', 'MIGRATION_DATABASE_URL',
   'SUPABASE_CA_CERT', 'BHS_SETUP_DIAGNOSTICS', 'BHS_BOOTSTRAP_ADMIN_NAME', 'BHS_BOOTSTRAP_ADMIN_EMAIL', 'BHS_BOOTSTRAP_ADMIN_PASSWORD'
@@ -34,6 +34,16 @@ $adminPassword = $null
 $exitCode = 0
 try {
   Set-Location $projectRoot
+  $poolerHost = (Read-Host 'Host regional del pooler (por ejemplo, aws-1-us-west-2.pooler.supabase.com)').Trim().ToLowerInvariant()
+  if ([Uri]::CheckHostName($poolerHost) -ne [UriHostNameType]::Dns -or $poolerHost -notmatch '\.pooler\.supabase\.com$') {
+    throw 'El host debe ser un nombre DNS del pooler Supabase terminado en .pooler.supabase.com.'
+  }
+  $projectRef = (Read-Host 'Referencia exacta de 20 caracteres del proyecto Supabase').Trim()
+  if ($projectRef -notmatch '^[a-z0-9]{20}$') { throw 'La referencia del proyecto Supabase no tiene el formato esperado.' }
+  Write-Host "Destino de las migraciones: $projectRef en $poolerHost."
+  $confirmation = Read-Host "Escribe MIGRAR $projectRef para confirmar que este destino es el correcto"
+  if ($confirmation -cne "MIGRAR $projectRef") { throw 'Se canceló antes de solicitar credenciales o conectar a PostgreSQL.' }
+
   $caPath = Join-Path $projectRoot 'certs/prod-ca-2021.crt'
   if (-not (Test-Path -LiteralPath $caPath -PathType Leaf)) { throw 'Falta certs/prod-ca-2021.crt. Descarga el certificado CA desde Supabase Database Settings > SSL Configuration.' }
   $env:SUPABASE_CA_CERT = [IO.File]::ReadAllText($caPath)
