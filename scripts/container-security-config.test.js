@@ -23,7 +23,7 @@ test('Compose limita exposición y capacidades del contenedor', () => {
 });
 
 test('El contexto Docker excluye variables, llaves, respaldos y artefactos privados', () => {
-  for (const pattern of [/^\.env$/m, /^\.env\.\*$/m, /^certs$/m, /^\*\.pem$/m, /^\*\.key$/m, /^backups$/m, /^deploy$/m]) {
+  for (const pattern of [/^\.env$/m, /^\.env\.\*$/m, /^certs$/m, /^\*\.pem$/m, /^\*\.key$/m, /^backups$/m, /^deploy$/m, /^\*\.md$/m, /^scripts$/m]) {
     assert.match(dockerignore, pattern);
   }
 });

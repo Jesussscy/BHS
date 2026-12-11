@@ -21,11 +21,14 @@ test('El chequeo acepta archivos públicos y rechaza configuración privada', as
   });
 });
 
-test('El chequeo rechaza directorios con código fuente privado', async () => {
+test('El chequeo rechaza directorios con código fuente privado y utilidades internas', async () => {
   await fixture(async (root, output) => {
     await mkdir(path.join(output, 'server'));
     await writeFile(path.join(output, 'server', 'index.js'), 'placeholder');
     assert.ok((await inspectPublicOutput(root, output)).some(item => item.includes('server: private directory')));
+    await mkdir(path.join(output, 'scripts'));
+    await writeFile(path.join(output, 'scripts', 'migrate.js'), 'placeholder');
+    assert.ok((await inspectPublicOutput(root, output)).some(item => item.includes('scripts: private directory')));
   });
 });
 

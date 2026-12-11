@@ -552,7 +552,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.equal((await request(admin,'/api/records/tareas/1/submit?unexpected=1')).status,400);
  assert.equal((await request(admin,'/api/audit?unexpected=1')).status,400);
  assert.equal((await request(admin,'/api/audit?before=1&before=2')).status,400);
- assert.equal((await fetch(origin+'/server/db.js')).status,404);
+ for(const privatePath of ['/server/db.js','/README.md','/SEGURIDAD.md','/CHECKPOINTS-SEGURIDAD.md','/.env.example','/scripts/migrate-supabase.ps1','/.gitignore'])assert.equal((await fetch(origin+privatePath)).status,404,`${privatePath} no debe publicarse desde el servidor.`);
 
  // Earlier synthetic login checks share the loopback IP bucket. Reset only
  // that bounded test key before measuring the 50-attempt IP threshold.

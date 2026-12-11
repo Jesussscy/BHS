@@ -1,6 +1,8 @@
 .git
 .github
 .vercel
+*.md
+scripts
 .env
 .env.*
 certs

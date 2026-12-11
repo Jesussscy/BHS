@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 
-const forbiddenDirectory = /^(?:server|supabase|certs|\.git|\.vercel|_backup_pre_animaciones|_to_delete|backups)$/i;
+const forbiddenDirectory = /^(?:server|scripts|supabase|certs|\.git|\.vercel|_backup_pre_animaciones|_to_delete|backups)$/i;
 const forbiddenFile = /(?:^\.env(?:\..*)?$|\.(?:pem|key|p12|pfx|sql|dump|backup|pgdump|tar|bundle|bak|log|md)$)/i;
 const forbiddenExtensions = new Set(['.pem','.key','.p12','.pfx','.sql','.dump','.backup','.pgdump','.tar','.bundle','.bak','.log','.md']);
 

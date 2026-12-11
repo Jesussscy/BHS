@@ -64,10 +64,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 58. El nuevo archivo `scripts/container-security-config.test.js` pasa 3/3 casos; detecta la configuración Compose real sin requerir daemon Docker.
 59. Revisión final del lote: suite completa `npm test` pasa 43/43; build Vercel, guard público, guard Nginx, sintaxis de integración, parseo JSON y `git diff --check` pasan.
 60. Evidencia operativa al día: audits completos y de producción reportan cero; imagen Docker aún no construida localmente por falta de daemon y workflow remoto no observado. No se modificaron servicios ni datos reales.
+61. Configurado Dependabot semanal para el ecosistema Docker, además de npm y Actions, para que las actualizaciones de imagen lleguen como propuestas revisables. La documentación oficial de GitHub describe este flujo para Dockerfile.
+62. Añadidos tests de seguridad de CI: permisos `contents: read`, rechazo de triggers privilegiados, acciones externas fijadas por SHA y presencia de ambos audits y build container.
+63. El nuevo guard `scripts/ci-security-config.test.js` pasa 2/2 y detecta permisos de escritura o referencias de acción que no estén fijadas por SHA.
+64. El contexto Docker ahora excluye Markdown y `scripts/` no requeridos en runtime; el servidor no los sirve, y la imagen tampoco los retiene innecesariamente.
+65. Pruebas estáticas de guard CI y configuración Docker pasan 5/5 tras reducir el contexto de la imagen.
+66. La integración HTTP ahora niega expresamente endpoints de código servidor, README/reportes internos, `.env.example`, scripts y `.gitignore` en el runtime Node.
+67. El guard de artefacto Vercel ahora rechaza también el directorio `scripts/`; su prueba confirma que un script interno no puede filtrarse por inclusión accidental.
+68. Guard público, test CI, test Docker y sintaxis de integración pasan 8/8 más `node --check` tras los cambios de exposición.
+69. Suite vigente `npm test` pasa 45/45; build Vercel y chequeos públicos/Nginx pasan después del ajuste de `.dockerignore` y del guard de publicación.
+70. Cierre del lote 61–70: Dependabot actualiza también Docker; se redujo material de imagen, CI está protegido por tests y el workflow exige build no-root y audits, aún sin observar ejecución remota.
 
 ## Verificación ejecutada
 
-- `npm test`: 43/43 unitarias pasan en Node 26.13.1, incluidos los tests del guard público, Nginx, headers Vercel y configuración Docker/Compose.
+- `npm test`: 45/45 unitarias pasan en Node 26.13.1, incluidos los guards de salida, CI, Nginx, headers Vercel y configuración Docker/Compose.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
