@@ -98,8 +98,22 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 - Completar inspección visual de las seis interfaces de rol en varios tamaños. El panel admin y los módulos sintéticos se han recorrido; faltan sesiones gráficas independientes de otros roles.
 - Ejecutar la integración mutante local solo con una base sintética aislada y guardas de entorno adecuadas; CI ya la ejecuta en contenedores desechables.
 - Extender la revisión de animaciones a flujos de carga, error, avisos, diálogos y cambio de módulo, incluyendo una prueba automatizada de movimiento reducido.
+- Revisar doblemente la salida pública del proyecto para evitar módulos de movimiento obsoletos y completar una prueba automatizada del controlador de animación.
 - Al incluir la nueva prueba de Nginx, la suite pasó a 35 tests; el primero falló porque el test no sustituía un bloque CRLF. Tras corregirlo, `npm test` pasó 35/35 y build/chequeo de salida volvieron a pasar.
 
 ## Notas de integridad del repositorio
 
 Al iniciar había modificaciones locales en documentación/configuración y scripts de CI. Se dejaron intactas y no se incluyeron en los cambios propios. Antes de cada commit, revisar `git status` y agregar únicamente las rutas creadas o modificadas por esta ronda.
+
+## Checkpoints de la séptima tanda
+
+61. [x] Confirmar GitHub Actions run #53 para `8174c16`: estado Success, job backend completo en 1m38s.
+62. [x] Confirmar que Vercel sirve el control con nombre accesible estable “Animaciones del portal” y `aria-pressed` en el panel activo.
+63. [x] Probar en Vercel pausa y reanudación; los estados visuales cambian, el nombre accesible permanece y el control vuelve al estado normal.
+64. [x] Confirmar el aviso de campus demo y el contenido rotulado como ficticio en la sesión administrativa.
+65. [x] Recorrer desde la UI admin Tareas, Asistencia, Comunicados, Observaciones, Pagos, Usuarios, Auditoría, Datos personales e Inicio; todos muestran el encabezado de módulo y las lecturas reportan carga normal cuando corresponde.
+66. [x] Consultar la consola durante el recorrido; no aparecieron errores ni advertencias.
+67. [x] Revisar movimiento del portal activo: la revelación de bloques ocurre una sola vez por nodo, escalona como máximo cinco elementos, respeta `prefers-reduced-motion` y cancela Web Animations al pausar.
+68. [x] Confirmar reglas CSS para movimiento reducido y pausa global, incluyendo scroll suave desactivado.
+69. [x] Reconfirmar límites de verificación por rol: el job PostgreSQL sintético cubre roles e aislamiento; no se dispone de sesiones gráficas separadas de docente, acudiente, coordinación o tesorería para una nueva prueba manual.
+70. [x] Cerrar la séptima tanda con los hallazgos anotados; CI del commit anterior y la sesión Vercel coinciden con el artefacto vigente.
