@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { bindMotionControl } from './motion-preference.js';
 
 function fixture(stored = null, reduced = false) {
@@ -59,4 +60,21 @@ test('la preferencia del dispositivo fuerza y desactiva el control sin perder la
   assert.equal(state.control.disabled, false);
   assert.equal(state.attrs.get('aria-pressed'), 'true');
   assert.equal(state.control.textContent, 'Reanudar animaciones');
+});
+
+test('CSS y Web Animations respetan movimiento reducido y pausa manual', async () => {
+  const [css, script] = await Promise.all([
+    readFile(new URL('./live.css', import.meta.url), 'utf8'),
+    readFile(new URL('./live.js', import.meta.url), 'utf8'),
+  ]);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\*,\*::before,\*::after\{[^}]*animation-duration:\s*\.01ms!important[^}]*transition-duration:\s*\.01ms!important/);
+
+  const paused = css.match(/html\.motion-paused[^{}]*\{([^}]*)\}/);
+  assert.ok(paused, 'La pausa manual debe alcanzar todos los elementos.');
+  assert.match(paused[1], /animation:none!important/);
+  assert.match(paused[1], /transition:none!important/);
+  assert.match(script, /const calm=\(\)=>preference\.matches\|\|root\.classList\.contains\('motion-paused'\)/);
+  assert.match(script, /function stop\(\)\{if\(calm\(\)\)for\(const animation of running\)animation\.cancel\(\);\}/);
+  assert.match(script, /preference\.addEventListener\('change',stop\)/);
+  assert.match(script, /new MutationObserver\(stop\)\.observe\(root,/);
 });

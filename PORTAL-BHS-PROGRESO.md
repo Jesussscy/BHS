@@ -143,3 +143,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 88. [x] Confirmar GitHub Actions run #59 para `0cf3f4d`: Success, backend completo en 1m35s.
 89. [x] Recargar el portal de Vercel: sesión de demo, Inicio y contenido ficticio se renderizan; el endpoint público `/api/health` responde `{"ok":true}`.
 90. [x] Cerrar esta tanda de verificación. Siguen pendientes las sesiones gráficas independientes de cuatro roles, la auditoría exhaustiva de accesibilidad/estados y las pruebas visuales con preferencias de movimiento reducido.
+
+## Checkpoints de la décima tanda
+
+91. [x] Revisar los usuarios documentados para el seed: los seis roles y sus asignaciones usan cuentas `@demo.invalid` y registros sintéticos.
+92. [x] Verificar solo metadatos de configuración local: PostgreSQL está en loopback, pero faltan origen local de prueba, rol migrador separado y autorización de mutación; no se imprimieron credenciales.
+93. [x] Consultar readiness local de forma segura: PostgreSQL no responde en el tiempo límite, así que no se ejecutaron pruebas que mutan base ni inicio de sesión local.
+94. [x] Inspeccionar la sesión Vercel ya abierta: Inicio está rotulado como demo y el navegador informa `prefers-reduced-motion` desactivado.
+95. [x] Consultar la consola del portal: no hay errores ni advertencias en la sesión observada.
+96. [x] Revisar el controlador de movimiento activo: omite WAAPI en movimiento reducido/pausa y cancela las animaciones activas cuando cambia la preferencia o la clase manual.
+97. [x] Confirmar reglas CSS de movimiento reducido y pausa manual para animaciones, transiciones y scroll.
+98. [x] Añadir regresión que protege las reglas CSS y la cancelación de WAAPI frente a preferencias del sistema y la pausa manual.
+99. [x] Ejecutar la prueba focal (3/3) y la suite completa (66 pasan, 1 omitida por entorno, 0 fallos).
+100. [x] Repetir build Vercel, escáner de salida pública y `git diff --check`; todo pasa. La prueba solo protege el comportamiento existente, sin cambiar movimiento ni datos del portal.
