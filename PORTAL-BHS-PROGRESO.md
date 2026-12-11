@@ -130,3 +130,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 78. [x] Retirar del repositorio y del bundle la copia JS de movimiento sin referencias; añadir regresión para impedir su publicación accidental.
 79. [x] Ejecutar la suite final del árbol compartido, que incluye los tests locales de ruta añadidos por el usuario: 61/61 pasan; los cambios locales ajenos no se incluyeron en esta edición.
 80. [x] Repetir build Vercel, comprobación de salida pública, sintaxis y `git diff --check`; todo pasa y `dist/portal/live-motion.js` ya no se produce.
+
+## Checkpoints de la novena tanda
+
+81. [x] Revisar el estado del repositorio y preservar los commits y cambios concurrentes del usuario; los cambios de seguridad revisados se mantuvieron en sus commits separados.
+82. [x] Ejecutar la suite completa en el árbol compartido: 65 pasan, 1 queda omitida por su condición de entorno y no hay fallos.
+83. [x] Verificar sintaxis de los scripts de salida pública y CSP, además de `git diff --check`; pasan.
+84. [x] Generar la salida Vercel con `npm run build:vercel`; el build termina correctamente.
+85. [x] Revisar el artefacto con el escáner de rutas y secretos; no encuentra contenido privado ni credenciales.
+86. [x] Revisar CSP con Trusted Types y el código servido del portal activo; no se encontraron sinks de HTML dinámico en la aplicación Node del portal.
+87. [x] Publicar a `main` los commits `cf48dbc` y `0cf3f4d` después de validarlos localmente.
+88. [x] Confirmar GitHub Actions run #59 para `0cf3f4d`: Success, backend completo en 1m35s.
+89. [x] Recargar el portal de Vercel: sesión de demo, Inicio y contenido ficticio se renderizan; el endpoint público `/api/health` responde `{"ok":true}`.
+90. [x] Cerrar esta tanda de verificación. Siguen pendientes las sesiones gráficas independientes de cuatro roles, la auditoría exhaustiva de accesibilidad/estados y las pruebas visuales con preferencias de movimiento reducido.
