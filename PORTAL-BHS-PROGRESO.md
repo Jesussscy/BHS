@@ -76,6 +76,19 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 49. [x] Restaurar el ancho natural del navegador (743 px) y dejar el panel en Inicio, con el control de movimiento en estado normal.
 50. [x] Cerrar la quinta tanda sobre el árbol actual: `npm test` pasa 48/48; build Vercel, inspección pública, guard Nginx, sintaxis de integración y `git diff --check` pasan. Los cambios de usuario y sus nuevos tests quedan fuera del commit.
 
+## Checkpoints de la sexta tanda
+
+51. [x] Confirmar que el commit `08e4658` se subió a `main` y GitHub Actions run #52 completó en Success (1m40s), incluyendo `bf835d4` dentro del rango publicado.
+52. [x] Medir contraste aproximado en 35 textos/controles visibles del dashboard Vercel: mínimo calculado 4.87:1, sin elementos muestreados debajo del umbral; no sustituye una auditoría visual/automática completa.
+53. [x] Separar el control de movimiento en un módulo comprobable y darle un nombre accesible estable; `aria-pressed` refleja pausa, reanudación y preferencia del dispositivo.
+54. [x] Añadir pruebas unitarias para el nombre estable del toggle, persistencia de preferencia y movimiento reducido del sistema; las dos nuevas pruebas pasan.
+55. [x] Ejecutar la suite completa actualizada: `npm test` pasa 54/54.
+56. [x] Validar sintaxis de `portal/live.js` y `git diff --check`; pasan.
+57. [x] Ejecutar build Vercel y comprobación de salida pública; pasan.
+58. [x] Detectar que el primer build omitió `motion-preference.js`; añadir el módulo a la copia del build, la allowlist de salida y una prueba que compara imports locales de `live.js` con ambos listados.
+59. [x] Repetir build y pruebas: 54/54; `dist/portal/motion-preference.js` existe y la verificación pública lo acepta.
+60. [x] Cerrar la sexta tanda con el commit de esta mejora; el commit y su CI se registrarán en los checkpoints siguientes.
+
 ## Pendiente
 
 - Completar recorridos de docente, acudiente, coordinación y tesorería en la interfaz de navegador con sus propias cuentas. CI prueba permisos API y aislamiento de los seis roles; no se reutilizaron ni modificaron contraseñas para intentar inicios de sesión que previamente fallaron.

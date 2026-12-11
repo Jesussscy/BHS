@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { inspectPublicOutput } from './check-public-output.js';
@@ -48,4 +48,16 @@ test('El chequeo rechaza salida fuera de la raíz y dist inexistente', async () 
     await assert.rejects(inspectPublicOutput(root, path.join(root, '..', 'outside')), /dentro del repositorio/);
     await assert.rejects(inspectPublicOutput(root, path.join(root, 'missing')), /No existe dist/);
   });
+});
+
+test('El build Vercel publica los imports locales que usa live.js', async () => {
+  const live = await readFile(new URL('../portal/live.js', import.meta.url), 'utf8');
+  const builder = await readFile(new URL('./build-vercel.js', import.meta.url), 'utf8');
+  const checker = await readFile(new URL('./check-public-output.js', import.meta.url), 'utf8');
+  const imports = [...live.matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(match => match[1]);
+  assert.ok(imports.length > 0, 'live.js debe declarar módulos locales');
+  for (const file of imports) {
+    assert.ok(builder.includes(`'${file}'`), `El build debe copiar portal/${file}`);
+    assert.ok(checker.includes(`portal/${file}`), `La allowlist pública debe aceptar portal/${file}`);
+  }
 });
