@@ -53,6 +53,27 @@ test('El chequeo detecta credenciales de alta confianza en contenido sin imprimi
   });
 });
 
+test('El detector cubre familias de credenciales conocidas y redacta cada muestra', async () => {
+  await fixture(async (root, output) => {
+    const samples = [
+      ['private key','-----BEGIN PRIVATE KEY-----'],
+      ['AWS access key','AKIA1234567890ABCDEF'],
+      ['GitHub token',`ghp_${'A'.repeat(30)}`],
+      ['Google API key',`AIza${'A'.repeat(35)}`],
+      ['Slack token','xoxb-123456789012345'],
+      ['Stripe live secret',`sk_live_${'A'.repeat(20)}`],
+    ];
+    for (const [index,[,value]] of samples.entries()) {
+      await writeFile(path.join(output,`sample-${index}.js`),`const value = '${value}';`);
+    }
+    const failures = await inspectPublicOutput(root,output);
+    for (const [index,[label,value]] of samples.entries()) {
+      assert.ok(failures.some(item => item.includes(`sample-${index}.js: possible ${label}`)),label);
+      assert.ok(failures.every(item => !item.includes(value)),`El diagnóstico filtró una muestra ${label}.`);
+    }
+  });
+});
+
 test('El chequeo rechaza enlaces simbólicos que podrían sacar contenido de dist', async (t) => {
   await fixture(async (root, output) => {
     const outside = path.join(root, 'outside.txt');
