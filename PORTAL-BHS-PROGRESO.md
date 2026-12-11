@@ -182,3 +182,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 118. [x] Ejecutar sintaxis JS y prueba focal; pasan.
 119. [x] Ejecutar suite completa: 68 pruebas, 67 aprobadas, 1 omitida por enlaces simbólicos no permitidos en esta sesión Windows, cero fallos.
 120. [x] Repetir build Vercel, escáner de salida pública y `git diff --check`; pasan. No se cambió el portal desplegado, datos ni secretos. La prueba visual remota sigue pendiente por sesión vencida.
+
+## Checkpoints de la decimotercera tanda
+
+121. [x] Publicar `af6fbe2` a `main` después de validar el código y las regresiones localmente.
+122. [x] Confirmar GitHub Actions run #63 para `af6fbe2`: Success; backend concluye en 1m37s.
+123. [x] Confirmar que el paso de pruebas unitarias del workflow #63 concluyó correctamente.
+124. [x] Confirmar build e inspección del artefacto público en CI #63.
+125. [x] Confirmar chequeo de la plantilla de proxy Nginx en CI #63.
+126. [x] Confirmar compilación de contenedor de producción no-root en CI #63.
+127. [x] Confirmar auditoría de dependencias de producción en CI #63.
+128. [x] Confirmar auditoría de dependencias fijadas en lockfile en CI #63.
+129. [x] Confirmar migración, repetibilidad, backup/restauración e integración con PostgreSQL sintético aislado en CI #63.
+130. [x] Consultar por HTTP el JS público de Vercel: responde 200 y contiene pausa/reanudación por visibilidad y fallback funcional del menú móvil; confirma que `af6fbe2` ya está desplegado. El panel de Deployments no mostró filas accesibles en esta sesión.
