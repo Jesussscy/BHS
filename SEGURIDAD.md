@@ -1,10 +1,10 @@
 # Seguridad · Beverly Hills School y Portal BHS
 
-> **Estado de venta:** este documento describe medidas de defensa en el código y configuración, no acredita certificación, pentest ni operación segura. El portal sigue en demostración local y no protege datos reales; las credenciales PBKDF2 de la demo no sustituyen autenticación de servidor. Antes de producir, completar `LISTA-SALIDA-COMERCIAL.md`, `ANEXO-TRATAMIENTO-DATOS-PLANTILLA.md` y `RUNBOOK-OPERACION-SEGURA.md` y contratar revisión independiente.
+> **Estado de venta:** la implementación activa del portal es una API Node.js con PostgreSQL, sesiones del servidor y cookies protegidas. El código incluye defensas útiles, pero no demuestra una instalación productiva, operación segura, certificación ni pentest. No cargar datos reales hasta cerrar las puertas de `LISTA-SALIDA-COMERCIAL.md`, el anexo de tratamiento, el runbook, MFA obligatorio para cuentas privilegiadas, pruebas de aislamiento y una revisión independiente.
 
-Este documento resume las revisiones de seguridad del 3 de diciembre de 2026: 105 mejoras en la primera ronda y 57 en la segunda (162 en total).
+La implementación activa se describe en `NODE-POSTGRES.md`. Las secciones históricas sobre localStorage y Supabase que siguen debajo corresponden a un prototipo anterior y no son evidencia de controles del backend activo. Para el estado confirmado, ver `CHECKPOINTS-SEGURIDAD.md` y las pruebas del repositorio.
 
-> **Importante.** El Portal BHS todavía funciona en **modo demostración**: los datos viven en el navegador (localStorage). En ese modo nadie puede garantizar del todo quién ve qué, porque cualquiera puede editar su propio navegador. La protección real llega cuando se conecte **Supabase**: ahí mandan Supabase Auth y las políticas RLS de `supabase/schema.sql`, que ya quedaron listas y probadas.
+> El código conserva archivos de un prototipo localStorage/Supabase. La ruta comercial actualmente documentada usa Node/PostgreSQL. No mezclar ambos modelos al desplegar ni asumir que las políticas RLS históricas se aplican al rol runtime de Node.
 
 ## Hallazgos principales (corregidos)
 

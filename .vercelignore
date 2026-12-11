@@ -11,8 +11,12 @@ supabase
 _backup_pre_animaciones
 _to_delete
 *.tar
+*.bundle
 *.zip
 *.bak
+*.pem
+*.key
+certs
 *.log
 node_modules
 compose.yaml

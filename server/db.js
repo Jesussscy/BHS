@@ -12,6 +12,9 @@ export function createDbPool(connectionString,variableName='DATABASE_URL'){
  if(process.env.NODE_ENV==='production'){let databasePassword='';try{databasePassword=decodeURIComponent(databaseUrl.password);}catch{throw new Error(`${variableName} tiene una contraseña PostgreSQL mal codificada.`);}if(databasePassword==='bhs_local_only')throw new Error(`${variableName} no puede usar la contraseña PostgreSQL local de demostración en producción.`);}
  const localDatabase=isLoopbackDatabase(databaseUrl);
  const sslModes=databaseUrl.searchParams.getAll('sslmode');
+ for(const parameter of ['ssl','sslcert','sslkey','sslrootcert','uselibpqcompat']){
+  if(databaseUrl.searchParams.has(parameter))throw new Error(`${variableName}: parámetro TLS no permitido: ${parameter}. Usa sslmode=verify-full y SUPABASE_CA_CERT.`);
+ }
  if(!localDatabase&&(sslModes.length!==1||sslModes[0]!=='verify-full'))throw new Error(`${variableName} remoto requiere un único sslmode=verify-full para verificar certificado y nombre del servidor.`);
  let ssl;
  if(!localDatabase){

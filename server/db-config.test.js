@@ -8,7 +8,7 @@ const baseEnvironment={...process.env};
 for(const key of ['NODE_ENV','DATABASE_URL','DB_POOL_MAX'])delete baseEnvironment[key];
 
 function importDatabase(overrides={}){
- const env={...baseEnvironment,NODE_ENV:'development',DATABASE_URL:'postgres://bhs:local@localhost:5432/bhs',...overrides};
+ const env={...baseEnvironment,NODE_ENV:'development',DATABASE_URL:'postgres://bhs:local@localhost:5432/bhs',SUPABASE_CA_CERT:'-----BEGIN CERTIFICATE-----\nsynthetic-test-ca\n-----END CERTIFICATE-----',...overrides};
  return spawnSync(process.execPath,['--input-type=module','-e',"await import('./db.js')"],{cwd:serverDirectory,env,encoding:'utf8',timeout:5000});
 }
 
@@ -16,6 +16,14 @@ test('El arranque rechaza un entorno sin NODE_ENV explícito',()=>{
  const result=importDatabase({NODE_ENV:''});
  assert.notEqual(result.status,0);
  assert.match(result.stderr,/NODE_ENV debe definirse explícitamente/);
+});
+
+test('La URL no puede reemplazar el certificado CA o desactivar la verificación TLS',()=>{
+ for(const parameter of ['ssl=true','ssl=false','sslcert=x','sslkey=x','sslrootcert=x','uselibpqcompat=true']){
+  const result=importDatabase({NODE_ENV:'production',DATABASE_URL:`postgres://bhs:secret@db.example.test:5432/bhs?sslmode=verify-full&${parameter}`});
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/parámetro TLS no permitido/);
+ }
 });
 
 test('DATABASE_URL es obligatoria y solo admite esquemas PostgreSQL',()=>{

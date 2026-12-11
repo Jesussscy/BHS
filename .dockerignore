@@ -3,6 +3,9 @@
 .vercel
 .env
 .env.*
+certs
+*.pem
+*.key
 node_modules
 coverage
 backups

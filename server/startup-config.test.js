@@ -19,6 +19,7 @@ function startup(overrides={}){
   TRUSTED_PROXY_ADDRESS:'127.0.0.1',
   RATE_LIMIT_SECRET:'0123456789abcdef'.repeat(4),
   MAX_IN_FLIGHT_REQUESTS:'100',
+  SUPABASE_CA_CERT:'-----BEGIN CERTIFICATE-----\nsynthetic-test-ca\n-----END CERTIFICATE-----',
   ...overrides
  };
  return spawnSync(process.execPath,[serverFile],{cwd:fileURLToPath(new URL('..',import.meta.url)),env,encoding:'utf8',timeout:5000});

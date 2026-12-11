@@ -6,8 +6,14 @@
   "installCommand": "npm ci",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/router?__bhs_route=:path*" },
-    { "source": "/favicon.ico", "destination": "/assets/logo-beverlyhills-180.png" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api/router?__bhs_route=:path*"
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/assets/logo-beverlyhills-180.png"
+    }
   ],
   "functions": {
     "api/**/*.js": {
@@ -81,12 +87,8 @@
           "value": "noindex, nofollow, noarchive"
         },
         {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types default"
-        },
-        {
           "key": "Cache-Control",
-          "value": "private, no-cache"
+          "value": "private, no-store"
         },
         {
           "key": "Cross-Origin-Embedder-Policy",

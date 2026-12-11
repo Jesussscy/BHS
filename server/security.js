@@ -1,7 +1,11 @@
 import {randomBytes,scrypt as derive,timingSafeEqual,createHash,createHmac} from 'node:crypto';
 import {promisify} from 'node:util';
 import {hasNullByte} from './validation.js';
-const scrypt=promisify(derive);
+import {createConcurrencyGate} from './concurrency.js';
+const deriveAsync=promisify(derive);
+// Compartido por login, cambios de clave, administración y bootstrap.
+const runDerivation=createConcurrencyGate(8,24,()=>Object.assign(new Error('Servicio ocupado. Intenta de nuevo.'),{status:503,retryAfter:1}));
+const scrypt=(...args)=>runDerivation(()=>deriveAsync(...args));
 export const token=()=>randomBytes(32).toString('hex');
 export const digest=value=>createHash('sha256').update(value).digest('hex');
 // HMAC evita que una filtración de login_attempts permita probar diccionarios

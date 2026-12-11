@@ -8,6 +8,9 @@ node_modules
 _backup_pre_animaciones
 _to_delete
 *.tar
+*.bundle
+*.pem
+*.key
 *.log
 backups/
 *.dump
