@@ -44,6 +44,16 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 38. Suite actual `npm test`: 39/39; build Vercel, guard de salida pública, guard Nginx, parseo JSON de configuración y `git diff --check` completados correctamente tras estas mejoras.
 39. Revisado el alcance de rutas API y readiness: health/login son públicos de forma intencional; las demás rutas pasan por sesión, CSRF para escritura y control de rol/alcance. La salida mínima de health quedó fijada en integración, aún pendiente de ejecutar localmente con PostgreSQL sintético.
 40. Reconciliada la sección de evidencia: los audits npm sin hallazgos son históricos; el reintento actual no pudo resolver DNS. Se mantiene una puerta explícita de reejecución en runner conectado antes del release.
+41. Ampliado el login sintético de integración para afirmar token de sesión aleatorio opaco, `HttpOnly`, `SameSite=Strict`, `Path=/`, expiración de 8 h y ausencia de `Domain`; el test queda para CI PostgreSQL.
+42. Añadidas aserciones para que las respuestas de cambio de contraseña y logout borren la cookie con `Max-Age=0`, preservando `HttpOnly`/`SameSite=Strict` y sin atributo `Domain`.
+43. CI ahora audita todas las dependencias del lockfile con umbral moderado además del escaneo de producción de umbral alto; la release falla también por avisos moderados en dependencias de desarrollo.
+44. Extraída y probada la configuración de cookie por entorno: producción usa `__Host-bhs_session` y `Secure`; desarrollo usa el nombre local y no simula TLS.
+45. La integración también exige `Cache-Control: private, no-store` en readiness para evitar caché de estado operacional.
+46. `npm test` tras las pruebas de cookie: 40/40 pasan en Node 26.13.1, incluidas las modificaciones de rol presentes en el checkout.
+47. Corregida la advertencia de README: cabeceras y RLS están implementados en configuración/migraciones, pero el host efectivo no está probado y la policy RLS no sustituye el aislamiento por fila de Node.
+48. La integración cubre rechazo del login desde un Origin externo antes de procesar credenciales.
+49. La integración confirma que una escritura autenticada sin token CSRF también devuelve 403 (además del caso con token incorrecto).
+50. Cierre del lote: `npm test` 40/40, build Vercel y chequeos de salida pública/Nginx pasan; integración DB y audit npm quedan explícitamente bloqueados por servicios/red no disponibles.
 
 ## Verificación ejecutada
 

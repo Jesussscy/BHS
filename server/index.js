@@ -4,7 +4,7 @@ import {readFile,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {db} from './db.js';
-import {token,digest,privateDigest,hashPassword,verifyPassword,canWrite,modules,readableModules,validateRecord} from './security.js';
+import {token,digest,privateDigest,hashPassword,verifyPassword,canWrite,modules,readableModules,sessionCookieConfig,validateRecord} from './security.js';
 import {object,identifier,details,userInput,studentProfile,todayInBogota,hasNullByte,validPassword} from './validation.js';
 import {migrationFiles,migrationChecksum,readMigration} from './migration-files.js';
 import {createConcurrencyGate} from './concurrency.js';
@@ -38,8 +38,7 @@ const fail=(status,message,extra={})=>{throw Object.assign(new Error(message),{s
 const runLoginHash=createConcurrencyGate(8,24,()=>Object.assign(new Error('Servicio ocupado. Intenta de nuevo.'),{status:503,retryAfter:1}));
 const paginatedModules=new Set(['tareas','asistencia','comunicados','observaciones']);
 const privacyRequestTransitions={identity_check:['in_review','awaiting_information','closed'],in_review:['awaiting_information','answered','closed'],awaiting_information:['in_review','answered','closed'],answered:['closed'],closed:[]};
-const secureCookie=process.env.NODE_ENV==='production'?'; Secure':'';
-const sessionCookieName=process.env.NODE_ENV==='production'?'__Host-bhs_session':'bhs_session',sessionCookiePrefix=sessionCookieName+'=';
+const {name:sessionCookieName,secureAttribute:secureCookie}=sessionCookieConfig(process.env.NODE_ENV),sessionCookiePrefix=sessionCookieName+'=';
 const clearSessionCookie=res=>res.setHeader('Set-Cookie',`${sessionCookieName}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureCookie}`);
 async function cleanupExpiredAuthData(force=false){if(authDataCleanupPromise)return authDataCleanupPromise;if(!force&&Date.now()-lastAuthDataCleanup<60_000)return;authDataCleanupPromise=(async()=>{await db.query('WITH expired AS (SELECT key FROM login_attempts WHERE expires_at<now() ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED) DELETE FROM login_attempts attempts USING expired WHERE attempts.key=expired.key');await db.query('WITH expired AS (SELECT id_hash FROM sessions WHERE expires_at<now() ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED) DELETE FROM sessions sessions USING expired WHERE sessions.id_hash=expired.id_hash');await db.query("WITH idle AS (SELECT id_hash FROM sessions WHERE expires_at>=now() AND last_seen<now()-interval '30 minutes' ORDER BY last_seen LIMIT 1000 FOR UPDATE SKIP LOCKED) DELETE FROM sessions sessions USING idle WHERE sessions.id_hash=idle.id_hash");lastAuthDataCleanup=Date.now();})().finally(()=>{authDataCleanupPromise=null;});return authDataCleanupPromise;}
 const authDataCleanupTimer=isVercelRuntime?null:setInterval(()=>{cleanupExpiredAuthData(true).catch(error=>console.error('No se pudo limpiar datos de autenticación:',error.code||'internal'));},60_000);authDataCleanupTimer?.unref();

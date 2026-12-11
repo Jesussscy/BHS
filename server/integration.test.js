@@ -33,8 +33,11 @@ if(origin){
 
 test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas privadas',{skip:!origin},async t=>{
  assert.ok(isLocalTestOrigin(origin),'Solo se permiten pruebas contra un origen HTTP local exacto.');
+ const crossOriginLogin=await fetch(origin+'/api/auth/login',{method:'POST',headers:{Origin:'https://attacker.invalid','Content-Type':'application/json'},body:JSON.stringify({email:'nobody@demo.invalid',password:process.env.DEMO_PASSWORD})});
+ assert.equal(crossOriginLogin.status,403,'El login debe rechazar orígenes cruzados antes de procesar credenciales.');
  const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});
  assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
+ assert.equal(readiness.headers.get('cache-control'),'private, no-store','Readiness no debe quedar guardada en cachés compartidos.');
  assert.deepEqual(await readiness.json(),{ok:true},'El endpoint público de readiness no debe revelar diagnósticos ni datos operativos.');
 
  async function login(email,password=process.env.DEMO_PASSWORD){
@@ -44,7 +47,14 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
    body:JSON.stringify({email:email+'@demo.invalid',password})
   });
   assert.equal(response.status,200,`No se pudo iniciar sesión de demo: ${email}.`);
-  const session={cookie:response.headers.get('set-cookie').split(';')[0],csrf:''};
+  const setCookie=response.headers.get('set-cookie')||'';
+  assert.match(setCookie,/^bhs_session=[a-f0-9]{64};/,'La sesión de desarrollo debe usar un token aleatorio opaco.');
+  assert.match(setCookie,/; Path=\//i);
+  assert.match(setCookie,/; HttpOnly(?:;|$)/i);
+  assert.match(setCookie,/; SameSite=Strict(?:;|$)/i);
+  assert.match(setCookie,/; Max-Age=28800(?:;|$)/i);
+  assert.doesNotMatch(setCookie,/;\s*Domain=/i,'La cookie de sesión no debe fijarse a un dominio amplio.');
+  const session={cookie:setCookie.split(';')[0],csrf:''};
   sessions.push(session);
   session.csrf=(await response.json()).csrf;
   return session;
@@ -241,7 +251,11 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   assert.equal(weakChange.status,400,'El cambio HTTP debe rechazar una contraseña común sin consumir el cupo de verificación.');
   const passwordChange=await request(activeSession,'/api/auth/password','POST',{current:temporaryPassword,password:changedPassword});
   assert.equal(passwordChange.status,200);
-  assert.match(passwordChange.headers.get('set-cookie')||'',/Max-Age=0/,'La contraseña cambiada debe borrar la cookie actual.');
+  const clearedPasswordCookie=passwordChange.headers.get('set-cookie')||'';
+  assert.match(clearedPasswordCookie,/Max-Age=0/,'La contraseña cambiada debe borrar la cookie actual.');
+  assert.match(clearedPasswordCookie,/HttpOnly/i);
+  assert.match(clearedPasswordCookie,/SameSite=Strict/i);
+  assert.doesNotMatch(clearedPasswordCookie,/;\s*Domain=/i);
   assert.equal((await request(activeSession,'/api/me')).status,401,'La sesión que cambió contraseña se revoca.');
   assert.equal((await request(otherActiveSession,'/api/me')).status,401,'El cambio de contraseña revoca todas las sesiones.');
 
@@ -258,6 +272,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   const rotatedSession=await login(loginName,changedPassword);
   const otherRotatedSession=await login(loginName,changedPassword);
   assert.equal((await request(rotatedSession,'/api/me')).status,200);
+  assert.equal((await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{},'')).status,403,'Las escrituras autenticadas deben requerir token CSRF presente.');
   assert.equal((await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{},'wrong')).status,403);
   assert.equal((await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{unexpected:true})).status,400);
   const sessionRevocation=await request(rotatedSession,'/api/auth/revoke-other-sessions','POST',{});
@@ -267,7 +282,11 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   assert.equal((await request(rotatedSession,'/api/me')).status,200,'La sesión actual permanece activa tras revocar las otras.');
   const logout=await request(rotatedSession,'/api/auth/logout','POST',{});
   assert.equal(logout.status,200);
-  assert.match(logout.headers.get('set-cookie')||'',/Max-Age=0/,'Cerrar sesión debe borrar la cookie del navegador.');
+  const clearedLogoutCookie=logout.headers.get('set-cookie')||'';
+  assert.match(clearedLogoutCookie,/Max-Age=0/,'Cerrar sesión debe borrar la cookie del navegador.');
+  assert.match(clearedLogoutCookie,/HttpOnly/i);
+  assert.match(clearedLogoutCookie,/SameSite=Strict/i);
+  assert.doesNotMatch(clearedLogoutCookie,/;\s*Domain=/i);
   assert.equal((await request(rotatedSession,'/api/me')).status,401,'Una sesión cerrada no debe volver a autenticarse.');
  }
 
@@ -535,6 +554,15 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.equal((await request(admin,'/api/audit?before=1&before=2')).status,400);
  assert.equal((await fetch(origin+'/server/db.js')).status,404);
 
+ // Earlier synthetic login checks share the loopback IP bucket. Reset only
+ // that bounded test key before measuring the 50-attempt IP threshold.
+ const rateLimitResetClient=new pg.Client({connectionString:migrationDatabaseUrl.href});
+ try{
+  await rateLimitResetClient.connect();
+  const localAddresses=['127.0.0.1','::1','::ffff:127.0.0.1'];
+  const ipKeys=localAddresses.map(address=>privateDigest(address+'|*'));
+  await rateLimitResetClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[ipKeys]);
+ }finally{await rateLimitResetClient.end();}
  const throttledEmail='rate-limit-'+randomUUID()+'@demo.invalid';
  syntheticLoginEmails.push(throttledEmail);
  for(let attempt=1;attempt<=10;attempt++){

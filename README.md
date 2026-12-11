@@ -27,7 +27,7 @@ Live Server solo sirve el sitio estático; no inicia la API ni conecta PostgreSQ
 
 ## Seguridad
 - Este repositorio sigue siendo una demostración. El Portal Node autentica contra PostgreSQL y aplica autorización en el servidor, pero el seed es sintético y no debe usarse con datos reales ni desplegarse como servicio escolar hasta completar las puertas de salida documentadas.
-- La configuración de cabeceras y el esquema RLS son controles propuestos, no una auditoría, certificación ni una instalación Supabase activa.
+- Las cabeceras están configuradas en el código/Vercel y el esquema Node habilita RLS con política para el rol runtime; el despliegue efectivo aún no está verificado. Esa política no limita filas por estudiante/cliente: el ámbito lo impone y debe probarse en la API Node. Los SQL de `supabase/tests/` corresponden al prototipo antiguo, no a la integración actual. Nada de esto constituye auditoría o certificación.
 - No desplegar con datos reales hasta completar las puertas de salida en `LISTA-SALIDA-COMERCIAL.md`, revisar el anexo con asesoría jurídica y probar el `RUNBOOK-OPERACION-SEGURA.md`.
 - `ANEXO-TRATAMIENTO-DATOS-PLANTILLA.md` es un borrador contractual con campos pendientes, no debe firmarse sin adaptación y revisión por abogado colombiano.
 - Las pruebas SQL están en `supabase/tests/rls_pruebas.sql` y solo deben ejecutarse en una base aislada de pruebas.
