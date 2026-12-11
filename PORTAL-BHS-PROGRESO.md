@@ -52,16 +52,25 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 28. [x] Confirmar que los pasos CI de auditoría de dependencias y artefacto público se completaron antes de llegar a integración.
 29. [x] Comprobar el foco de teclado en acciones del panel y su indicador visible; la navegación por teclado llega a las acciones del contenido.
 30. [x] Cerrar la tercera tanda: `npm test` pasa 43/43; `node --check server/integration.test.js`, build Vercel, inspección de salida pública y `git diff --check` pasan. Las modificaciones del usuario quedan fuera del commit del registro.
+31. [x] Publicar la tanda `65a90fd` y verificar GitHub Actions run #49: migración, seed, restauración de respaldo y la integración PostgreSQL con rate limit pasan (1m47s total).
+32. [x] Confirmar que CI cubre las seis identidades sintéticas y valida los permisos API de roles; el run #49 completa todas las aserciones.
+33. [x] Revisar en la sesión admin de Vercel la lista de cuentas demo: dos estudiantes, docente, acudiente, coordinación y tesorería aparecen con los roles esperados.
+34. [x] Confirmar etiquetas accesibles en formularios de creación de tarea y usuario; abrir y cancelar ambos sin guardar datos.
+35. [x] Revisar advertencias y errores de consola del portal cargado: no se registran mensajes de error o warning.
+36. [x] Probar la búsqueda administrativa por rol: `tesoreria` devuelve la única cuenta sintética de Tesorería.
+37. [x] Probar un término sin coincidencias: se muestra página 1 con cero usuarios y sin errores.
+38. [x] Limpiar el filtro y regresar a Inicio; la sesión de administrador permanece activa y el contenido del dashboard vuelve a cargar.
+39. [x] Confirmar que las búsquedas no cambiaron datos persistidos y que no se generaron acciones administrativas.
+40. [x] Cerrar la cuarta tanda: `npm test` pasa 45/45; `node --check server/integration.test.js`, build Vercel, inspección de salida pública y `git diff --check` pasan.
 
 ## Pendiente
 
-- Completar recorridos de docente, acudiente, coordinación y tesorería con sus propias cuentas, incluida prueba explícita de permisos denegados. Dos intentos automatizados de login no llegaron al menú; no se forzaron más intentos ni se modificaron las contraseñas.
+- Completar recorridos de docente, acudiente, coordinación y tesorería en la interfaz de navegador con sus propias cuentas, incluida prueba explícita de permisos denegados. CI sí prueba los permisos API de los seis roles; no se insistió en logins de navegador que ya habían fallado para no activar el rate limit ni modificar claves.
 - Probar escrituras CRUD, entregas, confirmación de lectura, CSV, cambios de usuario/asignaciones y ciclo de solicitudes de privacidad en una base de integración sintética aislada, con limpieza verificada.
 - La integración local no se ejecutó: `.env` no tiene autorización `BHS_ALLOW_INTEGRATION_MUTATIONS=1` ni `MIGRATION_DATABASE_URL` distinta; Docker no está disponible. No se debe apuntar la suite mutante a producción.
 - Revisar uso por teclado/lector de pantalla, contraste de cada estado, consola, errores de red, diálogos, formularios y recuperación de errores.
 - Medir las vistas principales, formularios y tablas en todos los anchos indicados, teclado virtual/orientación/zoom; tomar evidencia móvil tras las mejoras.
 - No iniciar la ronda adicional de animaciones hasta completar las pruebas y correcciones funcionales/móviles del portal.
-- Ejecutar GitHub Actions con el arreglo de límite por IP que ya está en `8a50d08`; ese commit aún requiere publicación para confirmar la integración completa.
 - Al incluir la nueva prueba de Nginx, la suite pasó a 35 tests; el primero falló porque el test no sustituía un bloque CRLF. Tras corregirlo, `npm test` pasó 35/35 y build/chequeo de salida volvieron a pasar.
 
 ## Notas de integridad del repositorio
