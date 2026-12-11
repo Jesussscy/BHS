@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { inspectPublicOutput } from './check-public-output.js';
+
+async function fixture(run) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'bhs-public-output-'));
+  const output = path.join(root, 'dist');
+  await mkdir(output);
+  try { await run(root, output); } finally { await rm(root, { recursive: true, force: true }); }
+}
+
+test('El chequeo acepta archivos públicos y rechaza configuración privada', async () => {
+  await fixture(async (root, output) => {
+    await writeFile(path.join(output, 'index.html'), '<main>demo</main>');
+    assert.deepEqual(await inspectPublicOutput(root, output), []);
+    await writeFile(path.join(output, '.env.production'), 'placeholder');
+    assert.ok((await inspectPublicOutput(root, output)).some(item => item.includes('.env.production')));
+  });
+});
+
+test('El chequeo rechaza directorios con código fuente privado', async () => {
+  await fixture(async (root, output) => {
+    await mkdir(path.join(output, 'server'));
+    await writeFile(path.join(output, 'server', 'index.js'), 'placeholder');
+    assert.ok((await inspectPublicOutput(root, output)).some(item => item.includes('server: private directory')));
+  });
+});
+
+test('El chequeo rechaza salida fuera de la raíz y dist inexistente', async () => {
+  await fixture(async (root) => {
+    await assert.rejects(inspectPublicOutput(root, path.join(root, '..', 'outside')), /dentro del repositorio/);
+    await assert.rejects(inspectPublicOutput(root, path.join(root, 'missing')), /No existe dist/);
+  });
+});

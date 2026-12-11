@@ -15,17 +15,17 @@ No ejecutes `db:seed` en producción. El seed solo admite una base vacía de loo
 
 Importa el repositorio como proyecto Vercel con el directorio raíz del repositorio. `vercel.json` ejecuta `npm ci` y `npm run build:vercel`; el script prepara `dist/` con las páginas públicas y solo los archivos activos del portal. El código de servidor y el esquema no forman parte de la salida estática. `/api/*` se enruta a la función Node de `api/[...path].js`.
 
-En **Settings → Environment Variables**, configura para Production y Preview según corresponda:
+En **Settings → Environment Variables**, configura por separado Production y Preview. No compartas `DATABASE_URL`, `RATE_LIMIT_SECRET` ni datos de producción con Preview; usa una base sintética aislada y secretos distintos.
 
 | Variable | Valor |
 | --- | --- |
 | `DATABASE_URL` | Conexión TLS de PostgreSQL para el rol de runtime, con `sslmode=verify-full`; usa el endpoint pooler del proveedor si está disponible. |
 | `SUPABASE_CA_CERT` | Contenido PEM completo de `prod-ca-2021.crt`, necesario para que Node verifique la CA de Supabase y el hostname TLS. |
-| `APP_ORIGIN` | Origen HTTPS canónico, por ejemplo `https://www.tudominio.com`, sin ruta final. Si se omite, cada despliegue usa su `VERCEL_URL`. |
+| `APP_ORIGIN` | Origen HTTPS canónico, por ejemplo `https://www.tudominio.com`, sin ruta final. En Production debe coincidir con el host público; en Preview déjalo sin configurar para usar el `VERCEL_URL` propio de cada preview o fija el origen exacto de ese preview. |
 | `RATE_LIMIT_SECRET` | Secreto aleatorio de al menos 32 caracteres. Genera uno distinto para cada entorno. |
 | `DB_POOL_MAX` | `2` como punto de partida para la función serverless y un pooler externo. |
 
-Vercel proporciona `NODE_ENV`, `VERCEL` y `VERCEL_URL`. No definas `TRUSTED_PROXY_ADDRESS`, `MIGRATION_DATABASE_URL` ni secretos de bootstrap en el proyecto web. Los POST se aceptan solo desde el mismo origen HTTPS; el limitador usa la IP de cliente que Vercel entrega en `x-forwarded-for`.
+Vercel proporciona `NODE_ENV`, `VERCEL` y `VERCEL_URL`. No definas `TRUSTED_PROXY_ADDRESS`, `MIGRATION_DATABASE_URL` ni secretos de bootstrap en el proyecto web. Los POST se aceptan solo desde el mismo origen HTTPS y `APP_ORIGIN`; un Preview que herede el `APP_ORIGIN` de Production debe rechazarse. El limitador usa la IP de cliente que Vercel entrega en `x-forwarded-for`.
 
 En Vercel agrega `SUPABASE_CA_CERT` como variable de entorno multilinea en el mismo entorno que `DATABASE_URL`, pegando el contenido completo del certificado CA descargado desde **Database Settings → SSL Configuration**. No desactives la validación TLS. Para la migración local, guarda el mismo archivo como `certs/prod-ca-2021.crt` y ejecuta `scripts/migrate-supabase.cmd` con doble clic; no agregues contraseñas ni URLs con contraseñas al repositorio.
 

@@ -12,7 +12,7 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 6. Ampliado el límite concurrente compartido de Scrypt a los flujos que usan el helper de hash/verificación, incluyendo cambio administrativo y cambio propio de clave.
 7. Añadido un límite de 5 intentos fallidos de cambio de contraseña por sesión en 15 minutos y longitud máxima para la clave actual.
 8. Endurecida la configuración PostgreSQL remota para rechazar parámetros de URL que reemplazan el objeto TLS verificado (incluido `ssl=true/false`, certificados alternos y compatibilidad libpq).
-9. Vercel ahora entrega una sola CSP para el portal y `Cache-Control: private, no-store`.
+9. La regla específica `/portal/(.*)` tiene una CSP propia y `Cache-Control: private, no-store`; la regla global también coincide con portal, así que el navegador puede recibir dos políticas CSP acumulativas. Confirmar headers efectivos en despliegue.
 10. Actualizada la advertencia principal de seguridad para señalar la arquitectura Node/PostgreSQL y no atribuir controles activos a Supabase/localStorage.
 11. Añadida prueba de configuración TLS que rechaza parámetros capaces de reemplazar la CA o relajar verificación.
 12. Vercel valida una sola IP cliente sintácticamente válida antes de usarla en el rate limit; host proxy ambiguo se rechaza.
@@ -24,10 +24,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 18. Añadidas aserciones de integración para rechazar claves comunes en rutas HTTP de alta y cambio; quedan listas para ejecutarse cuando haya PostgreSQL local/CI.
 19. `npm audit --omit=dev --audit-level=high` ejecutado con red autorizada: cero vulnerabilidades en dependencias de producción.
 20. Escaneo completo `npm audit --audit-level=moderate`: cero vulnerabilidades reportadas en el árbol actual. Suite unitaria: 30/30; chequeo público local: pasa.
+21. Reemplazada la guía obsoleta localStorage/Supabase por una matriz actual del portal Node/PostgreSQL, límites explícitos y puertas de producción.
+22. Revisadas reglas Vercel: global y portal coinciden, así que pueden aplicarse dos CSP acumulativas; la verificación final requiere un deployment.
+23. Aclarada configuración Vercel Preview: origen exacto y base sintética aislada, sin secretos/datos de Production; sin APP_ORIGIN de Preview se usa VERCEL_URL.
+24. Refactorizado el guard del build público y añadidos tests temporales para contenido público, `.env`, `server/` y rutas fuera/faltantes. Suite actual: 33/33.
+25. Reconciliada la documentación: retirada la afirmación anticuada de que `SEGURIDAD.md` conserva una matriz activa de Supabase; los artefactos históricos siguen fuera del flujo Node y deben revisarse antes de migrar desde un sistema previo.
+26. Añadidos checks unitarios de regresión para la plantilla Nginx: IP/protocolo reenviados derivan del peer/esquema real, API va a loopback, TLS 1.2/1.3, health interno denegado y caché proxy desactivada.
+27. Refactor de formato del guard de salida pública sin cambiar su lógica; se facilita revisar y mantener el chequeo recursivo.
+28. Añadida la inspección Nginx al workflow CI; un cambio inseguro de IP/protocolo reenviado, TLS, proxy o health interno ahora bloquea ese job.
+29. Suite completa tras incorporar pruebas unitarias de Nginx: 35/35 pasa; build Vercel, guard público, guard de Nginx y `git diff --check` pasan localmente.
+30. Actualizado el informe comercial con fecha actual y arquitectura Node/PostgreSQL, distinguiendo verificación para Vercel y VPS e identificando expresamente la falta de despliegue remoto probado.
 
 ## Verificación ejecutada
 
-- `npm test`: 30/30 unitarias pasan en Node 26.13.1.
+- `npm test`: 35/35 unitarias pasan en Node 26.13.1, incluidos los tests del guard público y del ejemplo Nginx.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
@@ -61,10 +71,6 @@ No hay evidencia de pentest o auditoría externa. Encargar una revisión enfocad
 
 El contador de login vive en PostgreSQL; el gate Scrypt es por proceso. Confirmar límites de concurrencia y comportamiento de cold starts/instancias en el proveedor. Para alta disponibilidad o múltiples procesos, dimensionar recursos y alertas.
 
-### Medio: guía Supabase obsoleta en varios documentos
-
-`SEGURIDAD.md` todavía conserva tablas históricas detalladas que presentan RLS, Auth y Edge Functions como controles activos. Su encabezado ya advierte que son históricas, pero conviene moverlas a archivo o sustituirlas por una matriz actual antes de usar la documentación como material comercial.
-
 ### Medio: lista local de claves comunes no es un detector de claves filtradas
 
 La API ahora bloquea ejemplos comunes y patrones triviales, pero no consulta un corpus amplio de contraseñas comprometidas. La lista no sustituye MFA ni una verificación de claves filtradas; valorar un mecanismo de privacidad preservada y disponibilidad definida antes de producción.
@@ -91,5 +97,3 @@ La API ahora bloquea ejemplos comunes y patrones triviales, pero no consulta un 
 ## Infraestructura futura
 
 Al comprar dominio/VPS/proveedor: dominio canónico y redirects HTTPS, proxy que sobrescriba IP/protocolo confiables, certificados TLS renovables, PostgreSQL no público y con `verify-full`, roles distintos migración/runtime, variables de entorno solo en gestor secreto, MFA del panel cloud, preview aislado, firewall, backups externos, monitoreo de disponibilidad/errores/capacidad, logs protegidos, política de parches y prueba de restauración.
-
-14. Añadida política servidor de contraseñas comunes/secuenciales/repetidas para altas, cambios administrativos, bootstrap y cambio propio; falta validar la regla tras la modificación final.

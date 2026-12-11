@@ -64,6 +64,9 @@ jobs:
           npm run build:vercel
           node scripts/check-public-output.js
 
+      - name: Check Nginx reverse-proxy security template
+        run: node scripts/check-nginx-config.js
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
