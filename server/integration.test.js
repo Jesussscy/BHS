@@ -153,6 +153,8 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   const initialPassword=process.env.DEMO_PASSWORD;
   changedPassword='Synthetic-password-rotated-2026';
   syntheticUserEmail=loginName+'@demo.invalid';
+  const weakCreate=await request(admin,'/api/users','POST',{name:'Weak password synthetic account',email:syntheticUserEmail,role:'acudiente',active:true,password:'123456789012'});
+  assert.equal(weakCreate.status,400,'El alta HTTP debe rechazar una contraseña común.');
   const createdUserResponse=await request(admin,'/api/users','POST',{
    name:'Session lifecycle synthetic account',email:syntheticUserEmail,role:'acudiente',active:true,password:initialPassword
   });
@@ -225,6 +227,8 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
   const activeSession=await login(loginName,temporaryPassword);
   const otherActiveSession=await login(loginName,temporaryPassword);
 
+  const weakChange=await request(activeSession,'/api/auth/password','POST',{current:temporaryPassword,password:'123456789012'});
+  assert.equal(weakChange.status,400,'El cambio HTTP debe rechazar una contraseña común sin consumir el cupo de verificación.');
   const passwordChange=await request(activeSession,'/api/auth/password','POST',{current:temporaryPassword,password:changedPassword});
   assert.equal(passwordChange.status,200);
   assert.match(passwordChange.headers.get('set-cookie')||'',/Max-Age=0/,'La contraseña cambiada debe borrar la cookie actual.');

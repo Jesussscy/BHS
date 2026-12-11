@@ -59,6 +59,11 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Build and inspect public deployment output
+        run: |
+          npm run build:vercel
+          node scripts/check-public-output.js
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 

@@ -19,15 +19,22 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 13. Build estático Vercel completado localmente y salida `dist/` inspeccionada contra archivos internos/secretos.
 14. Contraseñas débiles comunes, secuencias y repeticiones rechazadas en servidor al crear/editar cuentas, cambiar clave propia y bootstrap administrativo; se normaliza NFKC para la comparación local.
 15. Prueba unitaria confirma rechazos en validador y alta de usuarios; `npm test` pasa 30/30 tras el cambio.
+16. Ajustada HSTS de Vercel a un año y solo el host actual; se quitó `includeSubDomains` hasta verificar que todos los subdominios de la institución soportan HTTPS.
+17. Añadida comprobación automatizada de `dist/` al CI: falla ante rutas privadas, enlaces simbólicos y extensiones de secretos, backups, SQL o documentación interna. Build y chequeo local pasan.
+18. Añadidas aserciones de integración para rechazar claves comunes en rutas HTTP de alta y cambio; quedan listas para ejecutarse cuando haya PostgreSQL local/CI.
+19. `npm audit --omit=dev --audit-level=high` ejecutado con red autorizada: cero vulnerabilidades en dependencias de producción.
+20. Escaneo completo `npm audit --audit-level=moderate`: cero vulnerabilidades reportadas en el árbol actual. Suite unitaria: 30/30; chequeo público local: pasa.
 
 ## Verificación ejecutada
 
-- `npm test`: 30/30 unitarias pasan en Node 26.13.1 tras los cambios de política de contraseñas.
+- `npm test`: 30/30 unitarias pasan en Node 26.13.1.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
+- `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
 - `git diff --check`: sin errores de whitespace al revisar los cambios.
 - `vercel.json`: parsea como JSON.
-- `npm audit --omit=dev --audit-level=high`: no pudo consultar el registro npm por resolución de red (`ENOTFOUND registry.npmjs.org`); resultado pendiente, no significa que las dependencias estén limpias.
+- `npm audit --omit=dev --audit-level=high`: completado con acceso al registro; cero vulnerabilidades de producción reportadas.
+- `npm audit --audit-level=moderate`: completado con acceso al registro; cero vulnerabilidades reportadas en dependencias de producción y desarrollo.
 - No se ejecutó integración PostgreSQL: requiere una base loopback sintética inicializada. Docker está disponible, pero el daemon/servicio PostgreSQL local no se verificó ni se inicializó para evitar modificar estado de datos sin confirmar que sea una base sintética.
 - La CI usa PostgreSQL 17 y tiene pruebas unitarias, integración, repetibilidad de migraciones, restauración sintética y `npm audit`; no se verificó aquí el resultado de un workflow remoto.
 - El cambio de contraseñas fue cubierto a nivel de validador; falta correr integración con PostgreSQL para confirmar el flujo HTTP completo.
