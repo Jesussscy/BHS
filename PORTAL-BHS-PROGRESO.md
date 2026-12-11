@@ -42,6 +42,16 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 18. [x] Hacer que el escenario de integración derive IDs desde asignaciones consultadas y compruebe que docente y acudiente no ven perfiles fuera de sus vínculos.
 19. [x] Validar la suite local ampliada: `npm test` pasa 39/39 y el archivo de integración pasa `node --check`.
 20. [x] Repetir build Vercel, inspección del artefacto y `git diff --check`; segunda tanda de diez checkpoints lista para commit.
+21. [x] Confirmar en el despliegue Vercel el menú de navegación a 320 px: dos columnas legibles, botones de 44 px o más y sin desbordamiento horizontal.
+22. [x] Revisar `VERCEL.md`, `NODE-POSTGRES.md`, `README.md` y `SEGURIDAD.md` contra la implementación activa y el sitio publicado; se confirma Vercel Functions + PostgreSQL gestionado y certificado TLS del proveedor. Las referencias “Supabase” describen el backend Postgres o componentes históricos separados, no una API Supabase activa.
+23. [x] Repetir pruebas unitarias tras cambios recientes del árbol: `npm test` pasa 40/40; build Vercel y comprobación de salida pública pasan.
+24. [x] Revisar el workflow público de GitHub Actions del commit `cbf076c`: migración, seed y restauración PostgreSQL pasan; la integración falla en el caso de límite por IP porque los intentos previos del mismo proceso comparten el cupo loopback. Se añadió limpieza de la clave sintética de loopback antes de medir el límite; sintaxis y suite unitaria 40/40 pasan. Falta confirmar con CI.
+25. [x] Recorrer los diez módulos de administrador ya cargados en Vercel a 320 px; ancho del documento 305 px para viewport 320, sin overflow de documento/controles ni controles visibles menores de 40 px en la inspección automatizada.
+26. [x] Volver a Inicio y dejar el portal de administrador abierto; se abrió una pestaña nueva sin emulación y la sesión administrativa se restauró en el ancho nativo de 743 px.
+27. [x] Confirmar en la integración CI que las verificaciones PostgreSQL previas al límite de IP (incluidos los roles y el aislamiento de datos) pasaron antes del único fallo reportado.
+28. [x] Confirmar que los pasos CI de auditoría de dependencias y artefacto público se completaron antes de llegar a integración.
+29. [x] Comprobar el foco de teclado en acciones del panel y su indicador visible; la navegación por teclado llega a las acciones del contenido.
+30. [x] Cerrar la tercera tanda: `npm test` pasa 43/43; `node --check server/integration.test.js`, build Vercel, inspección de salida pública y `git diff --check` pasan. Las modificaciones del usuario quedan fuera del commit del registro.
 
 ## Pendiente
 
@@ -50,8 +60,8 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 - La integración local no se ejecutó: `.env` no tiene autorización `BHS_ALLOW_INTEGRATION_MUTATIONS=1` ni `MIGRATION_DATABASE_URL` distinta; Docker no está disponible. No se debe apuntar la suite mutante a producción.
 - Revisar uso por teclado/lector de pantalla, contraste de cada estado, consola, errores de red, diálogos, formularios y recuperación de errores.
 - Medir las vistas principales, formularios y tablas en todos los anchos indicados, teclado virtual/orientación/zoom; tomar evidencia móvil tras las mejoras.
-- Corregir inconsistencias detectadas en las guías de Vercel/Supabase antes de usar documentación de instalación como fuente operativa.
 - No iniciar la ronda adicional de animaciones hasta completar las pruebas y correcciones funcionales/móviles del portal.
+- Ejecutar GitHub Actions con el arreglo de límite por IP que ya está en `8a50d08`; ese commit aún requiere publicación para confirmar la integración completa.
 - Al incluir la nueva prueba de Nginx, la suite pasó a 35 tests; el primero falló porque el test no sustituía un bloque CRLF. Tras corregirlo, `npm test` pasó 35/35 y build/chequeo de salida volvieron a pasar.
 
 ## Notas de integridad del repositorio
