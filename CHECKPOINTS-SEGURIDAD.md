@@ -54,19 +54,29 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 48. La integración cubre rechazo del login desde un Origin externo antes de procesar credenciales.
 49. La integración confirma que una escritura autenticada sin token CSRF también devuelve 403 (además del caso con token incorrecto).
 50. Cierre del lote: `npm test` 40/40, build Vercel y chequeos de salida pública/Nginx pasan; integración DB y audit npm quedan explícitamente bloqueados por servicios/red no disponibles.
+51. Se reintentó el audit completo en ejecución autorizada con acceso al registro: `npm audit --audit-level=moderate` reportó 0 vulnerabilidades (11-dic-2026); supersede el bloqueo temporal DNS del checkpoint 33.
+52. Audit de producción actualizado en la misma ventana: `npm audit --omit=dev --audit-level=high` reportó 0 vulnerabilidades.
+53. `docker info` confirmó que no existe daemon Docker local activo; no se inició ni se creó un volumen. Esta limitación queda en el registro de integración.
+54. El workflow CI ahora construye el Dockerfile de producción y falla si la imagen deja de ejecutarse como usuario no root `node`.
+55. `npm ls --all --depth=10` confirma un árbol consistente y fijado por lockfile: solo `pg` y dependencias transitivas; `pg-native` es opcional y no instalado.
+56. Actualizada la evidencia comercial VPS para pedir build de imagen no-root en CI y dejar explícito que el workflow remoto aún no se observó.
+57. Añadidas pruebas unitarias del Dockerfile, Compose y `.dockerignore` para impedir regresiones de usuario no-root, dependencias runtime, puerto loopback, filesystem/capacidades y exclusión de secretos.
+58. El nuevo archivo `scripts/container-security-config.test.js` pasa 3/3 casos; detecta la configuración Compose real sin requerir daemon Docker.
+59. Revisión final del lote: suite completa `npm test` pasa 43/43; build Vercel, guard público, guard Nginx, sintaxis de integración, parseo JSON y `git diff --check` pasan.
+60. Evidencia operativa al día: audits completos y de producción reportan cero; imagen Docker aún no construida localmente por falta de daemon y workflow remoto no observado. No se modificaron servicios ni datos reales.
 
 ## Verificación ejecutada
 
-- `npm test`: 39/39 unitarias pasan en Node 26.13.1, incluidos los tests del guard público, Nginx y cabeceras Vercel.
+- `npm test`: 43/43 unitarias pasan en Node 26.13.1, incluidos los tests del guard público, Nginx, headers Vercel y configuración Docker/Compose.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
 - `git diff --check`: sin errores de whitespace al revisar los cambios.
 - `vercel.json`: parsea como JSON.
-- Histórico: los audits de checkpoints 19–20 reportaron cero hallazgos en el árbol entonces revisado. El reintento del 11 de diciembre de 2026 falló antes de consultar el registro (`ENOTFOUND registry.npmjs.org`); reejecutar en CI/red disponible antes del release.
+- Audits npm del 11 de diciembre de 2026: `npm audit --audit-level=moderate` y `npm audit --omit=dev --audit-level=high` reportaron cero vulnerabilidades. El primer intento dio `ENOTFOUND`, pero la repetición autorizada tuvo éxito; repetir cerca de cada release porque el estado puede cambiar.
 - No se ejecutó integración PostgreSQL: requiere una base loopback sintética inicializada. Docker no está disponible con daemon operativo en esta sesión y no se inicializó ni tocó ningún volumen. El CI define una base PostgreSQL sintética, pero su workflow remoto no se verificó aquí.
 - La CI usa PostgreSQL 17 y tiene pruebas unitarias, integración, repetibilidad de migraciones, restauración sintética y `npm audit`; no se verificó aquí el resultado de un workflow remoto.
-- El cambio de contraseñas fue cubierto a nivel de validador; falta correr integración con PostgreSQL para confirmar el flujo HTTP completo.
+- Los nuevos controles HTTP de login, cookie, CSRF y readiness están codificados como integración, pero falta correrlos con PostgreSQL sintético local o CI observado.
 
 ## Hallazgos que siguen abiertos
 

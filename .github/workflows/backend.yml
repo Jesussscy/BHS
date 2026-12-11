@@ -67,6 +67,11 @@ jobs:
       - name: Check Nginx reverse-proxy security template
         run: node scripts/check-nginx-config.js
 
+      - name: Build production container and verify non-root runtime
+        run: |
+          docker build --pull --tag bhs-portal:ci .
+          test "$(docker image inspect --format='{{.Config.User}}' bhs-portal:ci)" = "node"
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
