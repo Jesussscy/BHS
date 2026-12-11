@@ -7,8 +7,8 @@ Plantilla de trabajo. No ejecutar producción con datos reales hasta completar l
 1. Verificar entidad, representante, dominio y autorizaciones para marca, fotos y contenidos.
 2. Firmar acuerdo comercial y anexo de encargado; aprobar política, avisos, finalidades, autorizaciones de estudiantes y subencargados.
 3. Crear proyecto y ambiente separados; elegir región y documentar residencia, transferencias y soporte. No reutilizar credenciales ni bases entre instituciones.
-4. Usar secretos gestionados para URL/llaves; nunca poner `service_role`, llave privada VAPID ni credenciales en HTML, JS, logs o repositorio. Separar desarrollo, staging y producción.
-5. Aplicar esquema desde migraciones revisadas; inspeccionar políticas, grants, funciones `SECURITY DEFINER`, triggers, almacenamiento y backups. Tener plan de rollback.
+4. Usar secretos gestionados para URL/llaves; nunca poner claves de proveedor, llaves privadas VAPID ni credenciales en HTML, JS, logs o repositorio. Separar desarrollo, staging y producción.
+5. Aplicar el esquema mediante migraciones revisadas. Para la API activa Node/PostgreSQL, comprobar roles/grants efectivos, RLS y política runtime, permisos de migrador, vistas, triggers, funciones y readiness; la política RLS actual permite filas al rol backend y el aislamiento por estudiante depende de Node. Revisar políticas de almacenamiento solo si un sistema Supabase heredado forma parte explícita de la instalación o migración. Planear rollback.
 6. Cargar cuentas mediante proceso administrativo autenticado, con identidad verificada. El portal actual no implementa MFA: antes de habilitar cuentas privilegiadas, añadir un segundo factor o un control de identidad externo que proteja todas las rutas del portal/API y bloquee el acceso directo al backend; validar también recuperación y revocación de sesiones.
 7. Cargar solo datos mínimos, con evidencia y origen autorizado. Evitar exportar listados completos. Validar datos sensibles y permisos antes de habilitar módulos.
 8. Configurar host/domino, HTTPS, cabeceras, protección contra indexación adecuada, CSP y CORS por origen exacto. Revisar preview deployments y caché del service worker.

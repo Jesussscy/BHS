@@ -32,7 +32,7 @@ El Responsable garantiza que define finalidades y medios, atiende sus obligacion
 - Control de acceso por rol y mínimo privilegio; MFA para operadores; alta/baja y revisión periódica de cuentas.
 - TLS en tránsito y cifrado en reposo donde el proveedor lo soporte; secretos fuera del código, con rotación y acceso registrado.
 - Separación lógica por cliente, validación del tenant en servidor y pruebas de acceso horizontal/vertical.
-- RLS y permisos de archivos revisados; almacenamiento privado; URLs temporales si se requieren.
+- Autorización en cada endpoint, RLS y permisos efectivos mínimos de base de datos revisados; no atribuir aislamiento por estudiante/cliente a la política runtime permisiva. Si existen archivos, almacenamiento privado, autorización por titular y URLs temporales.
 - Registro de accesos y acciones administrativas, con retención limitada, protección contra modificación y revisión.
 - Gestión de vulnerabilidades, dependencias, parches, cambios, pruebas y revisión independiente basada en riesgo.
 - Copias cifradas, acceso separado y restauración probada; RPO `[ ]`, RTO `[ ]`.

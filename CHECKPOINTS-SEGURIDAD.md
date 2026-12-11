@@ -34,18 +34,27 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 28. Añadida la inspección Nginx al workflow CI; un cambio inseguro de IP/protocolo reenviado, TLS, proxy o health interno ahora bloquea ese job.
 29. Suite completa tras incorporar pruebas unitarias de Nginx: 35/35 pasa; build Vercel, guard público, guard de Nginx y `git diff --check` pasan localmente.
 30. Actualizado el informe comercial con fecha actual y arquitectura Node/PostgreSQL, distinguiendo verificación para Vercel y VPS e identificando expresamente la falta de despliegue remoto probado.
+31. Actualizado el runbook y la plantilla contractual: revisión primaria es autorización Node, grants SQL y RLS del rol runtime; RLS de la política actual no implementa aislamiento por estudiante/cliente.
+32. Añadidos tests de configuración Vercel para CSP global, cabeceras de seguridad y privacidad/no-indexación/CSP específica del portal; el test forma parte de `npm test`.
+33. El reintento local de `npm audit --omit=dev --audit-level=high` no pudo consultar el registro npm por error DNS (`ENOTFOUND registry.npmjs.org`); los resultados 19–20 son históricos y se requiere un nuevo escaneo conectado antes de release.
+34. Inventario de nombres versionados: solo aparece `.env.example` como plantilla; no se detectaron rutas de CA, llaves privadas, dumps ni `deploy/portal.env`. `.gitignore` excluye `.env`, CA y archivo de entorno de portal; sus valores de plantilla se revisaron sin mostrarlos.
+35. Reconciliada la descripción de RLS: migraciones habilitan RLS y validan la política runtime permisiva; la autorización Node continúa siendo la barrera de filas por cuenta y estudiante.
+36. La integración ahora exige que el endpoint público de readiness responda exactamente `{ok:true}`, sin exponer causas internas, roles, estado de migración ni metadatos de base.
+37. Añadida configuración Dependabot semanal para npm y GitHub Actions; las dependencias quedan como PR revisables y las actualizaciones patch/minor de npm se agrupan.
+38. Suite actual `npm test`: 39/39; build Vercel, guard de salida pública, guard Nginx, parseo JSON de configuración y `git diff --check` completados correctamente tras estas mejoras.
+39. Revisado el alcance de rutas API y readiness: health/login son públicos de forma intencional; las demás rutas pasan por sesión, CSRF para escritura y control de rol/alcance. La salida mínima de health quedó fijada en integración, aún pendiente de ejecutar localmente con PostgreSQL sintético.
+40. Reconciliada la sección de evidencia: los audits npm sin hallazgos son históricos; el reintento actual no pudo resolver DNS. Se mantiene una puerta explícita de reejecución en runner conectado antes del release.
 
 ## Verificación ejecutada
 
-- `npm test`: 35/35 unitarias pasan en Node 26.13.1, incluidos los tests del guard público y del ejemplo Nginx.
+- `npm test`: 39/39 unitarias pasan en Node 26.13.1, incluidos los tests del guard público, Nginx y cabeceras Vercel.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.
 - `git diff --check`: sin errores de whitespace al revisar los cambios.
 - `vercel.json`: parsea como JSON.
-- `npm audit --omit=dev --audit-level=high`: completado con acceso al registro; cero vulnerabilidades de producción reportadas.
-- `npm audit --audit-level=moderate`: completado con acceso al registro; cero vulnerabilidades reportadas en dependencias de producción y desarrollo.
-- No se ejecutó integración PostgreSQL: requiere una base loopback sintética inicializada. Docker está disponible, pero el daemon/servicio PostgreSQL local no se verificó ni se inicializó para evitar modificar estado de datos sin confirmar que sea una base sintética.
+- Histórico: los audits de checkpoints 19–20 reportaron cero hallazgos en el árbol entonces revisado. El reintento del 11 de diciembre de 2026 falló antes de consultar el registro (`ENOTFOUND registry.npmjs.org`); reejecutar en CI/red disponible antes del release.
+- No se ejecutó integración PostgreSQL: requiere una base loopback sintética inicializada. Docker no está disponible con daemon operativo en esta sesión y no se inicializó ni tocó ningún volumen. El CI define una base PostgreSQL sintética, pero su workflow remoto no se verificó aquí.
 - La CI usa PostgreSQL 17 y tiene pruebas unitarias, integración, repetibilidad de migraciones, restauración sintética y `npm audit`; no se verificó aquí el resultado de un workflow remoto.
 - El cambio de contraseñas fue cubierto a nivel de validador; falta correr integración con PostgreSQL para confirmar el flujo HTTP completo.
 

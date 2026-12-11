@@ -35,6 +35,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  assert.ok(isLocalTestOrigin(origin),'Solo se permiten pruebas contra un origen HTTP local exacto.');
  const readiness=await fetch(origin+'/api/health',{headers:{Accept:'application/json'}});
  assert.equal(readiness.status,200,'PostgreSQL, migraciones y permisos deben estar listos antes de la integración.');
+ assert.deepEqual(await readiness.json(),{ok:true},'El endpoint público de readiness no debe revelar diagnósticos ni datos operativos.');
 
  async function login(email,password=process.env.DEMO_PASSWORD){
   const response=await fetch(origin+'/api/auth/login',{
@@ -65,6 +66,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
 
  const sessions=[];
  let admin=null,recordId=null,recordVersion=1,taskId=null,taskVersion=1,privacyRequestId=null,idleSessionHash=null,syntheticUserId=null,syntheticUserEmail='',syntheticAssignmentStudentId=null,changedPassword='';
+ const roleWriteRecords=[];
  const syntheticLoginEmails=[];
  t.after(async()=>{
   const cleanupFailures=[];
@@ -79,6 +81,10 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
     const response=await request(admin,'/api/records/tareas/'+taskId,'DELETE',{version:taskVersion});
     if(response.status!==200)cleanupFailures.push('No se eliminó la tarea sintética '+taskId+'.');
    }catch{cleanupFailures.push('Falló la limpieza de la tarea sintética '+taskId+'.');}
+  }
+  for(const item of roleWriteRecords){
+   try{const response=await request(admin,`/api/records/${item.module}/${item.id}`,'DELETE',{version:item.version});if(response.status!==200)cleanupFailures.push('No se eliminó el registro sintético del rol '+item.module+' '+item.id+'.');}
+   catch{cleanupFailures.push('Falló la limpieza del registro sintético del rol '+item.module+' '+item.id+'.');}
   }
   const logoutResults=await Promise.allSettled(sessions.map(async session=>{
    let csrf=session.csrf;
@@ -102,7 +108,7 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
      await cleanupClient.query('DELETE FROM login_attempts WHERE key=ANY($1::text[])',[loginAttemptKeys]);
     }
     if(idleSessionHash!==null)await cleanupClient.query('DELETE FROM sessions WHERE id_hash=$1',[idleSessionHash]);
-    const syntheticRecordIds=[recordId,taskId].filter(id=>id!==null);
+    const syntheticRecordIds=[recordId,taskId,...roleWriteRecords.map(item=>item.id)].filter(id=>id!==null);
     if(syntheticRecordIds.length)await cleanupClient.query('DELETE FROM audit WHERE record_id=ANY($1::integer[])',[syntheticRecordIds]);
     if(privacyRequestId!==null){
      const auditActions=[`CREATE privacy request ${privacyRequestId}`,`UPDATE privacy request ${privacyRequestId} status awaiting_information`,`UPDATE privacy request ${privacyRequestId} status answered`];
@@ -134,6 +140,10 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
  admin=await trackedLogin('admin1');
  const guardian=await trackedLogin('acudiente7');
  const teacher=await trackedLogin('docente5');
+ const coordinator=await trackedLogin('coordinacion2');
+ const treasurer=await trackedLogin('tesoreria3');
+ const teacherPrimary=await trackedLogin('docente4');
+ const guardianPrimary=await trackedLogin('acudiente6');
 
  if(process.env.MIGRATION_DATABASE_URL){
   const bootstrapPassword='synthetic-bootstrap-attempt-must-not-be-created';
@@ -263,6 +273,38 @@ test('Acceso real entre usuarios, persistencia, CSRF, revocación y entregas pri
 
  const studentOwner=await trackedLogin('estudiante8');
  const studentOther=await trackedLogin('estudiante9');
+ const studentThird=await trackedLogin('estudiante10');
+ const readableAcademic=['notas','tareas','asistencia','comunicados','observaciones'];
+ const allModules=[...readableAcademic,'pagos'];
+ const roleMatrix=[
+  [admin,allModules,allModules],
+  [coordinator,allModules,readableAcademic],
+  [treasurer,['pagos'],['pagos']],
+  [teacher,['notas','tareas','asistencia','comunicados','observaciones'],['notas','tareas','asistencia','observaciones']],
+  [teacherPrimary,readableAcademic,['notas','tareas','asistencia','observaciones']],
+  [guardian,allModules,[]],
+  [guardianPrimary,allModules,[]],
+  [studentOwner,readableAcademic,[]],
+  [studentOther,readableAcademic,[]],
+  [studentThird,readableAcademic,[]],
+ ];
+ for(const [account,readable,writable]of roleMatrix){const response=await request(account,'/api/me');assert.equal(response.status,200);const profile=await response.json();assert.deepEqual(profile.modules,readable);assert.deepEqual(profile.writable,writable);}
+ assert.equal((await request(teacher,'/api/records/pagos')).status,403,'Docentes no consultan pagos.');
+ assert.equal((await request(studentOwner,'/api/records/pagos')).status,403,'Estudiantes no consultan pagos.');
+ assert.equal((await request(treasurer,'/api/records/notas')).status,403,'Tesorería no consulta módulos académicos.');
+ const coordinatorStudentsResponse=await request(coordinator,'/api/students');assert.equal(coordinatorStudentsResponse.status,200);const coordinatorStudents=await coordinatorStudentsResponse.json();assert.equal(coordinatorStudents.length,3);
+ const guardianStudentsForPayments=await request(guardian,'/api/students');assert.equal(guardianStudentsForPayments.status,200);const guardianStudentIdsForPayments=new Set((await guardianStudentsForPayments.json()).map(item=>item.id));
+ const teacherStudentsResponse=await request(teacherPrimary,'/api/students');assert.equal(teacherStudentsResponse.status,200);const teacherStudentIds=new Set((await teacherStudentsResponse.json()).map(item=>item.id));assert.equal(teacherStudentIds.size,2);
+ const thirdStudentProfile=await request(studentThird,'/api/students');assert.equal(thirdStudentProfile.status,200);const thirdStudentId=(await thirdStudentProfile.json())[0].id;
+ const treasuryStudents=await request(treasurer,'/api/students');assert.equal(treasuryStudents.status,200);assert.ok((await treasuryStudents.json()).every(item=>Object.keys(item).sort().join(',')==='id,name'));
+ const coordinatorPayments=await request(coordinator,'/api/records/pagos');assert.equal(coordinatorPayments.status,200);assert.equal((await coordinatorPayments.json()).items.length,3);
+ const guardianPayments=await request(guardian,'/api/records/pagos');assert.equal(guardianPayments.status,200);assert.ok((await guardianPayments.json()).items.every(item=>guardianStudentIdsForPayments.has(item.student_id)),'El acudiente solo ve pagos de estudiantes asignados.');
+ const teacherGrades=await request(teacherPrimary,'/api/records/notas');assert.equal(teacherGrades.status,200);assert.ok((await teacherGrades.json()).every(item=>teacherStudentIds.has(item.student_id)),'El docente solo ve notas de los perfiles asignados.');
+ for(const [account,module]of [[coordinator,'pagos'],[guardian,'pagos'],[teacher,'pagos'],[studentOwner,'pagos'],[treasurer,'notas']])assert.equal((await request(account,'/api/records/'+module,'POST',{})).status,403,`${module}: el rol no autorizado debe recibir 403 antes de validar el cuerpo.`);
+ const unassignedStudentForGuardian=coordinatorStudents.find(item=>!guardianStudentIdsForPayments.has(item.id));assert.ok(unassignedStudentForGuardian);
+ const coordinatorRecord=await request(coordinator,'/api/records/notas','POST',{title:'Synthetic coordinator note',detail:'Nota de integración sintética; sin validez académica.',studentId:unassignedStudentForGuardian.id,metadata:{subject:'Integración',score:4,period:1}});assert.equal(coordinatorRecord.status,200);const coordinatorRecordId=(await coordinatorRecord.json()).id;roleWriteRecords.push({module:'notas',id:coordinatorRecordId,version:1});
+ const guardianNotesAfterCoordinatorWrite=await request(guardian,'/api/records/notas');assert.equal(guardianNotesAfterCoordinatorWrite.status,200);assert.ok(!(await guardianNotesAfterCoordinatorWrite.json()).some(item=>item.id===coordinatorRecordId),'Un acudiente no debe ver notas del perfil no asignado.');
+ const treasurerRecord=await request(treasurer,'/api/records/pagos','POST',{title:'Synthetic treasury payment',detail:'Pago de integración ficticio; no procesar.',studentId:thirdStudentId,metadata:{amount:12345,due:'2099-01-01',status:'pendiente'}});assert.equal(treasurerRecord.status,200);roleWriteRecords.push({module:'pagos',id:(await treasurerRecord.json()).id,version:1});
  const ownerProfilesResponse=await request(studentOwner,'/api/students');
  assert.equal(ownerProfilesResponse.status,200);
  const ownerProfiles=await ownerProfilesResponse.json();
