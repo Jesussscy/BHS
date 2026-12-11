@@ -13,7 +13,7 @@ No ejecutes `db:seed` en producción. El seed solo admite una base vacía de loo
 
 ## Configurar Vercel
 
-Importa el repositorio como proyecto Vercel con el directorio raíz del repositorio. `vercel.json` ejecuta `npm ci` y `npm run build:vercel`; el script prepara `dist/` con las páginas públicas y solo los archivos activos del portal. El código de servidor y el esquema no forman parte de la salida estática. `/api/*` se enruta a la función Node de `api/[...path].js`.
+Importa el repositorio como proyecto Vercel con el directorio raíz del repositorio. `vercel.json` ejecuta `npm ci` y `npm run build:vercel`; el script prepara `dist/` con las páginas públicas y solo los archivos activos del portal. El código de servidor y el esquema no forman parte de la salida estática. `/api/*` se reescribe a la función Node `api/router.js`, que valida los metadatos internos del rewrite y delega las solicitudes válidas a `server/index.js`.
 
 En **Settings → Environment Variables**, configura por separado Production y Preview. No compartas `DATABASE_URL`, `RATE_LIMIT_SECRET` ni datos de producción con Preview; usa una base sintética aislada y secretos distintos.
 

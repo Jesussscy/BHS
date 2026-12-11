@@ -154,6 +154,16 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 148. `npm test` pasa 61/61 en el árbol compartido, sin fallos, cancelaciones ni omisiones.
 149. Build Vercel, inspección pública y `git diff --check` pasan tras el cambio.
 150. Cierre del lote 141–150: la puerta de entrada del rewrite queda protegida por regresión; no se contactó DB/proveedor ni se alteró infraestructura.
+151. Revisión cruzada del código y Vercel halló una ruta de función obsoleta `api/[...path].js` en la documentación; no existe en el repositorio.
+152. `vercel.json` confirma el rewrite `/api/:path*` hacia `/api/router?__bhs_route=:path*`.
+153. `api/router.js` es la función activa: valida el metadato interno y delega a `handleRequest` en `server/index.js`.
+154. Corregida `VERCEL.md` con el archivo y flujo actuales, sin atribuir un handler inexistente.
+155. El test de rewrite Vercel pasa 1/1; verifica rutas inválidas antes del backend.
+156. Suite vigente del árbol compartido sigue con 61/61, sin cambios de código adicionales.
+157. Build Vercel y guard de salida pública pasan con la configuración/documentación actuales.
+158. `git diff --check` pasa y la búsqueda ya no encuentra la ruta obsoleta `api/[...path].js`.
+159. No se inspeccionó ni modificó el panel Vercel; este checkpoint solo valida archivos versionados.
+160. Cierre del lote 151–160: la guía de despliegue coincide ahora con el rewrite y entrypoint implementados.
 
 ## Verificación ejecutada
 
