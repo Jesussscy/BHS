@@ -104,10 +104,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 98. `node scripts/check-nginx-config.js` conserva las validaciones de proxy y TLS.
 99. Sintaxis Node de ambos archivos del guard y `git diff --check` pasan; el cambio ajeno `PORTAL-BHS-PROGRESO.md` permanece sin incluir.
 100. Cierre del lote 91–100: el CI/build ahora previene publicar por accidente el prototipo de autenticación local y service worker heredado dentro del portal activo.
+101. Revisión de cobertura Nginx detectó que los tests verificaban proxy, TLS básico y health interno, pero no fijaban cuota de login, tamaño de cuerpo, timeouts y HSTS.
+102. El guard ahora exige `server_tokens off`, HSTS de un año, límite de cuerpo de 16 KiB, timeouts de encabezado/cuerpo/respuesta y limitación de login por IP con respuesta 429.
+103. Añadida regresión que elimina el limitador de login/HSTS/límite corporal y debilita el timeout; el guard debe rechazar cada debilitamiento.
+104. La suite focal Nginx pasa 4/4, incluidos proxy confiable, logs sin query/Referer y nuevos límites de transporte.
+105. La suite compartida completa pasa 53/53; incluye los controles de seguridad y las pruebas de preferencia de movimiento presentes en el árbol de trabajo.
+106. `npm run build:vercel` completa y el guard de artefactos públicos acepta la salida.
+107. El chequeo ejecutable Nginx acepta la plantilla endurecida; los controles están en CI vía `npm test`.
+108. Ambos archivos JS de guard/prueba pasan `node --check` y `git diff --check`.
+109. Se mantienen fuera de este lote los cambios paralelos a `PORTAL-BHS-PROGRESO.md` y `portal/live.js`; no se mezclan en el commit de seguridad.
+110. Cierre del lote 101–110: el ejemplo Nginx y el test automático conservan protecciones contra ráfagas de login y solicitudes lentas/grandes, además de HSTS.
 
 ## Verificación ejecutada
 
-- `npm test`: 50/50 unitarias pasan en Node 26.13.1, incluidos retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. La regresión del healthcheck asegura que el usuario/base configurados en PostgreSQL CI coincidan.
+- `npm test`: 53/53 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel y Docker/Compose. Las regresiones fijan el healthcheck de PostgreSQL CI y los límites de Nginx.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.

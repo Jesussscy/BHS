@@ -27,3 +27,16 @@ test('El guard rechaza logs con parámetros de búsqueda o Referer', () => {
   assert.ok(failures.some(item => item.includes('ruta sin query')));
   assert.ok(failures.some(item => item.includes('no debe guardar query string')));
 });
+
+test('El guard exige límites de login, cuerpo, tiempos y headers de transporte', () => {
+  const weakened = config
+    .replace('limit_req zone=bhs_login burst=100 nodelay;', '')
+    .replace('client_max_body_size 16k;', '')
+    .replace('add_header Strict-Transport-Security "max-age=31536000" always;', '')
+    .replace('client_body_timeout 15s;', 'client_body_timeout 10m;');
+  const failures = inspectNginxConfig(weakened);
+  assert.ok(failures.some(item => item.includes('ruta de login')));
+  assert.ok(failures.some(item => item.includes('16 KiB')));
+  assert.ok(failures.some(item => item.includes('HSTS')));
+  assert.ok(failures.some(item => item.includes('cuerpo debe tener timeout')));
+});

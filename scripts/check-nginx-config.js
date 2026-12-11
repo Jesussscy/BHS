@@ -10,10 +10,24 @@ export function inspectNginxConfig(config) {
     ['El backend debe escuchar solo en loopback', /proxy_pass\s+http:\/\/127\.0\.0\.1:3000\s*;/],
     ['La API no debe usar caché proxy', /proxy_cache\s+off\s*;/],
     ['No deben habilitarse protocolos TLS obsoletos', /ssl_protocols\s+TLSv1\.2\s+TLSv1\.3\s*;/],
+    ['Nginx no debe revelar su versión', /server_tokens\s+off\s*;/],
+    ['HSTS debe aplicarse en respuestas HTTPS', /add_header\s+Strict-Transport-Security\s+"max-age=31536000"\s+always\s*;/],
+    ['El cuerpo HTTP debe limitarse a 16 KiB', /client_max_body_size\s+16k\s*;/],
+    ['La recepción del encabezado debe tener timeout', /client_header_timeout\s+15s\s*;/],
+    ['La recepción del cuerpo debe tener timeout', /client_body_timeout\s+15s\s*;/],
+    ['La escritura de respuesta debe tener timeout', /send_timeout\s+30s\s*;/],
     ['Los logs deben registrar una ruta sin query ni contenido de solicitud', /log_format\s+bhs_safe\s+'[^']*\$request_method\s+\$uri\s+\$server_protocol[^']*'\s*;/],
     ['El formato de acceso seguro debe estar habilitado', /access_log\s+\/var\/log\/nginx\/access\.log\s+bhs_safe\s*;/],
   ];
   for (const [message, pattern] of required) if (!pattern.test(config)) failures.push(message);
+  if (!/limit_req_zone\s+\$binary_remote_addr\s+zone=bhs_login:10m\s+rate=10r\/s\s*;/.test(config)) {
+    failures.push('El limitador de login debe usar una zona por IP del peer');
+  }
+  if (!/limit_req_status\s+429\s*;/.test(config)) failures.push('El limitador debe devolver 429 al exceder la cuota');
+  const loginBlock = config.match(/location\s*=\s*\/api\/auth\/login\s*\{([^}]*)\}/)?.[1] || '';
+  if (!/limit_req\s+zone=bhs_login\s+burst=100\s+nodelay\s*;/.test(loginBlock)) {
+    failures.push('La ruta de login debe aplicar el limitador de intentos de Nginx');
+  }
   const healthBlock = config.match(/location\s*=\s*\/internal\/health\s*\{([^}]*)\}/)?.[1] || '';
   if (!/\breturn\s+404\s*;/.test(healthBlock) || /\bproxy_pass\b/.test(healthBlock)) {
     failures.push('Health interno debe denegarse públicamente');
