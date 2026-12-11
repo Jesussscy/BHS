@@ -144,10 +144,20 @@ Registro de trabajo verificable. No es certificación ni pentest. No introducir 
 138. Parser PowerShell confirma sintaxis válida sin ejecutar la migración.
 139. `npm test` pasa 59/59; build Vercel y guard público pasan, `git diff --check` sin errores.
 140. Cierre del lote 131–140: no se contactó Supabase ni se ejecutaron migraciones; la selección accidental del proyecto fijado quedó eliminada del flujo interactivo.
+141. Revisión de la función rewrite Vercel encontró validación de `__bhs_route` antes de importar backend, pero sin pruebas directas de esa barrera.
+142. Añadido `api/router.test.js` con handler HTTP simulado; no crea servidor, no abre PostgreSQL ni invoca rutas válidas.
+143. Casos negativos cubren metadato ausente y parámetro `__bhs_route` duplicado.
+144. Casos adicionales cubren traversal `..`, `;` codificado y espacio codificado; todos deben fallar antes de importar backend.
+145. La respuesta inválida fija `text/plain; charset=utf-8`, `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`.
+146. El handler devuelve 404 y texto genérico en los cinco casos; si se alcanza el import/backend el estado ya no satisface el test.
+147. Prueba focal pasa 1/1; sintaxis Node de handler y test pasan.
+148. `npm test` pasa 61/61 en el árbol compartido, sin fallos, cancelaciones ni omisiones.
+149. Build Vercel, inspección pública y `git diff --check` pasan tras el cambio.
+150. Cierre del lote 141–150: la puerta de entrada del rewrite queda protegida por regresión; no se contactó DB/proveedor ni se alteró infraestructura.
 
 ## Verificación ejecutada
 
-- `npm test`: 59/59 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destinos locales/confirmados de operaciones de base.
+- `npm test`: 61/61 unitarias pasan en Node 26.13.1 en el árbol de trabajo compartido; incluye guardas del rewrite, preferencia de movimiento del portal, retiro de service worker legado, allowlist del portal publicado, guards de salida, CI, Nginx, headers Vercel, Docker/Compose, seed seguro y selección del destino Supabase. Las regresiones fijan healthcheck de PostgreSQL CI, límites Nginx y destinos locales/confirmados de operaciones de base.
 - `npm run build:vercel`: completado; inspección de `dist/` no encontró nombres de archivos `.env`, PEM, key, tar, bundle, SQL, MD, backup, ni directorios `server`, `certs`, `supabase` o respaldos.
 - `node scripts/check-public-output.js`: salida pública aceptada por el nuevo chequeo que también ejecuta CI.
 - `git check-ignore -v`: `.env`, CA, bundles y backup tar ignorados por Git.

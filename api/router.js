@@ -6,7 +6,11 @@ export default async function router(req, res) {
   const url = new URL(req.url, 'https://vercel.invalid');
   const route = url.searchParams.getAll('__bhs_route');
   if (route.length !== 1 || !/^[a-zA-Z0-9_/-]+$/.test(route[0]) || route[0].includes('..')) {
-    res.writeHead(404, { 'Cache-Control': 'no-store' });
+    res.writeHead(404, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
     res.end('Ruta no disponible.');
     return;
   }
