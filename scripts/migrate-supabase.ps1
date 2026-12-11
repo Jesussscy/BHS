@@ -4,7 +4,7 @@ $poolerHost = 'aws-1-us-west-2.pooler.supabase.com'
 $projectRef = 'simckengherkqfnzxxmw'
 $managedVariables = @(
   'NODE_ENV', 'DB_POOL_MAX', 'DATABASE_URL', 'MIGRATION_DATABASE_URL',
-  'SUPABASE_CA_CERT', 'BHS_BOOTSTRAP_ADMIN_NAME', 'BHS_BOOTSTRAP_ADMIN_EMAIL', 'BHS_BOOTSTRAP_ADMIN_PASSWORD'
+  'SUPABASE_CA_CERT', 'BHS_SETUP_DIAGNOSTICS', 'BHS_BOOTSTRAP_ADMIN_NAME', 'BHS_BOOTSTRAP_ADMIN_EMAIL', 'BHS_BOOTSTRAP_ADMIN_PASSWORD'
 )
 $previousVariables = @{}
 foreach ($name in $managedVariables) {
@@ -46,6 +46,7 @@ try {
 
   $env:NODE_ENV = 'production'
   $env:DB_POOL_MAX = '2'
+  $env:BHS_SETUP_DIAGNOSTICS = '1'
   $env:DATABASE_URL = New-SupabasePoolerUrl 'bhs_runtime' $runtimePassword
   $env:MIGRATION_DATABASE_URL = New-SupabasePoolerUrl 'bhs_migrator' $migratorPassword
   $runtimePassword = $null

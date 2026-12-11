@@ -5,6 +5,7 @@ import {databaseTarget,databaseUser,isLoopbackDatabase} from './database-target.
 import {migrationFiles,migrationChecksum,readMigration} from './migration-files.js';
 import {operationalError,safeOperationalError} from './safe-error.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
+const quoteIdentifier=value=>'"'+String(value).replace(/"/g,'""')+'"';
 let migrationDb=db;
 let operationStage='validación inicial';
 try{
@@ -43,8 +44,8 @@ try{
    if(appRole.can_create_public)throw operationalError('El rol de runtime puede crear objetos en public; revoca CREATE directo o heredado antes de migrar.');
    if(appRole.owns_public_objects)throw operationalError('El rol de runtime es dueño o miembro del dueño de objetos en public; transfiere su propiedad al rol de migración antes de migrar.');
    if((await migrationClient.query(`SELECT has_schema_privilege($1,'public','USAGE WITH GRANT OPTION') AS can_grant_schema_usage`,[appUser])).rows[0].can_grant_schema_usage)throw operationalError('El rol de runtime puede delegar USAGE de public; revoca la opción de grant antes de migrar.');
-   const foreignOwnedObjects=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S','v','m','f') AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) OR EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS present`)).rows[0].present;
-   if(foreignOwnedObjects)throw operationalError('El rol de migración debe ser dueño directo de todas las tablas, secuencias, vistas y funciones de public; transfiere la propiedad antes de aplicar migraciones.');
+   const foreignOwnedObjects=(await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S','v','m','f') AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) OR EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname<>'rls_auto_enable' AND p.proowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS present`)).rows[0].present;
+   if(foreignOwnedObjects)throw operationalError('El rol de migración debe ser dueño directo de todos los objetos de aplicación en public; transfiere su propiedad antes de aplicar migraciones.');
    quotedAppUser='"'+appUser.replace(/"/g,'""')+'"';
   }
   await migrationClient.query('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
@@ -68,14 +69,30 @@ try{
    }
   }
   if(quotedAppUser){
+   operationStage='políticas RLS del rol runtime';
+   const runtimeTables=(await migrationClient.query(`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relowner=(SELECT oid FROM pg_roles WHERE rolname=current_user) ORDER BY c.relname`)).rows;
+   for(const {relname} of runtimeTables){
+    const tableIdentifier=quoteIdentifier(relname);
+    await migrationClient.query(`ALTER TABLE public.${tableIdentifier} ENABLE ROW LEVEL SECURITY`);
+    const policy=(await migrationClient.query(`SELECT roles::text[] @> ARRAY[$1]::text[] AS covers_runtime,permissive,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=$2 AND policyname='bhs_runtime_access'`,[appUser,relname])).rows[0];
+    if(!policy)await migrationClient.query(`CREATE POLICY bhs_runtime_access ON public.${tableIdentifier} AS PERMISSIVE FOR ALL TO ${quotedAppUser} USING (true) WITH CHECK (true)`);
+    else if(!policy.covers_runtime||policy.permissive!=='PERMISSIVE'||policy.cmd!=='ALL'||policy.qual!=='true'||policy.with_check!=='true')throw operationalError(`La política RLS bhs_runtime_access de ${relname} existe con una configuración inesperada; revísala antes de continuar.`);
+   }
    operationStage='grants mínimos del rol runtime';
    await migrationClient.query('REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC');
    await migrationClient.query('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC');
-   await migrationClient.query('REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC');
    await migrationClient.query('ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM PUBLIC');
    await migrationClient.query('ALTER DEFAULT PRIVILEGES REVOKE ALL ON SEQUENCES FROM PUBLIC');
    await migrationClient.query('ALTER DEFAULT PRIVILEGES REVOKE ALL ON FUNCTIONS FROM PUBLIC');
-   if((await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND has_function_privilege($1,p.oid,'EXECUTE')) AS present`,[appUser])).rows[0].present)throw operationalError('El rol runtime no debe poder ejecutar funciones definidas en public; elimina sus grants antes de migrar.');
+   if((await migrationClient.query(`SELECT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname<>'rls_auto_enable' AND has_function_privilege($1,p.oid,'EXECUTE')) AS present`,[appUser])).rows[0].present)throw operationalError('El rol runtime no debe poder ejecutar funciones de aplicación en public; elimina sus grants antes de migrar.');
+   const apiRoles=(await migrationClient.query(`SELECT rolname FROM pg_roles WHERE rolname::text=ANY($1::text[]) ORDER BY rolname`,[['anon','authenticated','service_role']])).rows.map(row=>row.rolname);
+   if(apiRoles.length){
+    const quotedApiRoles=apiRoles.map(quoteIdentifier).join(',');
+    await migrationClient.query(`REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM ${quotedApiRoles}`);
+    await migrationClient.query(`REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM ${quotedApiRoles}`);
+    await migrationClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM ${quotedApiRoles}`);
+    await migrationClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM ${quotedApiRoles}`);
+   }
    await migrationClient.query(`GRANT USAGE ON SCHEMA public TO ${quotedAppUser}`);
    await migrationClient.query(`REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM ${quotedAppUser}`);
    await migrationClient.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quotedAppUser}`);
@@ -159,7 +176,7 @@ try{
  }
  console.log('Migración aplicada.');
  }catch(e){
-  if(process.env.BHS_SETUP_DIAGNOSTICS==='1'&&process.env.NODE_ENV==='development'){
+  if(process.env.BHS_SETUP_DIAGNOSTICS==='1'){
    const type=typeof e?.name==='string'?e.name.replace(/[^A-Za-z]/g,'').slice(0,40):'Error';
    const code=typeof e?.code==='string'&&/^[A-Z0-9_]{1,16}$/.test(e.code)?e.code:'sin-codigo';
    console.error(`Diagnóstico setup: etapa=${operationStage}; tipo=${type}; código=${code}.`);

@@ -203,7 +203,7 @@ La consulta no modifica datos. Si devuelve filas, la validación posterior de la
 - La interfaz nueva construye contenido con textContent. No almacena tokens ni registros académicos en localStorage.
 - El navegador intenta retirar el service worker antiguo para que no intercepte la aplicación nueva.
 
-Las tablas no implementan RLS: la API Node es la frontera de autorización. No exponer PostgreSQL públicamente ni entregar su credencial al navegador. El esquema previo de Supabase es independiente y no se ejecuta en esta arquitectura.
+Supabase puede activar RLS automáticamente mediante su evento `ensure_rls`. La migración conserva RLS y crea una política `bhs_runtime_access` limitada al rol privado `bhs_runtime`; los privilegios SQL por tabla y columna siguen aplicando y no se conceden tablas a los roles de Data API (`anon`, `authenticated` y `service_role`). La API Node realiza autorización por cuenta y estudiante; la contraseña runtime solo vive en Vercel, nunca en el navegador. No exponer PostgreSQL ni entregar sus credenciales al cliente.
 
 ## Pruebas
 
