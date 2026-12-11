@@ -11,6 +11,8 @@ export default async function router(req, res) {
     return;
   }
   url.searchParams.delete('__bhs_route');
+  // Vercel can include the rewrite capture as query metadata too.
+  if (url.searchParams.getAll('path').length === 1 && url.searchParams.get('path') === route[0]) url.searchParams.delete('path');
   req.url = '/api/' + route[0] + (url.search ? url.search : '');
   try {
     backend ??= import('../server/index.js');
