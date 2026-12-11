@@ -209,6 +209,8 @@ document.addEventListener('pointerdown',event=>{
  if(calm()||event.button!==0||!(event.target instanceof Element))return;
  const button=event.target.closest('button');
  if(!button||button.disabled)return;
+ // Keep repeated taps from stacking several active ripple animations on one control.
+ button.querySelector('.bhs-ripple')?.remove();
  const bounds=button.getBoundingClientRect(),dot=document.createElement('span');
  dot.className='bhs-ripple';dot.setAttribute('aria-hidden','true');
  const size=Math.hypot(bounds.width,bounds.height)*2;

@@ -61,3 +61,17 @@ test('El build Vercel publica los imports locales que usa live.js', async () => 
     assert.ok(checker.includes(`portal/${file}`), `La allowlist pública debe aceptar portal/${file}`);
   }
 });
+
+test('El build no publica la copia de animaciones que ninguna página activa carga', async () => {
+  const [login, app, live, builder, checker] = await Promise.all([
+    readFile(new URL('../portal/index.html', import.meta.url), 'utf8'),
+    readFile(new URL('../portal/app.html', import.meta.url), 'utf8'),
+    readFile(new URL('../portal/live.js', import.meta.url), 'utf8'),
+    readFile(new URL('./build-vercel.js', import.meta.url), 'utf8'),
+    readFile(new URL('./check-public-output.js', import.meta.url), 'utf8'),
+  ]);
+  assert.doesNotMatch(`${login}\n${app}\n${live}`, /live-motion\.js/);
+  assert.doesNotMatch(builder, /live-motion\.js/);
+  assert.doesNotMatch(checker, /portal\/live-motion\.js/);
+  await assert.rejects(readFile(new URL('../portal/live-motion.js', import.meta.url)), { code: 'ENOENT' });
+});

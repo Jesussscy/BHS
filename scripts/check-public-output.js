@@ -8,7 +8,7 @@ const forbiddenFile = /(?:^\.env(?:\..*)?$|\.(?:pem|key|p12|pfx|sql|dump|backup|
 const forbiddenExtensions = new Set(['.pem','.key','.p12','.pfx','.sql','.dump','.backup','.pgdump','.tar','.bundle','.bak','.log','.md']);
 const publicPortalFiles = new Set([
   'portal/academic-fields.js','portal/app.html','portal/file-protocol.js','portal/grades-view.js',
-  'portal/index.html','portal/live-motion.js','portal/live-theme.css','portal/live.css','portal/live.js',
+  'portal/index.html','portal/live-theme.css','portal/live.css','portal/live.js',
   'portal/manage-users.js','portal/motion-preference.js','portal/not-found.html','portal/portal-fonts.css','portal/privacy-requests.js',
   'portal/retire-legacy-service-worker.js',
 ]);

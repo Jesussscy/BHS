@@ -41,7 +41,7 @@ for (const directory of [
 ]) await copyTree(directory, { excludeMapOverrides: directory === 'content' });
 
 for (const file of [
-  'index.html', 'app.html', 'not-found.html', 'live.js', 'live-motion.js', 'live.css', 'live-theme.css',
+  'index.html', 'app.html', 'not-found.html', 'live.js', 'live.css', 'live-theme.css',
   'portal-fonts.css', 'file-protocol.js', 'retire-legacy-service-worker.js', 'grades-view.js',
   'academic-fields.js', 'manage-users.js', 'privacy-requests.js', 'motion-preference.js',
 ]) await copyTree(path.join('portal', file));

@@ -98,7 +98,7 @@ Coordinación y acudiente pueden consultar pagos; coordinación puede modificar 
 - Completar inspección visual de las seis interfaces de rol en varios tamaños. El panel admin y los módulos sintéticos se han recorrido; faltan sesiones gráficas independientes de otros roles.
 - Ejecutar la integración mutante local solo con una base sintética aislada y guardas de entorno adecuadas; CI ya la ejecuta en contenedores desechables.
 - Extender la revisión de animaciones a flujos de carga, error, avisos, diálogos y cambio de módulo, incluyendo una prueba automatizada de movimiento reducido.
-- Revisar doblemente la salida pública del proyecto para evitar módulos de movimiento obsoletos y completar una prueba automatizada del controlador de animación.
+- Extender la revisión de animaciones a flujos de carga, error, avisos, diálogos y cambio de módulo, y probar con un navegador que exponga `prefers-reduced-motion` activado.
 - Al incluir la nueva prueba de Nginx, la suite pasó a 35 tests; el primero falló porque el test no sustituía un bloque CRLF. Tras corregirlo, `npm test` pasó 35/35 y build/chequeo de salida volvieron a pasar.
 
 ## Notas de integridad del repositorio
@@ -117,3 +117,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 68. [x] Confirmar reglas CSS para movimiento reducido y pausa global, incluyendo scroll suave desactivado.
 69. [x] Reconfirmar límites de verificación por rol: el job PostgreSQL sintético cubre roles e aislamiento; no se dispone de sesiones gráficas separadas de docente, acudiente, coordinación o tesorería para una nueva prueba manual.
 70. [x] Cerrar la séptima tanda con los hallazgos anotados; CI del commit anterior y la sesión Vercel coinciden con el artefacto vigente.
+
+## Checkpoints de la octava tanda
+
+71. [x] Revisar el commit local `67670cf`: las nuevas pruebas del seed usan solo una contraseña sintética de test y fallan antes de intentar conexiones a destinos no permitidos.
+72. [x] Ejecutar la suite después de integrar esa prueba: 57/57 pasan.
+73. [x] Publicar `67670cf` para que CI verifique el cambio de aislamiento del seed junto con el resto de `main`.
+74. [x] Confirmar GitHub Actions run #54 para `90ce534`: Success, backend completa en 1m30s.
+75. [x] Recargar el portal desplegado en Vercel: Inicio abre con la cuenta demo, el control accesible está presente y no hay errores de consola; no se tocaron datos.
+76. [x] Encontrar una segunda copia del controlador de movimiento sin referencias en páginas activas; las páginas usan el bloque incluido en `live.js`.
+77. [x] Limitar las ondas de puntero a una por botón para que pulsaciones rápidas no apilen animaciones activas.
+78. [x] Retirar del repositorio y del bundle la copia JS de movimiento sin referencias; añadir regresión para impedir su publicación accidental.
+79. [x] Ejecutar la suite final del árbol compartido, que incluye los tests locales de ruta añadidos por el usuario: 61/61 pasan; los cambios locales ajenos no se incluyeron en esta edición.
+80. [x] Repetir build Vercel, comprobación de salida pública, sintaxis y `git diff --check`; todo pasa y `dist/portal/live-motion.js` ya no se produce.
