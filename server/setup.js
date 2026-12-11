@@ -7,6 +7,7 @@ import {operationalError,safeOperationalError} from './safe-error.js';
 const addDays=(value,days)=>{const [year,month,day]=value.split('-').map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10);};
 const quoteIdentifier=value=>'"'+String(value).replace(/"/g,'""')+'"';
 let migrationDb=db;
+let appUrl=null,migrationUrl=null;
 let operationStage='validación inicial';
 try{
  const setupMode=process.argv[2]||'migrate';
@@ -15,7 +16,7 @@ try{
  if(seedMode&&process.env.NODE_ENV==='production')throw operationalError('Seed deshabilitado en producción.');
  if(seedMode&&!isLoopbackDatabase(new URL(process.env.DATABASE_URL)))throw operationalError('Seed demo solo permitido con una base PostgreSQL en loopback (localhost/127.0.0.0/8/::1).');
   if(process.env.MIGRATION_DATABASE_URL){
-  const appUrl=new URL(process.env.DATABASE_URL),migrationUrl=new URL(process.env.MIGRATION_DATABASE_URL);
+  appUrl=new URL(process.env.DATABASE_URL);migrationUrl=new URL(process.env.MIGRATION_DATABASE_URL);
   const appUser=databaseUser(appUrl),migrationUser=databaseUser(migrationUrl);
   if(databaseTarget(appUrl)!==databaseTarget(migrationUrl))throw operationalError('DATABASE_URL y MIGRATION_DATABASE_URL deben apuntar al mismo servidor, puerto y nombre de base de datos.');
   if(appUser&&appUser===migrationUser)throw operationalError('MIGRATION_DATABASE_URL debe usar un rol distinto al de DATABASE_URL.');
