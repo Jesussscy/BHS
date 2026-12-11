@@ -367,6 +367,7 @@ main.portal-app-main#contenido{width:min(100%,1280px);grid-template-columns:215p
 .account-actions>button:last-child{margin-left:auto}
 #view{min-width:0}
 #view>h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.04em;margin-bottom:20px}
+#view>.dashboard-intro{max-width:68ch;margin:0 0 20px;color:#626880;line-height:1.65}
 #view h3{font-size:1.08rem;letter-spacing:-.02em}
 .dashboard-panel,.dashboard-panel:nth-child(2){border:1px solid #e3e5ef;border-radius:16px;background:white;color:#25283e;padding:22px;box-shadow:0 4px 16px #1b195004}
 .dashboard-panel:nth-child(2) :is(h3,h4,p,small){color:inherit}
@@ -396,6 +397,8 @@ input:focus,select:focus,textarea:focus{border-color:#5048a1;box-shadow:0 0 0 3p
  .dashboard-panel,.dashboard-panel:nth-child(2){padding:18px;border-radius:13px}
  #view>form,#view>article{padding:16px}
  #view>button{font-size:.85rem;padding:10px 12px}
+ #view>.dashboard-intro{font-size:.94rem;line-height:1.6;margin-bottom:16px}
+ .portal-app-main>#nav>button{min-height:44px;line-height:1.25}
  .account-actions{gap:6px}.account-actions>button{font-size:.75rem;padding:7px 10px}
  .record-pagination>button{flex:1}.record-pagination>p{flex-basis:100%}
 }
