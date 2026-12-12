@@ -123,3 +123,8 @@ test('El build no publica la copia de animaciones que ninguna página activa car
   assert.doesNotMatch(checker, /portal\/live-motion\.js/);
   await assert.rejects(readFile(new URL('../portal/live-motion.js', import.meta.url)), { code: 'ENOENT' });
 });
+
+test('El login conserva texto de 16 px en campos móviles para evitar zoom automático', async () => {
+  const css = await readFile(new URL('../portal/live.css', import.meta.url), 'utf8');
+  assert.match(css, /@media\s*\(max-width:\s*600px\)\s*\{\s*\.portal-login-page\s+#login\s+input\s*\{\s*font-size:\s*16px\s*\}/);
+});

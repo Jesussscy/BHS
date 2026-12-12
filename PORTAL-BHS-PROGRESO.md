@@ -221,3 +221,16 @@ Al iniciar había modificaciones locales en documentación/configuración y scri
 148. [x] Ejecutar `npm test`: 68 pruebas, 67 aprobadas, 1 omitida por enlaces simbólicos no permitidos en la sesión Windows, cero fallos.
 149. [x] Repetir build Vercel y escáner de salida pública; pasan.
 150. [x] Ejecutar `git diff --check`; pasa después de conservar el formato mixto original de `site.css` y cambiar solo su línea objetivo.
+
+## Checkpoints de la decimosexta tanda
+
+151. [x] Confirmar GitHub Actions run #66 para `4f5af14`: Success.
+152. [x] Comprobar que `/portal/app.html` en Vercel responde HTTP 200 y entrega encabezados HTTP.
+153. [x] Revisar la lista de publicación de Vercel: incluye las carpetas `css` y `js` que contienen los efectos públicos.
+154. [x] Construir `dist` e inspeccionar que las hojas CSS y el JS de movimiento estén presentes.
+155. [x] Verificar en el artefacto que ya no aparecen `wa-ring`, `mx-wave` ni `setInterval`, y que se conserva la pausa por visibilidad.
+156. [x] Medir el login publicado a 320 px: documento sin desbordamiento horizontal y controles táctiles de al menos 42 px.
+157. [x] Comprobar foco en el campo de correo a 320 px: queda visible el realce de foco; se detecta tamaño de texto de 14,88 px.
+158. [x] Medir el login a 360 px: sin desbordamiento; contenedor de 345 px y campo de 301 px.
+159. [x] Medir el login a 390 px: sin desbordamiento; contenedor de 375 px y campo de 331 px.
+160. [x] Fijar los campos de login en 16 px hasta 600 px y añadir regresión para evitar zoom móvil; `npm test` pasa 68/69, una prueba omitida por los enlaces simbólicos de Windows, cero fallos. Build Vercel, escáner público, sintaxis y `git diff --check` pasan.
